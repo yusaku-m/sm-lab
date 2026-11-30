@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>エアリーの応力関数 — 多項式の応力関数</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../equilibrium/style.css">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+</head>
+<body>
+
+<header class="site-head">
+  <a class="home-link" href="../index.html">← sm-lab トップへ</a>
+  <h1>エアリーの応力関数（多項式）</h1>
+  <p class="lede">応力関数 <span class="tex" data-tex="\phi(x,y)"></span> を多項式で入力すると、適合条件 <span class="tex" data-tex="\nabla^4\phi=0"></span> を満たすかを確かめ、応力 <span class="tex" data-tex="\sigma_{xx},\ \sigma_{yy},\ \sigma_{xy}"></span> の式と分布を描きます。長方形の板の縁には、その応力と釣り合う外力（境界条件）を矢印で描きます。弾性力学テキストの 3.3・3.4 に対応しています。サンブナンの原理（1.1）は<a href="index.html">こちら</a>。</p>
+</header>
+
+<main class="lab">
+
+  <section class="card fig-card">
+    <p class="kicker">Stress function</p>
+    <h2>応力関数と応力分布</h2>
+    <div class="toolbar">
+      <label class="seg-label" for="preset">例</label>
+      <select id="preset"></select>
+    </div>
+    <div class="phi-row">
+      <label for="phi"><span class="tex" data-tex="\phi(x,y)="></span></label>
+      <input id="phi" type="text" spellcheck="false" autocomplete="off" placeholder="例: x^2 y^3 - 0.2 y^5">
+    </div>
+    <p class="hint" id="phi-msg">係数は数で入力します（テキストの <span class="tex" data-tex="\alpha"></span> などは 1 として試す）。<code>x^2 y^3</code>・<code>-1/5 y^5</code>・<code>3x*y^2</code> のように書けます。</p>
+    <div class="toolbar">
+      <label class="seg-label" for="comp">表示</label>
+      <select id="comp">
+        <option value="0">σxx</option>
+        <option value="1">σyy</option>
+        <option value="2">σxy</option>
+      </select>
+      <label class="check"><input type="checkbox" id="bc" checked>縁に作用する外力（境界条件）</label>
+    </div>
+    <div class="toolbar toolbar-tight region">
+      <span class="seg-label">板の範囲</span>
+      <label><span class="tex" data-tex="x"></span> <input id="x0" type="number" step="0.5"> 〜 <input id="x1" type="number" step="0.5"></label>
+      <label><span class="tex" data-tex="y"></span> <input id="y0" type="number" step="0.5"> 〜 <input id="y1" type="number" step="0.5"></label>
+    </div>
+
+    <div class="poly-wrap" id="poly-wrap">
+      <canvas id="poly-cv"></canvas>
+      <svg id="poly-svg" aria-label="板の応力分布"></svg>
+      <div class="plate-lbl" id="poly-lbl"></div>
+    </div>
+    <div class="cbar-row">
+      <canvas id="cbar" width="300" height="12"></canvas>
+      <div class="cbar-ticks" id="cbar-ticks"></div>
+    </div>
+    <p class="hint" id="probe">図の上を動かす（タップする）と、その点の応力を表示します。</p>
+  </section>
+
+  <section class="card controls-card">
+    <p class="kicker">Compatibility</p>
+    <h2>適合条件を満たすか</h2>
+    <div class="formula" id="f-check"></div>
+    <h2 class="h2-2">応力</h2>
+    <div class="formula" id="f-stress"></div>
+  </section>
+
+  <section class="card notes-card">
+    <p class="kicker">Boundary</p>
+    <h2>縁に作用する外力（境界条件）</h2>
+    <div class="formula" id="f-bc"></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="share-row">
+    <input id="share-url" type="text" readonly aria-label="この設定のURL">
+    <button class="btn" id="share-copy" type="button">URL をコピー</button>
+  </div>
+</footer>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script type="module" src="poly.js"></script>
+</body>
+</html>

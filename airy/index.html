@@ -9,13 +9,17 @@
 <link rel="stylesheet" href="../equilibrium/style.css">
 <link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
+<script>
+  // ページはハッシュの k で切り替える。k=poly（多項式の応力関数）は poly.html に移る（テキストのリンクは index.html#k=poly&…）
+  if (/(^#|&)k=poly(&|$)/.test(location.hash)) location.replace('poly.html' + location.hash);
+</script>
 </head>
 <body>
 
 <header class="site-head">
   <a class="home-link" href="../index.html">← sm-lab トップへ</a>
   <h1>エアリーの応力関数</h1>
-  <p class="lede">幅 <span class="tex" data-tex="b"></span> の板の端面に、合力 <span class="tex" data-tex="P"></span> の引張荷重を与えます。端面の荷重を正弦波（余弦波）の重ね合わせで表し、各波を応力関数で解いて足し合わせます。波を増やすと端面の荷重は集中荷重に近づきますが、波長の短い波ほど端面から離れると速く消えるので、奥の応力は一様な <span class="tex" data-tex="P/b"></span> のままです（サンブナンの原理）。弾性力学テキストの 1.1 に対応しています。</p>
+  <p class="lede">幅 <span class="tex" data-tex="b"></span> の板の端面に、合力 <span class="tex" data-tex="P"></span> の引張荷重を与えます。端面の荷重を正弦波（余弦波）の重ね合わせで表し、各波を応力関数で解いて足し合わせます。波を増やすと端面の荷重は集中荷重に近づきますが、波長の短い波ほど端面から離れると速く消えるので、奥の応力は一様な <span class="tex" data-tex="P/b"></span> のままです（サンブナンの原理）。弾性力学テキストの 1.1 に対応しています。多項式の応力関数（3.3・3.4）は<a href="poly.html">こちら</a>。</p>
 </header>
 
 <main class="lab">

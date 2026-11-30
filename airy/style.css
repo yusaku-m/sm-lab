@@ -44,3 +44,17 @@
 .formula table { border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; margin: 6px 0; }
 .formula td, .formula th { padding: 3px 10px; border-bottom: 1px solid var(--line-solid); text-align: right; }
 .formula th { color: var(--muted); font-weight: 400; }
+
+/* 多項式の応力関数のページ（poly.html） */
+.phi-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 8px 0 2px; max-width: 760px; }
+.phi-row input { font-family: var(--mono-font); font-size: 0.95rem; padding: 6px 10px; border: 1px solid var(--line-solid); border-radius: 6px; background: #fff; }
+.hint.err { color: var(--accent-strong); font-weight: 700; }
+.hint code { font-family: var(--mono-font); font-size: 0.72rem; background: #1d29320d; padding: 0 3px; border-radius: 3px; }
+.region label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; margin-right: 10px; }
+.region input { width: 4.6rem; padding: 2px 4px; border: 1px solid var(--line-solid); border-radius: 4px; background: #fff; }
+.poly-wrap { position: relative; width: 100%; touch-action: none; cursor: crosshair; user-select: none; }
+.poly-wrap canvas, .poly-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.formula .verdict { font-size: 0.84rem; padding: 6px 10px; border-radius: 6px; }
+.formula .verdict.ok { background: #2f8f6f1a; color: #1f6b52; }
+.formula .verdict.ng { background: #bd442c14; color: var(--accent-strong); }
+.formula td:first-child, .formula th:first-child { text-align: left; }
