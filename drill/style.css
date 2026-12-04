@@ -1,0 +1,23 @@
+/* drill/ だけの追加（../equilibrium/style.css の上に重ねる） */
+.drill { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
+.prompt { font-size: 1.15rem; line-height: 1.9; margin: 12px 0 16px; }
+.num-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.1rem; }
+.num-form input { font-size: 1.15rem; padding: 6px 8px; border: 1px solid var(--line-solid); border-radius: 8px; background: #fff; }
+.num-form sup input { font-size: 0.95rem; width: 3.2em; vertical-align: super; }
+.num-form #mant { width: 6.5em; }
+.choices { display: grid; gap: 10px; }
+.choices .btn { text-align: left; font-size: 1.1rem; padding: 10px 14px; }
+.choices .btn.right { border-color: var(--green); background: #2f8f6f1a; }
+.choices .btn.wrong { border-color: var(--accent-strong); background: #ef6a4b1a; }
+.feedback { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-solid); }
+.verdict { font-size: 1.25rem; font-weight: 700; margin: 0 0 6px; }
+.verdict.ok { color: var(--green); }
+.verdict.ng { color: var(--accent-strong); }
+.explanation p { margin: 6px 0; line-height: 1.8; }
+.summary { list-style: none; padding: 0; margin: 8px 0; }
+.summary li { padding: 6px 0; border-bottom: 1px dashed var(--line-solid); }
+.summary .mark { display: inline-block; width: 1.6em; font-weight: 700; }
+.summary .ok { color: var(--green); }
+.summary .ng { color: var(--accent-strong); }
+.skill-pick { display: grid; gap: 6px; margin: 10px 0; }
+.status-line { color: var(--muted); text-align: center; margin: 0; }

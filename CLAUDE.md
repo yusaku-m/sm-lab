@@ -1135,3 +1135,13 @@ Pyodide を使わず、記号計算は「成分 = Σ 係数 × 基底」（基�
 `/ (root)`で配信（Settings → Pages）。公開URL: `https://yusaku-m.github.io/sm-lab/`。
 リポジトリ直下に`.nojekyll`必須（上記「デバッグの勘所」参照）。
 新規GitHubリポジトリの作成・公開設定は毎回ユーザーに確認してから行う。
+
+### `drill/`（一問一答。2026-12-04）
+
+次回の再テストに向けた個人別の復習。問題・回の流れは `py/drill/`（**Grading の `packages/drill/` の写し。ここで直さない**。
+Grading で `python -m packages.drill.sync_sm_lab` を実行して写す）。Pyodide は追加パッケージなし（numpy・sympy を使わない）。
+- `index.html` / `app.js` / `worker.js` / `bridge.py` … `#t=<トークン>&w=<週>&s=<シード>&k=<スキル,…>`。
+  トークンがあるときだけ、終わったとき（と途中で閉じたとき `sendBeacon`）に結果を Power Automate の HTTP トリガー
+  （`app.js` の `FLOW_URL`。text/plain で送りプリフライトを避ける）へ送る。氏名・学籍番号は送らない。
+- `map.html` / `map.js` … スキルの関連図（`py/drill/skills.json` を層に並べた SVG。ホイール・ピンチ・ドラッグ・ボタンで拡大縮小と移動）。
+- スタイルは `../equilibrium/style.css` ＋ `style.css`。トップページのサムネイルは `home.js` の `drill()`。

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一問一答 — 内容のつながり</title>
+<link rel="stylesheet" href="../equilibrium/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .map-wrap { max-width: 1440px; margin: 0 auto; }
+  .map-card { padding: 0; overflow: hidden; position: relative; }
+  #map { width: 100%; height: min(72vh, 760px); display: block; touch-action: none; cursor: grab; background: var(--paper); }
+  #map.dragging { cursor: grabbing; }
+  .zoom-bar { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
+  .zoom-bar .btn { min-width: 2.4em; }
+  .node rect { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+  .node text { font: 14px var(--body-font); fill: var(--ink); pointer-events: none; }
+  .node .group { font-size: 11px; fill: var(--muted); }
+  .node { cursor: pointer; }
+  .node.weak rect { fill: #ef6a4b22; stroke: var(--accent-strong); stroke-width: 2.4; }
+  .node.done rect { fill: #2f8f6f1c; stroke: var(--green); stroke-width: 2.2; }
+  .node.sel rect { stroke-width: 3.2; }
+  .edge { fill: none; stroke: #627078; stroke-width: 1.4; marker-end: url(#arrow); }
+  .dim { opacity: 0.18; }
+  .edge.on { stroke: var(--accent-strong); stroke-width: 2.2; }
+  .info { min-height: 3em; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 0.92rem; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 2px solid; vertical-align: -2px; margin-right: 4px; }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <a class="home-link" href="index.html">← 一問一答へ</a>
+  <h1>内容のつながり</h1>
+  <p class="lede">矢印は「この内容を使って次の内容ができる」という向きです。項目を押すと、その土台（上）と、それを使う内容（下）が強調されます。ホイール・ピンチで拡大縮小、ドラッグで移動できます。</p>
+</header>
+<main class="map-wrap">
+  <section class="card map-card">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#627078"/></marker></defs>
+      <g id="view"></g>
+    </svg>
+    <div class="zoom-bar">
+      <button class="btn" id="zin" type="button" aria-label="拡大">＋</button>
+      <button class="btn" id="zout" type="button" aria-label="縮小">－</button>
+      <button class="btn" id="zfit" type="button">全体</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="legend"><span><i style="border-color:var(--accent-strong);background:#ef6a4b22"></i>今回うまくいかなかった</span>
+      <span><i style="border-color:var(--green);background:#2f8f6f1c"></i>今回できた</span></div>
+    <div class="info" id="info"><p class="sub">項目を押すと説明が出ます。</p></div>
+  </section>
+</main>
+<script type="module" src="map.js"></script>
+</body>
+</html>
