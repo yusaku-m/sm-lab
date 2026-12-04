@@ -20,6 +20,10 @@
   .node.weak > rect:first-child { fill: #ef6a4b22; stroke: var(--accent-strong); stroke-width: 2.4; }
   .node.done > rect:first-child { fill: #2f8f6f1c; stroke: var(--green); stroke-width: 2.2; }
   .node.sel > rect:first-child { stroke-width: 3.2; }
+  .node.focus > rect:first-child { stroke-width: 3; }
+  .node.focus text { font-weight: 700; }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .filters select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--ink); background: #fff; max-width: 100%; }
   .edge { fill: none; stroke: #627078; stroke-width: 1.4; marker-end: url(#arrow); }
   .dim { opacity: 0.18; }
   .edge.on { stroke: var(--accent-strong); stroke-width: 2.2; }
@@ -32,9 +36,13 @@
 <header class="site-head">
   <a class="home-link" href="index.html">← 一問一答へ</a>
   <h1>内容のつながり</h1>
-  <p class="lede">矢印は「この内容を使って次の内容ができる」という向きです。項目を押すと、その土台（上）と、それを使う内容（下）が強調されます。ホイール・ピンチで拡大縮小、ドラッグで移動できます。</p>
+  <p class="lede">矢印は「この内容を使って次の内容ができる」という向きです。項目を押すと、その土台（上）と、それを使う内容（下）が強調されます。ホイール・ピンチで拡大縮小、ドラッグで移動できます。科目・週を選ぶと、その週の小テストで使う内容と、その土台だけになります。</p>
 </header>
 <main class="map-wrap">
+  <div class="filters" id="filters" hidden>
+    <label>科目 <select id="fc"><option value="">すべて</option></select></label>
+    <label>週 <select id="fw"></select></label>
+  </div>
   <section class="card map-card">
     <svg id="map" xmlns="http://www.w3.org/2000/svg">
       <defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">

@@ -1,0 +1,594 @@
+{
+ "courses": [
+  {
+   "id": "sm1",
+   "name": "材料力学Ⅰ",
+   "weeks": [
+    {
+     "w": 1,
+     "label": "前期1週 応力とひずみ",
+     "skills": [
+      "stress_def",
+      "unit_conv",
+      "strain_def",
+      "area",
+      "rearrange",
+      "hooke"
+     ]
+    },
+    {
+     "w": 2,
+     "label": "前期2週 フックの法則",
+     "skills": [
+      "hooke"
+     ]
+    },
+    {
+     "w": 3,
+     "label": "前期3週 ポアソン比",
+     "skills": [
+      "strain_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 4,
+     "label": "前期4週 許容応力",
+     "skills": [
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 5,
+     "label": "前期5週 応力集中",
+     "skills": [
+      "stress_def"
+     ]
+    },
+    {
+     "w": 6,
+     "label": "前期6週 断面が一様で無い部材",
+     "skills": [
+      "force_balance",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 7,
+     "label": "前期7週 複数箇所で荷重を受ける部材",
+     "skills": [
+      "force_balance",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 8,
+     "label": "前期8週 熱応力",
+     "skills": [
+      "axial_deformation",
+      "compatibility",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 9,
+     "label": "前期9週 自重による応力",
+     "skills": [
+      "force_balance",
+      "dist_load",
+      "axial_deformation",
+      "integral_poly"
+     ]
+    },
+    {
+     "w": 10,
+     "label": "前期10週 遠心力による応力",
+     "skills": [
+      "stress_def",
+      "force_balance",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 11,
+     "label": "前期11週 トラスに生じる応力",
+     "skills": [
+      "joint_equilibrium",
+      "force_components",
+      "trig_ratio",
+      "linear_system",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 12,
+     "label": "前期12週 不静定問題 - 両端固定棒",
+     "skills": [
+      "indeterminate_bar",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 13,
+     "label": "前期13週 不静定問題 - 複数材料",
+     "skills": [
+      "indeterminate_bar",
+      "stress_def",
+      "rearrange",
+      "hooke"
+     ]
+    },
+    {
+     "w": 14,
+     "label": "前期14週 不静定問題 - 熱応力",
+     "skills": [
+      "axial_deformation",
+      "compatibility",
+      "solve_equation",
+      "indeterminate_bar",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 15,
+     "label": "前期15週 不静定問題 - 残留応力",
+     "skills": [
+      "indeterminate_bar",
+      "hooke",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 17,
+     "label": "後期2週 支点反力 - 集中荷重",
+     "skills": [
+      "linear_system"
+     ]
+    },
+    {
+     "w": 18,
+     "label": "後期3週 支点反力 - 集中モーメント",
+     "skills": [
+      "linear_system"
+     ]
+    },
+    {
+     "w": 19,
+     "label": "後期4週 支点反力 - 分布荷重",
+     "skills": [
+      "linear_system"
+     ]
+    },
+    {
+     "w": 20,
+     "label": "後期5週 断面力 - 集中モーメント",
+     "skills": [
+      "dist_load",
+      "graph_poly",
+      "linear_system",
+      "force_balance"
+     ]
+    },
+    {
+     "w": 21,
+     "label": "後期6週 断面力 - 集中荷重",
+     "skills": [
+      "dist_load",
+      "graph_poly",
+      "linear_system",
+      "force_balance"
+     ]
+    },
+    {
+     "w": 22,
+     "label": "後期7週 断面力 - 分布荷重",
+     "skills": [
+      "dist_load",
+      "graph_poly",
+      "linear_system",
+      "force_balance"
+     ]
+    },
+    {
+     "w": 23,
+     "label": "後期8週 2重積分",
+     "skills": [
+      "integral_poly"
+     ]
+    },
+    {
+     "w": 24,
+     "label": "後期9週 図心",
+     "skills": [
+      "integral_poly",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "area",
+      "fraction_add"
+     ]
+    },
+    {
+     "w": 25,
+     "label": "後期10週 断面二次モーメント",
+     "skills": [
+      "area",
+      "integral_poly",
+      "unit_conv",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "fraction_add"
+     ]
+    },
+    {
+     "w": 26,
+     "label": "後期11週 断面係数",
+     "skills": [
+      "rearrange",
+      "unit_conv",
+      "area",
+      "dist_load",
+      "graph_poly"
+     ]
+    },
+    {
+     "w": 27,
+     "label": "後期12週 平行軸の定理",
+     "skills": [
+      "area",
+      "rearrange",
+      "unit_conv",
+      "linear_system",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "integral_poly",
+      "fraction_add",
+      "dist_load",
+      "graph_poly"
+     ]
+    },
+    {
+     "w": 28,
+     "label": "後期13週 平等強さの梁 - 集中モーメント",
+     "skills": [
+      "rearrange",
+      "linear_system",
+      "stress_def",
+      "dist_load",
+      "graph_poly"
+     ]
+    },
+    {
+     "w": 29,
+     "label": "後期14週 平等強さの梁 - 集中荷重",
+     "skills": [
+      "rearrange",
+      "linear_system",
+      "stress_def",
+      "dist_load",
+      "graph_poly"
+     ]
+    },
+    {
+     "w": 30,
+     "label": "後期15週 平等強さの梁 - 分布荷重",
+     "skills": [
+      "rearrange",
+      "linear_system",
+      "stress_def",
+      "dist_load",
+      "graph_poly"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sm2",
+   "name": "材料力学Ⅱ",
+   "weeks": [
+    {
+     "w": 1,
+     "label": "前期1週 梁のたわみ - 片持ち梁",
+     "skills": [
+      "graph_poly",
+      "integral_poly",
+      "area",
+      "unit_conv",
+      "dist_load",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "fraction_add",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 2,
+     "label": "前期2週 梁のたわみ - 単純支持梁",
+     "skills": [
+      "graph_poly",
+      "integral_poly",
+      "area",
+      "unit_conv",
+      "dist_load",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "fraction_add",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 3,
+     "label": "前期3週 梁のたわみ - 片持ち梁（場合分け）",
+     "skills": [
+      "graph_poly",
+      "integral_poly",
+      "area",
+      "unit_conv",
+      "dist_load",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "fraction_add",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 4,
+     "label": "前期4週 梁のたわみ - 単純支持梁（場合分け）",
+     "skills": [
+      "graph_poly",
+      "integral_poly",
+      "area",
+      "unit_conv",
+      "dist_load",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "fraction_add",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 5,
+     "label": "前期5週 突き出し梁のたわみ",
+     "skills": [
+      "graph_poly",
+      "integral_poly",
+      "area",
+      "unit_conv",
+      "dist_load",
+      "centroid_composite",
+      "centroid_integral",
+      "centroid_shape",
+      "width_function",
+      "fraction_add",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 6,
+     "label": "前期6週 重ね合わせの原理",
+     "skills": [
+      "unit_conv"
+     ]
+    },
+    {
+     "w": 7,
+     "label": "前期7週 連続梁",
+     "skills": [
+      "compatibility",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 8,
+     "label": "前期8週 半固定梁",
+     "skills": [
+      "compatibility",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 9,
+     "label": "前期9週 両端固定梁",
+     "skills": [
+      "compatibility",
+      "solve_equation"
+     ]
+    },
+    {
+     "w": 10,
+     "label": "前期10週 せん断変形",
+     "skills": [
+      "shear_hooke",
+      "shear_stress_def",
+      "area",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 11,
+     "label": "前期11週 ねじり変形",
+     "skills": [
+      "unit_conv",
+      "shear_stress_def",
+      "area",
+      "shear_hooke",
+      "stress_def",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 12,
+     "label": "前期12週 断面が一様でないねじり変形",
+     "skills": [
+      "unit_conv"
+     ]
+    },
+    {
+     "w": 13,
+     "label": "前期13週 ねじり変形における不静定問題",
+     "skills": [
+      "unit_conv",
+      "compatibility",
+      "solve_equation",
+      "shear_stress_def",
+      "area"
+     ]
+    },
+    {
+     "w": 14,
+     "label": "前期14週 伝動軸",
+     "skills": [
+      "unit_conv",
+      "stress_def",
+      "rearrange",
+      "shear_stress_def",
+      "area"
+     ]
+    },
+    {
+     "w": 15,
+     "label": "前期15週 複数個所で動力を伝達する伝動軸",
+     "skills": [
+      "unit_conv",
+      "shear_hooke",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 16,
+     "label": "後期1週 組み合わせ応力 - 任意方向の応力",
+     "skills": [
+      "stress_def",
+      "unit_conv",
+      "rearrange",
+      "area"
+     ]
+    },
+    {
+     "w": 17,
+     "label": "後期2週 組み合わせ応力 - 主応力・最大せん断応力",
+     "skills": [
+      "unit_conv",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 18,
+     "label": "後期3週 平面応力状態におけるフックの法則",
+     "skills": [
+      "hooke",
+      "linear_system",
+      "shear_hooke",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 19,
+     "label": "後期4週 薄肉容器",
+     "skills": [
+      "force_balance",
+      "stress_def"
+     ]
+    },
+    {
+     "w": 20,
+     "label": "後期5週 同時に複数種の変形が起きる部材の設計",
+     "skills": [
+      "unit_conv",
+      "rearrange",
+      "dist_load",
+      "graph_poly",
+      "stress_def",
+      "force_balance"
+     ]
+    },
+    {
+     "w": 21,
+     "label": "後期6週 材料の弾性限界",
+     "skills": [
+      "stress_def",
+      "unit_conv",
+      "area",
+      "force_balance",
+      "rearrange"
+     ]
+    },
+    {
+     "w": 22,
+     "label": "後期7週 ひずみエネルギー - 引張変形",
+     "skills": [
+      "impact_energy",
+      "solve_equation",
+      "strain_energy",
+      "strain_energy_axial",
+      "axial_deformation"
+     ]
+    },
+    {
+     "w": 23,
+     "label": "後期8週 ひずみエネルギー - せん断変形",
+     "skills": [
+      "impact_energy",
+      "solve_equation",
+      "shear_hooke",
+      "strain_energy_shear",
+      "strain_energy",
+      "shear_stress_def",
+      "area"
+     ]
+    },
+    {
+     "w": 24,
+     "label": "後期9週 ひずみエネルギー - ねじり変形",
+     "skills": [
+      "impact_energy",
+      "solve_equation",
+      "strain_energy",
+      "strain_energy_axial",
+      "axial_deformation",
+      "unit_conv"
+     ]
+    },
+    {
+     "w": 25,
+     "label": "後期10週 ひずみエネルギー - 曲げ変形",
+     "skills": [
+      "solve_equation",
+      "graph_poly",
+      "strain_energy",
+      "strain_energy_axial",
+      "axial_deformation",
+      "unit_conv",
+      "impact_energy",
+      "rearrange",
+      "dist_load",
+      "integral_poly",
+      "area",
+      "linear_system"
+     ]
+    }
+   ]
+  }
+ ]
+}

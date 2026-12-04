@@ -286,6 +286,7 @@ async function finish(summary) {
     ul.appendChild(li);
   }
   $("map-link").href = "map.html#" + new URLSearchParams({
+    ...(params.get("c") && week ? { c: params.get("c"), w: week } : {}),
     hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(","),
     lv: Object.entries(levels).map(([k, v]) => `${k}.${v}`).join(",") });
 }
