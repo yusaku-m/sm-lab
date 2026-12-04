@@ -1,8 +1,10 @@
-// 一問一答のページ。出題・答え合わせは Worker 内の Python（py/drill/）が行い、ここは表示と記録の送信だけ。
+// 一問一答のページ（全部4択）。出題・答え合わせは Worker 内の Python（py/drill/）が行い、ここは表示と記録の送信だけ。
 //
-// URL: index.html#t=<トークン>&w=<週>&s=<シード>&k=<スキル,スキル>
-//   t … 教員が学生ごとに発行するランダムなトークン（氏名・学籍番号は入らない）。無ければ練習モード（送らない）。
-//   k … 確かめるスキル（py/drill/skills.py の id）。無ければ選ぶ画面を出す。
+// URL: index.html#t=<トークン>&w=<週>&s=<シード>&k=<スキル,スキル>&lv=<スキル.レベル,…>
+//   t  … 教員が学生ごとに発行するランダムなトークン（氏名・学籍番号は入らない）。無ければ練習モード（送らない）。
+//   k  … 確かめるスキル（py/drill/skills.py の id）。無ければ選ぶ画面を出す。
+//   lv … 教員側が推定した今のレベル（0〜4。例 lv=unit_conv.4,hooke.1）。4（できる）の土台には下りない。
+//        関連図の色・表示にも使う。# 以降なのでサーバーへは送られない。
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類だけ。
 
@@ -10,22 +12,37 @@ const FLOW_URL =
   "https://default72fe835d5e9545128ae0a7b38af25f.c8.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/6927966a6d95406987b4ecc7655b15eb/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=qMtX3_WWPd6rc_A4u1fgQ9ly1JDJVEoB8kD5DjJIE0M";
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
+// 誤りの種類（py/drill の code）→ 一言。無いものは何も足さない
 const ERR_TEXT = {
-  blank: "答えが空欄です。",
-  parse: "数として読めませんでした（例: 仮数 -1.2，指数 3）。",
   sign: "符号が逆です。向き・正負の約束を確かめましょう。",
   power10: "数字は合っていますが 10 の累乗がずれています。単位の換算を確かめましょう。",
-  rounding: "近いですが2桁目が違います。途中の値を丸めすぎていないか確かめましょう。",
-  wrong: "",
   inverted: "分母と分子が入れ替わっています。",
   multiplied: "割るところで掛けていませんか。",
+  divided: "掛けるところで割っていませんか。",
+  subtracted: "掛け算・割り算を引き算にしていませんか。",
+  added: "掛け算・割り算を足し算にしていませんか。",
   swapped: "x と y が入れ替わっています。",
-  added: "力を足していませんか。それぞれの力の向きを確かめましょう。",
   diameter_as_radius: "直径をそのまま半径として使っていませんか（A = πd²/4）。",
-  area_half: "断面積は πd²/4 です。",
+  area_half: "円の面積は πd²/4 です。",
+  radius_as_diameter: "半径が分かっているなら A = πr² です。",
+  perimeter: "それは周の長さです。",
+  half: "長方形の面積に 1/2 は付きません（1/2 は三角形）。",
+  no_half: "三角形は、同じ底辺・高さの長方形の半分です。",
+  third: "1/3 は錐（すい）の体積の係数です。",
   series_parallel: "並べ方（並列か直列か）を取り違えています。",
   force_equal: "軸力が等しいとは限りません。変形の条件を考えましょう。",
   equilibrium: "それはつり合いの式です。適合条件は変形（伸び）についての条件です。",
+  slope_sign: "傾きの符号（右上がりか右下がりか）を確かめましょう。",
+  intercept_sign: "x = 0 のときの y（切片）を確かめましょう。",
+  concavity: "x² の係数の符号で、上に凸か下に凸かが決まります。",
+  vertex_side: "頂点の x 座標（左右）を確かめましょう。",
+  vertex_height: "頂点の y 座標（高さ）を確かめましょう。",
+  mirror: "左右（向き）が逆です。",
+  roots: "y = 0 になる x（x 軸との交点）を確かめましょう。",
+  average: "それは両端の平均です。x の位置で決まる値を求めましょう。",
+  from_zero: "片方の端を 0 として計算していませんか。",
+  max: "それは最大の値です。",
+  slope_only: "端の値を足し忘れていませんか。",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -36,6 +53,16 @@ const week = params.get("w") || "";
 let seed = parseInt(params.get("s") || "", 10);
 if (!Number.isFinite(seed)) seed = Math.floor(Math.random() * 1e6);
 let targets = (params.get("k") || "").split(",").map((x) => x.trim()).filter(Boolean);
+const levels = {};
+for (const pair of (params.get("lv") || "").split(",")) {
+  const m = /^([a-z_0-9]+)\.([0-4])$/.exec(pair.trim());
+  if (m) levels[m[1]] = Number(m[2]);
+}
+function levelPips(id) {
+  if (!(id in levels)) return "";
+  const pips = [1, 2, 3, 4].map((k) => `<i class="${k <= levels[id] ? "on" : ""}"></i>`).join("");
+  return `<span class="levels" title="今のレベル ${levels[id]}/4">${pips}</span>`;
+}
 
 const sessionId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
 let records = [];
@@ -77,7 +104,12 @@ function onReady(skills) {
   for (const s of skills) {
     const lab = document.createElement("label");
     lab.className = "check";
-    lab.innerHTML = `<input type="checkbox" value="${s.id}"> <span>${s.name}</span>`;
+    const inp = document.createElement("input");
+    inp.type = "checkbox"; inp.value = s.id;
+    const name = document.createElement("span");
+    name.textContent = s.name;
+    lab.append(inp, " ", name);
+    lab.insertAdjacentHTML("beforeend", levelPips(s.id));
     box.appendChild(lab);
   }
   show("pick-card");
@@ -89,7 +121,7 @@ $("pick-start").onclick = () => {
 
 async function start() {
   records = []; sentCount = -1; finished = false;
-  const r = await call("start", { targets, seed, max: 10 });
+  const r = await call("start", { targets, seed, max: 10, levels });
   if (!r.ok) { setStatus("始められませんでした: " + r.message); return; }
   renderItem(r.item);
 }
@@ -101,53 +133,47 @@ function renderItem(item) {
   show("q-card");
   $("q-kicker").textContent = `Q${item.index}` + (item.retry ? "（数値を変えてもう一度）" : "");
   $("q-skill").textContent = item.skill_name;
+  $("q-skill").insertAdjacentHTML("beforeend", levelPips(item.skill));
   $("q-via").hidden = !item.via;
   $("q-via").textContent = item.via ? `「${item.via}」の土台を確かめます` : "";
   $("q-prompt").textContent = item.prompt;
   tex($("q-prompt"));
   $("feedback").hidden = true;
-  if (item.type === "numeric") {
-    $("num-form").hidden = false; $("choices").hidden = true;
-    $("mant").value = ""; $("expo").value = "";
-    $("q-unit").textContent = item.unit ? `$\\mathrm{${item.unit}}$` : "";
-    tex($("q-unit"));
-    for (const el of $("num-form").elements) el.disabled = false;
-    $("mant").focus();
-  } else {
-    $("num-form").hidden = true; $("choices").hidden = false;
-    const box = $("choices");
-    box.innerHTML = "";
-    for (const c of item.choices) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "btn"; b.dataset.key = c.key;
-      b.textContent = `(${c.key}) ` + c.text;
-      b.onclick = () => submit(c.key, b);
-      box.appendChild(b);
-    }
-    tex(box);
+  // 図は py/drill が数値から作る SVG（学生の入力・URL の値は入らない）
+  $("q-figure").hidden = !item.figure;
+  $("q-figure").innerHTML = item.figure || "";
+  const box = $("choices");
+  box.innerHTML = "";
+  box.classList.toggle("graphs", item.choices.some((c) => c.svg));
+  for (const c of item.choices) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn"; b.dataset.key = c.key;
+    const lab = document.createElement("span");
+    lab.textContent = `(${c.key}) ` + c.text;
+    b.appendChild(lab);
+    if (c.svg) b.insertAdjacentHTML("beforeend", c.svg);
+    b.onclick = () => submit(c.key, b);
+    box.appendChild(b);
   }
+  tex(box);
 }
 
-$("num-form").onsubmit = (ev) => {
-  ev.preventDefault();
-  submit({ mantissa: $("mant").value, exponent: $("expo").value });
-};
-
-async function submit(response, button) {
+async function submit(key, button) {
   if (!current || !$("feedback").hidden) return;
-  const res = await call("answer", response);
+  const res = await call("answer", key);
   if (!res.ok) { setStatus("エラー: " + res.message); return; }
   const r = res.result;
   records = r.records;
-  for (const el of $("num-form").elements) el.disabled = true;
-  if (button) {
-    for (const b of $("choices").children) b.disabled = true;
-  }
   const good = r.err === "";
-  if (button) button.classList.add(good ? "right" : "wrong");
+  for (const b of $("choices").children) {
+    b.disabled = true;
+    if (b.dataset.key === r.correct_key) b.classList.add("right");
+  }
+  if (!good) button.classList.add("wrong");
   $("verdict").textContent = good ? "正解" : "もう少し";
   $("verdict").className = "verdict " + (good ? "ok" : "ng");
-  $("correct").textContent = (good ? "" : (ERR_TEXT[r.err] ? ERR_TEXT[r.err] + " " : "")) + "答え: " + r.correct;
+  const answer = r.correct && !r.correct.startsWith("(") ? `(${r.correct_key}) ${r.correct}` : `(${r.correct_key})`;
+  $("correct").textContent = (good ? "" : (ERR_TEXT[r.err] ? ERR_TEXT[r.err] + " " : "")) + "答え: " + answer;
   const exp = $("explanation");
   exp.innerHTML = "";
   for (const line of r.explanation) {
@@ -159,7 +185,6 @@ async function submit(response, button) {
   const nxt = r.next, summary = r.summary;
   $("next").textContent = nxt ? "次へ" : "結果を見る";
   $("next").onclick = () => (nxt ? renderItem(nxt) : finish(summary));
-  sendRecords(false);
 }
 
 function finish(summary) {
@@ -172,12 +197,18 @@ function finish(summary) {
     const li = document.createElement("li");
     const ok = s.last_ok;
     if (!ok) weak.push(s.skill);
-    li.innerHTML = `<span class="mark ${ok ? "ok" : "ng"}">${ok ? "○" : "△"}</span>${s.name}`
-      + `<span class="sub">（${s.ok}/${s.n} 問正解）</span>`;
+    const mark = document.createElement("span");
+    mark.className = "mark " + (ok ? "ok" : "ng");
+    mark.textContent = ok ? "○" : "△";
+    const note = document.createElement("span");
+    note.className = "sub";
+    note.textContent = `（${s.ok}/${s.n} 問正解）`;
+    li.append(mark, s.name, note);
     ul.appendChild(li);
   }
-  $("map-link").href = "map.html#" + new URLSearchParams({ hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(",") });
-  sendRecords(true);
+  $("map-link").href = "map.html#" + new URLSearchParams({
+    hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(","), lv: params.get("lv") || "" });
+  sendRecords();
 }
 $("again").onclick = () => { seed += 1; start(); };
 
@@ -186,9 +217,9 @@ function payload(final) {
   return JSON.stringify({ v: 1, t: token, w: week, s: seed, session: sessionId, final,
     items: records.map((r) => ({ skill: r.skill, drill: r.drill, seed: r.seed, ok: r.ok, err: r.err, retry: r.retry })) });
 }
-async function sendRecords(final) {
-  if (!token || !records.length) { if (final && !token) $("send-status").textContent = "練習モードなので記録は送っていません。"; return; }
-  if (!final) return;                     // 途中は送らない（ページを閉じたときだけ下の sendBeacon で送る）
+async function sendRecords() {
+  if (!token) { $("send-status").textContent = "練習モードなので記録は送っていません。"; return; }
+  if (!records.length) return;
   try {
     const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: payload(true) });
     sentCount = records.length;
@@ -197,7 +228,7 @@ async function sendRecords(final) {
     $("send-status").textContent = "記録できませんでした（通信エラー）。";
   }
 }
-// 途中で閉じたときは、そこまでの記録を送る（同じ session の最後のものが使われる）
+// 途中で閉じたときは、そこまでの記録を送る（同じ session の多い方が使われる）
 addEventListener("pagehide", () => {
   if (!token || !records.length || records.length === sentCount) return;
   navigator.sendBeacon(FLOW_URL, new Blob([payload(finished)], { type: "text/plain;charset=UTF-8" }));

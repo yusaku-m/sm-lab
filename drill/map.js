@@ -1,6 +1,7 @@
 // スキルの関連図。../py/drill/skills.json（Grading の packages/drill/sync_sm_lab.py が書く）を読み、
 // 前提 → それを使うスキル の向きで上から下へ層に並べる（層 = 前提をたどった最長の段数）。
-// URL: map.html#hl=<スキル,…>&done=<スキル,…>（一問一答の結果から開くと色が付く）
+// URL: map.html#hl=<スキル,…>&done=<スキル,…>&lv=<スキル.0〜4,…>（一問一答の結果から開くと色が付き、
+//      lv があれば項目の下に今のレベルを4つの四角で出す）
 
 const NODE_H = 46, GAP_X = 28, GAP_Y = 70, PAD = 40, FONT = 14;
 const svg = document.getElementById("map");
@@ -9,6 +10,11 @@ const NS = "http://www.w3.org/2000/svg";
 const hash = new URLSearchParams(location.hash.slice(1));
 const weak = new Set((hash.get("hl") || "").split(",").filter(Boolean));
 const done = new Set((hash.get("done") || "").split(",").filter(Boolean));
+const levels = {};
+for (const pair of (hash.get("lv") || "").split(",")) {
+  const m = /^([a-z_0-9]+)\.([0-4])$/.exec(pair.trim());
+  if (m) levels[m[1]] = Number(m[2]);
+}
 
 const data = await (await fetch("../py/drill/skills.json", { cache: "no-cache" })).json();
 const S = new Map(data.skills.map((s) => [s.id, s]));
@@ -69,6 +75,13 @@ for (const s of data.skills) {
   el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }, g);
   const t = el("text", { x: b.x + b.w / 2, y: b.y + b.h / 2 + 5, "text-anchor": "middle" }, g);
   t.textContent = s.name;
+  if (s.id in levels) {
+    t.setAttribute("y", b.y + b.h / 2 - 1);
+    for (let k = 0; k < 4; k++) {
+      el("rect", { x: b.x + b.w / 2 - 26 + k * 14, y: b.y + b.h - 13, width: 10, height: 6, rx: 1.5,
+        fill: k < levels[s.id] ? "#2f8f6f" : "#fff", stroke: k < levels[s.id] ? "#2f8f6f" : "#ddd7ca" }, g);
+    }
+  }
   g.addEventListener("click", (ev) => { ev.stopPropagation(); if (!moved) select(s.id); });
   g.addEventListener("keydown", (ev) => { if (ev.key === "Enter") select(s.id); });
   nodes.set(s.id, g);
@@ -90,7 +103,7 @@ function select(id) {
   const s = S.get(id);
   const names = (ids) => ids.map((x) => S.get(x).name).join("・") || "なし";
   document.getElementById("info").innerHTML =
-    `<h2>${s.name}</h2><p class="sub">土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id))}</p>`
+    `<h2>${s.name}</h2><p class="sub">${id in levels ? `今のレベル: ${levels[id]} / 4<br>` : ""}土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id))}</p>`
     + `<p><a class="btn btn-accent" href="index.html#k=${id}">この内容を練習する</a></p>`;
 }
 function clearSel() {

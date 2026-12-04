@@ -9,6 +9,7 @@ import math
 import random
 from typing import Dict, List
 
+from . import svgfig as G
 from .core import Choice, Drill, register, tex_num, tex_sci
 
 
@@ -56,49 +57,39 @@ class UnitConversion(Drill):
 
 @register
 class Rearrange(Drill):
-    """分数式の移項。逆数にしてしまう（inverted）・掛けてしまう（multiplied）を見分ける。"""
+    """式の変形（移項・分数式）。逆数にする（inverted）・掛けてしまう（multiplied）・引き算にする（subtracted）を見分ける。"""
     skill = "rearrange"
 
-    FORMS = ["a=b/c:c", "a=b/c:b", "a=bc/d:d", "a=b/(cd):c"]
+    # (元の式, 求める文字, 正解, [(誤解, 式), ...])
+    FORMS = [
+        (r"a = \dfrac{b}{c}", "c", r"\dfrac{b}{a}",
+         [("inverted", r"\dfrac{a}{b}"), ("multiplied", "ab"), ("subtracted", "b - a")]),
+        (r"a = \dfrac{b}{c}", "b", "ac",
+         [("inverted", r"\dfrac{c}{a}"), ("divided", r"\dfrac{a}{c}"), ("added", "a + c")]),
+        (r"a = \dfrac{bc}{d}", "d", r"\dfrac{bc}{a}",
+         [("inverted", r"\dfrac{a}{bc}"), ("multiplied", "abc"), ("subtracted", "bc - a")]),
+        (r"\sigma = E\dfrac{\delta}{L}", r"\delta", r"\dfrac{\sigma L}{E}",
+         [("inverted", r"\dfrac{EL}{\sigma}"), ("multiplied", r"\dfrac{\sigma E}{L}"), ("divided", r"\dfrac{\sigma}{EL}")]),
+        (r"\sigma = \dfrac{P}{A}", "A", r"\dfrac{P}{\sigma}",
+         [("inverted", r"\dfrac{\sigma}{P}"), ("multiplied", r"\sigma P"), ("subtracted", r"P - \sigma")]),
+        (r"\delta = \dfrac{PL}{AE}", "A", r"\dfrac{PL}{\delta E}",
+         [("inverted", r"\dfrac{\delta E}{PL}"), ("multiplied", r"\dfrac{\delta PL}{E}"), ("divided", r"\dfrac{P}{\delta EL}")]),
+    ]
 
     def generate(self, rng):
         self.form = rng.choice(self.FORMS)
-        self.a = _pick(rng, 1.5, 9.5, 0.5) * 10 ** rng.randint(0, 2)
-        self.b = _pick(rng, 1.2, 9.8, 0.1) * 10 ** rng.randint(1, 3)
-        self.c = _pick(rng, 1.5, 9.5, 0.5)
-        self.d = _pick(rng, 2, 8, 1)
-        a, b, c, d = self.a, self.b, self.c, self.d
-        if self.form == "a=b/c:c":        # c = b/a
-            self.answer, self._inv, self._mul = b / a, a / b, a * b
-        elif self.form == "a=b/c:b":      # b = a c
-            self.answer, self._inv, self._mul = a * c, a / c, c / a
-        elif self.form == "a=bc/d:d":     # d = b c / a
-            self.answer, self._inv, self._mul = b * c / a, a / (b * c), a * b * c
-        else:                              # c = b/(a d)
-            self.answer, self._inv, self._mul = b / (a * d), a * d / b, a * b * d
+        eq, var, right, wrongs = self.form
+        self.choices = [Choice("", f"${var} = {right}$", "")] + [
+            Choice("", f"${var} = {w}$", code) for code, w in wrongs]
 
     def prompt(self):
-        a, b, c, d = (tex_num(v) for v in (self.a, self.b, self.c, self.d))
-        if self.form == "a=b/c:c":
-            return f"$a = \\dfrac{{b}}{{c}}$ で $a = {a}$，$b = {b}$ のとき，$c$ を求めよ。"
-        if self.form == "a=b/c:b":
-            return f"$a = \\dfrac{{b}}{{c}}$ で $a = {a}$，$c = {c}$ のとき，$b$ を求めよ。"
-        if self.form == "a=bc/d:d":
-            return f"$a = \\dfrac{{bc}}{{d}}$ で $a = {a}$，$b = {b}$，$c = {c}$ のとき，$d$ を求めよ。"
-        return f"$a = \\dfrac{{b}}{{cd}}$ で $a = {a}$，$b = {b}$，$d = {d}$ のとき，$c$ を求めよ。"
-
-    def misconceptions(self):
-        return {"inverted": self._inv, "multiplied": self._mul}
+        eq, var, *_ = self.form
+        return f"${eq}$ を ${var}$ について解いた式はどれか。"
 
     def explanation(self):
-        ans = tex_sci(self.answer)
-        if self.form == "a=b/c:c":
-            return ["両辺に $c$ を掛けて $ac = b$，両辺を $a$ で割って $c = \\dfrac{b}{a}$。", f"$c = {ans}$"]
-        if self.form == "a=b/c:b":
-            return ["両辺に $c$ を掛けて $b = ac$。", f"$b = {ans}$"]
-        if self.form == "a=bc/d:d":
-            return ["両辺に $d$ を掛けて $ad = bc$，両辺を $a$ で割って $d = \\dfrac{bc}{a}$。", f"$d = {ans}$"]
-        return ["両辺に $cd$ を掛けて $acd = b$，両辺を $ad$ で割って $c = \\dfrac{b}{ad}$。", f"$c = {ans}$"]
+        eq, var, right, _ = self.form
+        return ["分母にある文字は，両辺に掛けて分母を払ってから，残りの文字で両辺を割る。",
+                f"${eq}$ より ${var} = {right}$"]
 
 
 @register
@@ -303,7 +294,7 @@ class Compatibility(Drill):
     def prompt(self):
         if self.case == "parallel":
             return ("長さの等しい丸棒（部材1）とそれを囲む円筒（部材2）を，両端の剛体板ではさんで圧縮荷重 $P$ を加える。"
-                    "部材 $i$ の縮み（伸びを正）を $\\delta_i$，軸力を $N_i$ とするとき，適合条件（変形の条件）はどれか。")
+                    "部材 $i$ の伸び（縮みは負）を $\\delta_i$，軸力を $N_i$ とするとき，適合条件（変形の条件）はどれか。")
         return ("両端 A・B を壁に固定した段付き棒の段の位置 C に，軸方向の荷重 $P$ を加える。"
                 "区間 AC（部材1）・CB（部材2）の伸びを $\\delta_1$・$\\delta_2$，軸力を $N_1$・$N_2$，"
                 "壁の反力を $R_A$・$R_B$ とするとき，適合条件（変形の条件）はどれか。")
@@ -314,6 +305,389 @@ class Compatibility(Drill):
                     "$N_1 + N_2 = P$ はつり合いの式（適合条件と組み合わせて $N_1$・$N_2$ を求める）。"]
         return ["両端が壁で動かないので，棒全体の伸びは 0: $\\delta_1 + \\delta_2 = 0$（一方が伸びた分だけ他方が縮む）。",
                 "$R_A + R_B = P$ はつり合いの式（適合条件と組み合わせて反力を求める）。"]
+
+
+# ================================================================ 面積
+
+@register
+class Area(Drill):
+    """円・長方形・三角形の面積の式。周の長さ（perimeter）・1/2 の付け忘れ（no_half）・直径を半径に（diameter_as_radius）を見分ける。"""
+    skill = "area"
+
+    SHAPES = {
+        "circle_d": ("直径 $d$ の円", r"\dfrac{\pi d^2}{4}",
+                     [("diameter_as_radius", r"\pi d^2"), ("area_half", r"\dfrac{\pi d^2}{2}"), ("perimeter", r"\pi d")]),
+        "circle_r": ("半径 $r$ の円", r"\pi r^2",
+                     [("perimeter", r"2\pi r"), ("radius_as_diameter", r"\dfrac{\pi r^2}{4}"), ("wrong", r"2\pi r^2")]),
+        "rect": ("幅 $b$，高さ $h$ の長方形", "bh",
+                 [("perimeter", "2(b + h)"), ("half", r"\dfrac{bh}{2}"), ("added", "b + h")]),
+        "tri": ("底辺 $b$，高さ $h$ の三角形", r"\dfrac{bh}{2}",
+                [("no_half", "bh"), ("third", r"\dfrac{bh}{3}"), ("added", r"\dfrac{b + h}{2}")]),
+    }
+
+    def generate(self, rng):
+        self.shape = rng.choice(sorted(self.SHAPES))
+        name, right, wrongs = self.SHAPES[self.shape]
+        self.choices = [Choice("", f"$A = {right}$", "")] + [Choice("", f"$A = {w}$", c) for c, w in wrongs]
+        self.figure = self._figure(rng)
+
+    def _figure(self, rng):
+        if self.shape.startswith("circle"):
+            body = '<circle cx="90" cy="80" r="56" fill="#fff" stroke="#1d2932" stroke-width="1.6"/>'
+            body += G.line(90, 80, 90, 80, w=3)
+            if self.shape == "circle_d":
+                body += G.arrow(90, 80, 34, 80, w=1, head=6) + G.arrow(90, 80, 146, 80, w=1, head=6) + G.text(90, 74, "d")
+            else:
+                body += f'<circle cx="90" cy="80" r="2.2" fill="#1d2932"/>' + G.arrow(90, 80, 130, 40, w=1, head=6) + G.text(104, 56, "r")
+            return G.svg(180, 160, body)
+        if self.shape == "rect":
+            body = G.polygon([(30, 30), (150, 30), (150, 110), (30, 110)])
+            body += G.dim(30, 150, 132, "b") + G.vdim(18, 30, 110, "h")
+            return G.svg(180, 150, body)
+        top = rng.choice([50, 90, 130])
+        body = G.polygon([(30, 110), (150, 110), (top, 30)])
+        body += G.line(top, 30, top, 110, dash="4 3", w=1) + G.dim(30, 150, 132, "b") + G.text(top + 10, 76, "h", anchor="start")
+        return G.svg(180, 150, body)
+
+    def prompt(self):
+        return f"{self.SHAPES[self.shape][0]}の面積 $A$ はどれか。"
+
+    def explanation(self):
+        name, right, _ = self.SHAPES[self.shape]
+        notes = {"circle_d": "半径は $d/2$ なので $A = \\pi (d/2)^2 = \\dfrac{\\pi d^2}{4}$。$\\pi d$ は円周の長さ。",
+                 "circle_r": "$A = \\pi r^2$。$2\\pi r$ は円周の長さ。",
+                 "rect": "$A = bh$。$2(b+h)$ は周の長さ。",
+                 "tri": "同じ底辺・高さの長方形の半分なので $A = \\dfrac{bh}{2}$。"}
+        return [notes[self.shape]]
+
+
+# ================================================================ 関数のグラフ
+
+def _coef(a, first=False, var=""):
+    """係数 a を TeX で（1 は省略、0.5 は 1/2）。"""
+    sign = "-" if a < 0 else ("" if first else "+")
+    m = abs(a)
+    if abs(m - 0.5) < 1e-9:
+        body = r"\dfrac{1}{2}" + var
+    elif abs(m - 0.25) < 1e-9:
+        body = r"\dfrac{1}{4}" + var
+    elif abs(m - 1) < 1e-9 and var:
+        body = var
+    else:
+        body = tex_num(m) + var
+    return f"{sign} {body}".strip() if not first else f"{sign}{body}"
+
+
+def _poly_tex(coefs):
+    """[c3, c2, c1, c0] のうち 0 でない項を並べる。"""
+    terms = []
+    for p, c in zip(range(len(coefs) - 1, -1, -1), coefs):
+        if abs(c) < 1e-12:
+            continue
+        var = "" if p == 0 else ("x" if p == 1 else f"x^{p}")
+        terms.append(_coef(c, first=not terms, var=var))
+    return " ".join(terms) if terms else "0"
+
+
+def _factor_tex(r):
+    return "x" if r == 0 else (f"(x - {tex_num(r)})" if r > 0 else f"(x + {tex_num(-r)})")
+
+
+class _GraphDrill(Drill):
+    """グラフを選ぶ問題。`candidates()` が [(誤解, 関数)] を返し（先頭が正解）、見た目が違う4つを選択肢にする。"""
+    skill = "graph_poly"
+
+    def generate(self, rng):
+        self.pick(rng)
+        cands = self.candidates()
+        xs = [-2.5 + 0.1 * i for i in range(51)]
+        chosen = []
+        for code, f in cands:
+            if all(max(abs(f(x) - g(x)) for x in xs) > 0.4 for _, g in chosen):
+                chosen.append((code, f))
+            if len(chosen) == 4:
+                break
+        ylim = max(1.5, max(abs(f(x)) for _, f in chosen for x in xs if abs(x) <= 2.5))
+        ylim = min(ylim, 6.0) * 1.1
+        self.choices = [Choice("", "", code, G.plot([(f, G.BLUE)], y_lim=ylim)) for code, f in chosen]
+
+    def prompt(self):
+        return f"$y = {self.formula()}$ のグラフはどれか。"
+
+
+@register
+class GraphLinear(_GraphDrill):
+    """1次関数。傾きの符号（slope_sign）・切片の符号（intercept_sign）を見分ける。"""
+
+    def pick(self, rng):
+        self.a = rng.choice([-2, -1, -0.5, 0.5, 1, 2])
+        self.b = rng.choice([-2, -1, 1, 2])
+
+    def formula(self):
+        return _poly_tex([self.a, self.b])
+
+    def candidates(self):
+        a, b = self.a, self.b
+        return [("", lambda x: a * x + b), ("slope_sign", lambda x: -a * x + b),
+                ("intercept_sign", lambda x: a * x - b), ("sign", lambda x: -a * x - b)]
+
+    def explanation(self):
+        return [f"傾きが ${tex_num(self.a)}$ なので{'右上がり' if self.a > 0 else '右下がり'}，"
+                f"$x = 0$ のとき $y = {tex_num(self.b)}$（$y$ 切片）。"]
+
+
+@register
+class GraphQuadratic(_GraphDrill):
+    """2次関数。上に凸か下に凸か（concavity）・頂点の左右（vertex_side）・頂点の高さ（vertex_height）を見分ける。"""
+
+    def pick(self, rng):
+        self.a = rng.choice([-1, -0.5, 0.5, 1])
+        self.p = rng.choice([-1, 1])
+        self.q = rng.choice([-1, 1, 2])
+
+    def formula(self):
+        a, p, q = self.a, self.p, self.q
+        return _poly_tex([a, -2 * a * p, a * p * p + q])
+
+    def candidates(self):
+        a, p, q = self.a, self.p, self.q
+        return [("", lambda x: a * (x - p) ** 2 + q), ("concavity", lambda x: -a * (x - p) ** 2 + q),
+                ("vertex_side", lambda x: a * (x + p) ** 2 + q), ("vertex_height", lambda x: a * (x - p) ** 2 - q),
+                ("sign", lambda x: -(a * (x - p) ** 2 + q))]
+
+    def explanation(self):
+        a, p, q = self.a, self.p, self.q
+        return [f"平方完成すると $y = {_coef(a, True)}{_factor_tex(p)}^2 {_coef(q)}$。",
+                f"$x^2$ の係数が{'正なので下に凸（谷形）' if a > 0 else '負なので上に凸（山形）'}，"
+                f"頂点は $(x, y) = ({tex_num(p)}, {tex_num(q)})$。"]
+
+
+@register
+class GraphCubic(_GraphDrill):
+    """3次関数（因数分解した形）。符号（sign）・左右反転（mirror）・x 軸との交点（roots）を見分ける。"""
+
+    def pick(self, rng):
+        self.a = rng.choice([-0.5, -0.25, 0.25, 0.5])
+        self.r = sorted(rng.sample([-2, -1, 0, 1, 2], 3))
+        others = [v for v in [-2, -1, 0, 1, 2] if v not in self.r]
+        self.r2 = sorted(self.r[:2] + [others[0]])
+
+    def formula(self):
+        return _coef(self.a, True) + "".join(_factor_tex(v) for v in self.r)
+
+    def candidates(self):
+        a, (r1, r2, r3), (s1, s2, s3) = self.a, self.r, self.r2
+        f = lambda x: a * (x - r1) * (x - r2) * (x - r3)
+        return [("", f), ("sign", lambda x: -f(x)), ("mirror", lambda x: f(-x)),
+                ("roots", lambda x: a * (x - s1) * (x - s2) * (x - s3)), ("roots", lambda x: -f(-x))]
+
+    def explanation(self):
+        roots = "，".join(tex_num(v) for v in self.r)
+        return [f"$y = 0$ になるのは $x = {roots}$（グラフが $x$ 軸と交わる点）。",
+                f"$x^3$ の係数が{'正なので右端で上へ（左端で下へ）' if self.a > 0 else '負なので右端で下へ（左端で上へ）'}伸びる。"]
+
+
+# ================================================================ 分布荷重
+
+@register
+class DistributedLoadValue(Drill):
+    """台形（三角形）分布荷重の任意の x での大きさ w(x)。向きを逆に読む（mirror）・平均（average）・
+    片端を 0 とみなす（from_zero）を見分ける。"""
+    skill = "dist_load"
+    unit = "kN/m"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.L = rng.choice([2, 3, 4, 5, 6])
+            self.w1, self.w2 = rng.sample([0, 2, 3, 4, 6, 8], 2)
+            self.a = rng.choice([0.5 * k for k in range(1, 2 * self.L) if 0.5 * k != self.L / 2])
+            val = self.w(self.a)
+            if abs(val * 2 - round(val * 2)) < 1e-9:   # 0.5 刻みの値になる位置だけ
+                break
+        w1, w2, L, a = self.w1, self.w2, self.L, self.a
+        cands = [("", self.w(a)), ("mirror", w2 + (w1 - w2) * a / L), ("average", (w1 + w2) / 2),
+                 ("from_zero", w2 * a / L), ("max", max(w1, w2)), ("slope_only", (w2 - w1) * a / L)]
+        out, seen = [], set()
+        for code, v in cands:
+            key = round(v, 6)
+            if key in seen or v < 0 or abs(v * 2 - round(v * 2)) > 1e-9:   # 0.5 刻みの値だけ
+                continue
+            seen.add(key)
+            out.append(Choice("", f"${tex_num(round(v, 3))}\\ \\mathrm{{kN/m}}$", code))
+            if len(out) == 4:
+                break
+        self.choices = out
+        self.figure = self._figure()
+
+    def w(self, x):
+        return self.w1 + (self.w2 - self.w1) * x / self.L
+
+    def _figure(self):
+        x0, x1, yb, hmax = 30, 290, 120, 64
+        sx = lambda x: x0 + (x1 - x0) * x / self.L
+        top = lambda x: yb - 8 - hmax * self.w(x) / max(self.w1, self.w2)
+        body = f'<rect x="{x0}" y="{yb}" width="{x1 - x0}" height="12" fill="#fff" stroke="#1d2932" stroke-width="1.6"/>'
+        body += G.polygon([(sx(0), yb - 8), (sx(0), top(0)), (sx(self.L), top(self.L)), (sx(self.L), yb - 8)],
+                          fill="#245b8d1c", stroke=G.BLUE, w=1.4)
+        n = 10
+        for i in range(n + 1):
+            x = self.L * i / n
+            if self.w(x) > 1e-9 and top(x) < yb - 14:
+                body += G.arrow(sx(x), top(x), sx(x), yb - 1, G.BLUE, 1.1, 6)
+        body += G.text(sx(0) + 4, top(0) - 6, f"{tex_num(self.w1)} kN/m", 12, "start", G.BLUE, italic=False)
+        body += G.text(sx(self.L) - 4, top(self.L) - 6, f"{tex_num(self.w2)} kN/m", 12, "end", G.BLUE, italic=False)
+        body += G.text(x0 - 4, yb + 26, "A", 13, italic=False) + G.text(x1 + 4, yb + 26, "B", 13, italic=False)
+        body += G.line(sx(self.a), 20, sx(self.a), yb + 30, G.RED, 1.2, "4 3")
+        body += G.dim(x0, sx(self.a), yb + 44, f"x = {tex_num(self.a)} m", G.RED)
+        body += G.dim(x0, x1, yb + 70, f"L = {self.L} m")
+        return G.svg(320, 200, body)
+
+    def prompt(self):
+        return (f"長さ $L = {self.L}\\ \\mathrm{{m}}$ のはり AB に，A で ${tex_num(self.w1)}\\ \\mathrm{{kN/m}}$，"
+                f"B で ${tex_num(self.w2)}\\ \\mathrm{{kN/m}}$ の直線的に変わる分布荷重が働く。"
+                f"A から $x = {tex_num(self.a)}\\ \\mathrm{{m}}$ の位置の分布荷重の大きさ $w(x)$ はどれか。")
+
+    def explanation(self):
+        return [f"$w(x)$ は $x$ の1次関数: $w(x) = w_A + (w_B - w_A)\\dfrac{{x}}{{L}}$。",
+                f"$w({tex_num(self.a)}) = {tex_num(self.w1)} + ({tex_num(self.w2)} - {tex_num(self.w1)})"
+                f"\\times\\dfrac{{{tex_num(self.a)}}}{{{self.L}}} = {tex_num(round(self.w(self.a), 3))}\\ \\mathrm{{kN/m}}$"]
+
+
+# ================================================================ 分数・方程式
+
+def _frac_tex(n, d):
+    from math import gcd
+    g = gcd(n, d)
+    n, d = n // g, d // g
+    return str(n) if d == 1 else f"\\dfrac{{{n}}}{{{d}}}"
+
+
+@register
+class FractionAdd(Drill):
+    """分数の足し算。分子どうし・分母どうしを足す（add_both）・通分で分子を掛け忘れる（no_scale）を見分ける。"""
+    skill = "fraction_add"
+
+    SYMBOLIC = [
+        (r"\dfrac{1}{a} + \dfrac{1}{b}", r"\dfrac{a + b}{ab}",
+         [("add_both", r"\dfrac{1}{a + b}"), ("no_scale", r"\dfrac{2}{ab}"), ("wrong", r"\dfrac{2}{a + b}")]),
+        (r"\dfrac{1}{k_1} + \dfrac{1}{k_2}", r"\dfrac{k_1 + k_2}{k_1 k_2}",
+         [("add_both", r"\dfrac{1}{k_1 + k_2}"), ("no_scale", r"\dfrac{2}{k_1 k_2}"), ("inverted", r"\dfrac{k_1 k_2}{k_1 + k_2}")]),
+        (r"\dfrac{L_1}{A_1 E} + \dfrac{L_2}{A_2 E}", r"\dfrac{L_1 A_2 + L_2 A_1}{A_1 A_2 E}",
+         [("add_both", r"\dfrac{L_1 + L_2}{(A_1 + A_2) E}"), ("no_scale", r"\dfrac{L_1 + L_2}{A_1 A_2 E}"),
+          ("cross_wrong", r"\dfrac{L_1 A_1 + L_2 A_2}{A_1 A_2 E}")]),
+        (r"\dfrac{a}{x} - \dfrac{b}{2x}", r"\dfrac{2a - b}{2x}",
+         [("add_both", r"\dfrac{a - b}{x}"), ("no_scale", r"\dfrac{a - b}{2x}"), ("sign", r"\dfrac{2a + b}{2x}")]),
+    ]
+
+    def generate(self, rng):
+        if rng.random() < 0.5:
+            self.expr, right, wrongs = rng.choice(self.SYMBOLIC)
+            self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+            self.how = "分母をそろえて（通分して）から分子を足す。分子にも、分母に掛けたものと同じものを掛ける。"
+            return
+        q1, q2 = rng.sample([2, 3, 4, 5, 6, 8], 2)
+        p1, p2 = rng.randint(1, q1 - 1), rng.randint(1, q2 - 1)
+        n, d = p1 * q2 + p2 * q1, q1 * q2
+        self.expr = f"\\dfrac{{{p1}}}{{{q1}}} + \\dfrac{{{p2}}}{{{q2}}}"
+        cands = [("", n, d), ("add_both", p1 + p2, q1 + q2), ("no_scale", p1 + p2, q1 * q2),
+                 ("wrong", p1 * p2, q1 + q2), ("wrong", p1 * p2, q1 * q2)]
+        out, seen = [], set()
+        for code, a, b in cands:
+            t = _frac_tex(a, b)
+            if t not in seen:
+                seen.add(t)
+                out.append(Choice("", f"${t}$", code))
+        self.choices = out[:4]
+        self.how = (f"分母を ${q1}\\times{q2} = {d}$ にそろえる: "
+                    f"$\\dfrac{{{p1 * q2}}}{{{d}}} + \\dfrac{{{p2 * q1}}}{{{d}}} = \\dfrac{{{n}}}{{{d}}} = {_frac_tex(n, d)}$")
+
+    def prompt(self):
+        return f"${self.expr}$ を1つの分数にしたものはどれか。"
+
+    def explanation(self):
+        return [self.how]
+
+
+@register
+class SolveEquation(Drill):
+    """材料力学で出てくる方程式を、両辺に同じものを掛けて分母を払い・くくって解く。"""
+    skill = "solve_equation"
+
+    FORMS = [
+        ("$\\dfrac{N_1 L}{A_1 E_1} = \\dfrac{N_2 L}{A_2 E_2}$，$N_1 + N_2 = P$ のとき，$N_1$ はどれか（組み合わせ棒）。",
+         r"N_1 = \dfrac{A_1 E_1}{A_1 E_1 + A_2 E_2} P",
+         [("swapped", r"N_1 = \dfrac{A_2 E_2}{A_1 E_1 + A_2 E_2} P"), ("no_sum", r"N_1 = \dfrac{A_1 E_1}{A_2 E_2} P"),
+          ("equal_split", r"N_1 = \dfrac{P}{2}")],
+         ["両辺に $\\dfrac{A_1 E_1 A_2 E_2}{L}$ を掛けて分母を払う: $N_1 A_2 E_2 = N_2 A_1 E_1$。",
+          "$N_2 = P - N_1$ を入れて $N_1 A_2 E_2 = (P - N_1) A_1 E_1$。$N_1$ の項を左辺に集めてくくる: "
+          "$N_1 (A_1 E_1 + A_2 E_2) = A_1 E_1 P$。"]),
+        ("$\\dfrac{R_A a}{AE} = \\dfrac{(P - R_A) b}{AE}$ のとき，$R_A$ はどれか（両端固定の棒）。",
+         r"R_A = \dfrac{b}{a + b} P",
+         [("swapped", r"R_A = \dfrac{a}{a + b} P"), ("no_sum", r"R_A = \dfrac{b}{a} P"), ("equal_split", r"R_A = \dfrac{P}{2}")],
+         ["両辺に $AE$ を掛けて分母を払う: $R_A a = (P - R_A) b$。",
+          "$R_A$ の項を左辺に集めてくくる: $R_A (a + b) = P b$。"]),
+        ("$\\dfrac{N L}{A E} + \\alpha \\Delta T L = 0$ のとき，$N$ はどれか（両端固定の棒の温度変化）。",
+         r"N = -\alpha \Delta T A E",
+         [("sign", r"N = \alpha \Delta T A E"), ("inverted", r"N = -\dfrac{\alpha \Delta T}{A E}"),
+          ("no_cancel", r"N = -\alpha \Delta T A E L")],
+         ["両辺を $L$ で割り，$AE$ を掛ける: $N + \\alpha \\Delta T A E = 0$。"]),
+        ("$x a + x b = c$ のとき，$x$ はどれか。",
+         r"x = \dfrac{c}{a + b}",
+         [("split", r"x = \dfrac{c}{a} + \dfrac{c}{b}"), ("multiplied", r"x = \dfrac{c}{ab}"), ("subtracted", r"x = c - a - b")],
+         ["$x$ でくくる: $x (a + b) = c$。両辺を $(a + b)$ で割る。"]),
+        ("$\\dfrac{P x}{E I} - \\dfrac{P L}{E I} = 0$ のとき，$x$ はどれか。",
+         r"x = L",
+         [("inverted", r"x = \dfrac{1}{L}"), ("no_cancel", r"x = \dfrac{L}{EI}"), ("sign", r"x = -L")],
+         ["両辺に $\\dfrac{EI}{P}$ を掛ける: $x - L = 0$。"]),
+    ]
+
+    def generate(self, rng):
+        self.form = rng.choice(self.FORMS)
+        q, right, wrongs, _ = self.form
+        self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+
+    def prompt(self):
+        return self.form[0]
+
+    def explanation(self):
+        return list(self.form[3]) + [f"よって ${self.form[1]}$"]
+
+
+@register
+class IndeterminateBar(Drill):
+    """不静定の棒で、未知の力を決める式の組（つり合い＋適合条件）を選ぶ。"""
+    skill = "indeterminate_bar"
+
+    CASES = {
+        "parallel": ("長さ $L$ の丸棒（部材1：$A_1, E_1$）とそれを囲む円筒（部材2：$A_2, E_2$）を，両端の剛体板ではさんで"
+                     "圧縮荷重 $P$ を加える。軸力 $N_1$・$N_2$（圧縮を正）を求めるための式の組はどれか。",
+                     r"N_1 + N_2 = P,\quad \dfrac{N_1 L}{A_1 E_1} = \dfrac{N_2 L}{A_2 E_2}",
+                     [("force_equal", r"N_1 + N_2 = P,\quad N_1 = N_2"),
+                      ("series_parallel", r"N_1 + N_2 = P,\quad \dfrac{N_1 L}{A_1 E_1} + \dfrac{N_2 L}{A_2 E_2} = 0"),
+                      ("no_equilibrium", r"N_1 = N_2,\quad \dfrac{N_1 L}{A_1 E_1} = \dfrac{N_2 L}{A_2 E_2}")],
+                     ["つり合い: 剛体板に働く力 $N_1 + N_2 = P$。",
+                      r"適合条件: 2つの部材は同じだけ縮む $\delta_1 = \delta_2$，$\delta_i = \dfrac{N_i L}{A_i E_i}$。"]),
+        "series": ("両端 A・B を壁に固定した断面積 $A$，縦弾性係数 $E$ の棒の点 C（AC $= a$，CB $= b$）に，B 向きの荷重 $P$ を加える。"
+                   "壁の反力 $R_A$・$R_B$（どちらも A から B へ向かう荷重に逆らう向きを正）を求めるための式の組はどれか。",
+                   r"R_A + R_B = P,\quad \dfrac{R_A a}{AE} = \dfrac{R_B b}{AE}",
+                   [("force_equal", r"R_A + R_B = P,\quad R_A = R_B"),
+                    ("sign", r"R_A + R_B = P,\quad \dfrac{R_A a}{AE} + \dfrac{R_B b}{AE} = 0"),
+                    ("no_equilibrium", r"R_A = R_B,\quad \dfrac{R_A a}{AE} = \dfrac{R_B b}{AE}")],
+                   ["つり合い: $R_A + R_B = P$。",
+                    r"適合条件: 棒全体の伸びは 0。AC は $R_A$ で伸び（$\dfrac{R_A a}{AE}$），CB は $R_B$ で縮む（$\dfrac{R_B b}{AE}$）ので，"
+                    "伸びと縮みが等しい。"]),
+    }
+
+    def generate(self, rng):
+        self.case = rng.choice(sorted(self.CASES))
+        q, right, wrongs, _ = self.CASES[self.case]
+        self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+
+    def prompt(self):
+        return self.CASES[self.case][0]
+
+    def explanation(self):
+        return list(self.CASES[self.case][3]) + ["未知数2つに式2つ（つり合い1つ＋適合条件1つ）で解ける。"]
 
 
 def drills_for(skill: str) -> List[type]:

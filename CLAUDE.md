@@ -1140,7 +1140,9 @@ Pyodide を使わず、記号計算は「成分 = Σ 係数 × 基底」（基�
 
 次回の再テストに向けた個人別の復習。問題・回の流れは `py/drill/`（**Grading の `packages/drill/` の写し。ここで直さない**。
 Grading で `python -m packages.drill.sync_sm_lab` を実行して写す）。Pyodide は追加パッケージなし（numpy・sympy を使わない）。
-- `index.html` / `app.js` / `worker.js` / `bridge.py` … `#t=<トークン>&w=<週>&s=<シード>&k=<スキル,…>`。
+- **全部4択**。問題の図・グラフの選択肢は py/drill が作る SVG を innerHTML で入れる（学生の入力・URL の値は入らない）。
+- `index.html` / `app.js` / `worker.js` / `bridge.py` … `#t=<トークン>&w=<週>&s=<シード>&k=<スキル,…>&lv=<スキル.0〜4,…>`
+  （lv は教員側が推定した今のレベル。4 の土台には下りない。見出し・関連図に4つの四角で出す）。
   トークンがあるときだけ、終わったとき（と途中で閉じたとき `sendBeacon`）に結果を Power Automate の HTTP トリガー
   （`app.js` の `FLOW_URL`。text/plain で送りプリフライトを避ける）へ送る。氏名・学籍番号は送らない。
 - `map.html` / `map.js` … スキルの関連図（`py/drill/skills.json` を層に並べた SVG。ホイール・ピンチ・ドラッグ・ボタンで拡大縮小と移動）。

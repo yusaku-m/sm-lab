@@ -6,6 +6,7 @@
   そのあとで同じスキルを数値を変えてもう一度出す（1スキルにつき再挑戦は1回まで）。
 - 合っていたスキルは「この回で確かめた」とし、前提として二度は出さない。
 - `max_items` 問で終える。
+- 教員側が推定した今のレベル（`levels`。0〜4、URL の `lv=`）が `STRONG` 以上の前提には下りない（確実なので）。
 
 記録（`records`）は公開ページから Power Automate へ送るもので、ここに氏名・学籍番号は入らない。
 """
@@ -20,6 +21,8 @@ from .bank import drills_for
 from .core import Drill
 
 MAX_ITEMS = 10
+LEVEL_MAX = 4      # 0: まだ根拠なし 1: 苦手 2: やや苦手 3: だいたいできる 4: できる
+STRONG = 4
 
 
 @dataclass
@@ -34,6 +37,7 @@ class Session:
     targets: List[str]
     seed: int = 0
     max_items: int = MAX_ITEMS
+    levels: dict = field(default_factory=dict)
     queue: List[_Pending] = field(default_factory=list)
     records: List[dict] = field(default_factory=list)
     passed: set = field(default_factory=set)
@@ -86,11 +90,12 @@ class Session:
         else:
             self.failed.add(d.skill)
             down = [_Pending(pre, via=d.skill) for pre in S.prerequisites(d.skill)
-                    if pre not in self.passed and pre not in self.failed]
+                    if pre not in self.passed and pre not in self.failed
+                    and self.levels.get(pre, 0) < STRONG]
             again = [] if p.retry else [_Pending(d.skill, retry=True)]
             self.queue = down + again + self.queue
         nxt = self.next_item()
-        out = {"ok": r.score >= 1, "err": r.err, "correct": r.correct,
+        out = {"ok": r.score >= 1, "err": r.err, "correct": r.correct, "correct_key": r.correct_key,
                "explanation": r.explanation, "next": nxt}
         if nxt is None:
             out["summary"] = self.summary()

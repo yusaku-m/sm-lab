@@ -13,13 +13,13 @@
   #map.dragging { cursor: grabbing; }
   .zoom-bar { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
   .zoom-bar .btn { min-width: 2.4em; }
-  .node rect { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
+  .node > rect:first-child { fill: #fff; stroke: var(--ink); stroke-width: 1.4; }
   .node text { font: 14px var(--body-font); fill: var(--ink); pointer-events: none; }
   .node .group { font-size: 11px; fill: var(--muted); }
   .node { cursor: pointer; }
-  .node.weak rect { fill: #ef6a4b22; stroke: var(--accent-strong); stroke-width: 2.4; }
-  .node.done rect { fill: #2f8f6f1c; stroke: var(--green); stroke-width: 2.2; }
-  .node.sel rect { stroke-width: 3.2; }
+  .node.weak > rect:first-child { fill: #ef6a4b22; stroke: var(--accent-strong); stroke-width: 2.4; }
+  .node.done > rect:first-child { fill: #2f8f6f1c; stroke: var(--green); stroke-width: 2.2; }
+  .node.sel > rect:first-child { stroke-width: 3.2; }
   .edge { fill: none; stroke: #627078; stroke-width: 1.4; marker-end: url(#arrow); }
   .dim { opacity: 0.18; }
   .edge.on { stroke: var(--accent-strong); stroke-width: 2.2; }

@@ -4,7 +4,7 @@
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/pyodide.mjs";
 
 const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/";
-const DRILL_FILES = ["__init__.py", "_rounding.py", "core.py", "skills.py", "bank.py", "session.py"];
+const DRILL_FILES = ["__init__.py", "_rounding.py", "core.py", "svgfig.py", "skills.py", "bank.py", "session.py"];
 
 async function fetchText(rel) {
   const resp = await fetch(new URL(rel, self.location.href), { cache: "no-cache" });

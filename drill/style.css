@@ -1,12 +1,15 @@
 /* drill/ だけの追加（../equilibrium/style.css の上に重ねる） */
 .drill { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
 .prompt { font-size: 1.15rem; line-height: 1.9; margin: 12px 0 16px; }
-.num-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 1.1rem; }
-.num-form input { font-size: 1.15rem; padding: 6px 8px; border: 1px solid var(--line-solid); border-radius: 8px; background: #fff; }
-.num-form sup input { font-size: 0.95rem; width: 3.2em; vertical-align: super; }
-.num-form #mant { width: 6.5em; }
 .choices { display: grid; gap: 10px; }
-.choices .btn { text-align: left; font-size: 1.1rem; padding: 10px 14px; }
+.choices.graphs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.choices .btn svg { width: 100%; height: auto; display: block; margin-top: 4px; }
+.q-figure { margin: 0 0 14px; }
+.q-figure svg { width: 100%; max-width: 420px; height: auto; display: block; }
+.levels { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
+.levels i { width: 10px; height: 10px; border-radius: 2px; border: 1px solid var(--line-solid); background: #fff; }
+.levels i.on { background: var(--green); border-color: var(--green); }
+.choices .btn { text-align: left; font-size: 1.1rem; padding: 10px 14px; border-radius: 12px; height: auto; }
 .choices .btn.right { border-color: var(--green); background: #2f8f6f1a; }
 .choices .btn.wrong { border-color: var(--accent-strong); background: #ef6a4b1a; }
 .feedback { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-solid); }

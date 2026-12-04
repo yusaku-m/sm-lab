@@ -12,7 +12,8 @@ def start(params_json):
     global _session
     p = json.loads(params_json)
     try:
-        _session = Session(targets=p["targets"], seed=int(p["seed"]), max_items=int(p.get("max", 10)))
+        _session = Session(targets=p["targets"], seed=int(p["seed"]), max_items=int(p.get("max", 10)),
+                           levels={k: int(v) for k, v in (p.get("levels") or {}).items()})
         return json.dumps({"ok": True, "item": _session.next_item()}, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001
         return json.dumps({"ok": False, "message": str(e)}, ensure_ascii=False)

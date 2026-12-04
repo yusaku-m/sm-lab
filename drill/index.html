@@ -14,7 +14,7 @@
 <header class="site-head">
   <a class="home-link" href="../index.html">← sm-lab トップへ</a>
   <h1>一問一答</h1>
-  <p class="lede">間違えると、その問題の土台になっている内容へ戻って確かめます。答えは<b>有効数字2桁に四捨五入</b>して，仮数と 10 の指数に分けて入れてください。</p>
+  <p class="lede">4つの中から1つ選びます。間違えると、その問題の土台になっている内容へ戻って確かめます。</p>
 </header>
 
 <main class="drill">
@@ -31,20 +31,15 @@
     <p class="kicker" id="q-kicker"></p>
     <h2 id="q-skill"></h2>
     <p class="sub" id="q-via" hidden></p>
-    <div class="prompt tex" id="q-prompt"></div>
+    <div class="prompt" id="q-prompt"></div>
 
-    <form id="num-form" class="num-form" hidden autocomplete="off">
-      <label class="mant">仮数 <input id="mant" inputmode="decimal" placeholder="例 -1.2" size="7"></label>
-      <span class="times">× 10<sup><input id="expo" inputmode="numeric" placeholder="0" size="3"></sup></span>
-      <span class="unit tex" id="q-unit"></span>
-      <button class="btn btn-accent" type="submit">答える</button>
-    </form>
-    <div class="choices" id="choices" hidden></div>
+    <div class="q-figure" id="q-figure" hidden></div>
+    <div class="choices" id="choices"></div>
 
     <div class="feedback" id="feedback" hidden>
       <p class="verdict" id="verdict"></p>
-      <p class="tex" id="correct"></p>
-      <div class="tex explanation" id="explanation"></div>
+      <p id="correct"></p>
+      <div class="explanation" id="explanation"></div>
       <button class="btn btn-accent" id="next" type="button">次へ</button>
     </div>
   </section>

@@ -17,6 +17,14 @@
    ]
   },
   {
+   "id": "fraction_add",
+   "name": "分数の足し算（通分）",
+   "pre": [],
+   "drills": [
+    "FractionAdd"
+   ]
+  },
+  {
    "id": "linear_system",
    "name": "連立一次方程式",
    "pre": [
@@ -24,6 +32,36 @@
    ],
    "drills": [
     "LinearSystem"
+   ]
+  },
+  {
+   "id": "solve_equation",
+   "name": "式を整理して解く（両辺に掛けて分母を払う・くくる）",
+   "pre": [
+    "rearrange",
+    "fraction_add",
+    "linear_system"
+   ],
+   "drills": [
+    "SolveEquation"
+   ]
+  },
+  {
+   "id": "area",
+   "name": "面積（円・長方形・三角形）",
+   "pre": [],
+   "drills": [
+    "Area"
+   ]
+  },
+  {
+   "id": "graph_poly",
+   "name": "1次・2次・3次関数のグラフ",
+   "pre": [],
+   "drills": [
+    "GraphLinear",
+    "GraphQuadratic",
+    "GraphCubic"
    ]
   },
   {
@@ -37,11 +75,22 @@
    ]
   },
   {
+   "id": "dist_load",
+   "name": "分布荷重の大きさ w(x)",
+   "pre": [
+    "graph_poly"
+   ],
+   "drills": [
+    "DistributedLoadValue"
+   ]
+  },
+  {
    "id": "stress_def",
    "name": "応力の定義 σ=P/A",
    "pre": [
     "unit_conv",
-    "rearrange"
+    "rearrange",
+    "area"
    ],
    "drills": [
     "StressDefinition"
@@ -88,6 +137,17 @@
    ],
    "drills": [
     "Compatibility"
+   ]
+  },
+  {
+   "id": "indeterminate_bar",
+   "name": "不静定の棒を解く（つり合い＋適合条件）",
+   "pre": [
+    "compatibility",
+    "solve_equation"
+   ],
+   "drills": [
+    "IndeterminateBar"
    ]
   }
  ]
