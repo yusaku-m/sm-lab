@@ -244,7 +244,12 @@
      "skills": [
       "area",
       "integral_poly",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "unit_conv",
       "centroid_composite",
       "centroid_integral",
@@ -261,7 +266,12 @@
       "unit_conv",
       "section_modulus",
       "bending_stress",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "area",
       "moment_of_force",
       "dist_load",
@@ -276,6 +286,7 @@
       "area",
       "rearrange",
       "unit_conv",
+      "moi_t",
       "bending_stress",
       "parallel_axis",
       "section_modulus",
@@ -291,7 +302,11 @@
       "dist_load",
       "graph_quadratic",
       "graph_cubic",
-      "moment_of_inertia"
+      "moi_rect",
+      "moi_circle",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h"
      ]
     },
     {
@@ -353,7 +368,8 @@
       "graph_quadratic",
       "graph_cubic",
       "area",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
       "unit_conv",
       "moment_of_force",
       "dist_load",
@@ -362,6 +378,10 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "solve_equation"
      ]
     },
@@ -373,7 +393,8 @@
       "graph_quadratic",
       "graph_cubic",
       "area",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
       "unit_conv",
       "moment_of_force",
       "dist_load",
@@ -382,6 +403,10 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "solve_equation"
      ]
     },
@@ -393,7 +418,8 @@
       "graph_quadratic",
       "graph_cubic",
       "area",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
       "unit_conv",
       "moment_of_force",
       "dist_load",
@@ -402,6 +428,10 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "solve_equation"
      ]
     },
@@ -413,7 +443,8 @@
       "graph_quadratic",
       "graph_cubic",
       "area",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
       "unit_conv",
       "moment_of_force",
       "dist_load",
@@ -422,6 +453,10 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "solve_equation"
      ]
     },
@@ -433,7 +468,8 @@
       "graph_quadratic",
       "graph_cubic",
       "area",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
       "unit_conv",
       "moment_of_force",
       "dist_load",
@@ -442,6 +478,10 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "solve_equation"
      ]
     },
@@ -450,7 +490,8 @@
      "label": "前期6週 重ね合わせの原理",
      "skills": [
       "cantilever_deflection",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
       "unit_conv"
      ]
     },
@@ -699,7 +740,12 @@
       "moment_of_force",
       "dist_load",
       "graph_quadratic",
-      "moment_of_inertia",
+      "moi_rect",
+      "moi_circle",
+      "moi_triangle",
+      "moi_hollow",
+      "moi_h",
+      "moi_t",
       "area",
       "moment_balance",
       "linear_system"

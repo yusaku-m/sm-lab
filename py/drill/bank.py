@@ -1748,33 +1748,165 @@ def _section_circle_svg(axis=True):
     return G.svg(230, 165, body)
 
 
+# 断面二次モーメントは断面の形で分ける（2026-12-05 ユーザー指示「円，三角形，長方形，T型，H型…に分割」）。
+# 図の赤い破線が中立軸（問題文で言う）。
+
+def _neutral_axis(y, x1, x2):
+    return G.line(x1, y, x2, y, G.RED, 1.2, "6 3")
+
+
 @register
-class MomentOfInertia(Drill):
-    """中立軸まわりの断面二次モーメント。軸の取り違え（axis_swapped）・底辺まわり（base_axis）・断面係数（section_modulus）・
-    断面二次極モーメント（polar）を見分ける。"""
-    skill = "moment_of_inertia"
+class MoiRect(Drill):
+    """長方形の中立軸まわり bh³/12。軸の取り違え（axis_swapped）・底辺まわり（base_axis）・断面係数（section_modulus）を見分ける。"""
+    skill = "moi_rect"
+
+    def generate(self, rng):
+        self.choices = _choices_from(r"I = \dfrac{bh^3}{12}", [("axis_swapped", r"I = \dfrac{b^3h}{12}"), ("base_axis", r"I = \dfrac{bh^3}{3}"),
+                                                              ("section_modulus", r"I = \dfrac{bh^2}{6}")])
+        self.figure = _section_rect_svg()
+
+    def prompt(self):
+        return "幅 $b$，高さ $h$ の長方形断面の，図の中立軸（図心を通る水平な軸）まわりの断面二次モーメント $I$ はどれか。"
+
+    def explanation(self):
+        return ["$I = \\int y^2\\,\\mathrm{d}A = \\int_{-h/2}^{h/2} y^2 b\\,\\mathrm{d}y = \\dfrac{bh^3}{12}$。",
+                "中立軸に直角な方向の寸法 $h$ が3乗で効く。底辺まわりなら $\\dfrac{bh^3}{3}$。"]
+
+
+@register
+class MoiCircle(Drill):
+    """円の中立軸まわり πd⁴/64。断面二次極モーメント（polar）・断面係数（section_modulus）・係数の誤り（wrong）を見分ける。"""
+    skill = "moi_circle"
+
+    def generate(self, rng):
+        self.choices = _choices_from(r"I = \dfrac{\pi d^4}{64}", [("polar", r"I = \dfrac{\pi d^4}{32}"), ("section_modulus", r"I = \dfrac{\pi d^3}{32}"),
+                                                                  ("wrong", r"I = \dfrac{\pi d^4}{16}")])
+        self.figure = _section_circle_svg()
+
+    def prompt(self):
+        return "直径 $d$ の円形断面の，図の中立軸（図心を通る水平な軸）まわりの断面二次モーメント $I$ はどれか。"
+
+    def explanation(self):
+        return ["円の中立軸まわりは $I = \\dfrac{\\pi d^4}{64}$。",
+                "中心まわりの断面二次極モーメントはその2倍 $I_p = \\dfrac{\\pi d^4}{32}$（$I_p = I_x + I_y$）。"]
+
+
+@register
+class MoiTriangle(Drill):
+    """三角形の図心まわり bh³/36・底辺まわり bh³/12。長方形と同じにする（rect）・軸の取り違え（other_axis）を見分ける。"""
+    skill = "moi_triangle"
 
     KINDS = {
-        "rect": ("幅 $b$，高さ $h$ の長方形断面", r"I = \dfrac{bh^3}{12}",
-                 [("axis_swapped", r"I = \dfrac{b^3h}{12}"), ("base_axis", r"I = \dfrac{bh^3}{3}"), ("section_modulus", r"I = \dfrac{bh^2}{6}")]),
-        "circle": ("直径 $d$ の円形断面", r"I = \dfrac{\pi d^4}{64}",
-                   [("polar", r"I = \dfrac{\pi d^4}{32}"), ("section_modulus", r"I = \dfrac{\pi d^3}{32}"), ("wrong", r"I = \dfrac{\pi d^4}{16}")]),
+        "G": ("図心を通る（底辺に平行な）軸", r"I = \dfrac{bh^3}{36}",
+              [("rect", r"I = \dfrac{bh^3}{12}"), ("other_axis", r"I = \dfrac{bh^3}{4}"), ("wrong", r"I = \dfrac{bh^3}{24}")]),
+        "base": ("底辺の軸", r"I = \dfrac{bh^3}{12}",
+                 [("other_axis", r"I = \dfrac{bh^3}{36}"), ("apex", r"I = \dfrac{bh^3}{4}"), ("rect_base", r"I = \dfrac{bh^3}{3}")]),
     }
 
     def generate(self, rng):
         self.kind = rng.choice(sorted(self.KINDS))
         self.choices = _choices_from(*self.KINDS[self.kind][1:])
-        self.figure = _section_rect_svg() if self.kind == "rect" else _section_circle_svg()
+        y = 100 if self.kind == "G" else 130
+        body = G.polygon([(60, 130), (140, 130), (100, 40)], fill="#e8eef4")
+        body += _neutral_axis(y, 36, 176) + G.dim(60, 140, 150, "b") + G.vdim(48, 40, 130, "h")
+        self.figure = G.svg(210, 165, body)
 
     def prompt(self):
-        return f"{self.KINDS[self.kind][0]}の，図の中立軸（図心を通る水平な軸）まわりの断面二次モーメント $I$ はどれか。"
+        return f"底辺 $b$，高さ $h$ の三角形断面の，{self.KINDS[self.kind][0]}（図の赤い破線）まわりの断面二次モーメント $I$ はどれか。"
 
     def explanation(self):
-        if self.kind == "rect":
-            return ["$I = \\int y^2\\,\\mathrm{d}A = \\int_{-h/2}^{h/2} y^2 b\\,\\mathrm{d}y = \\dfrac{bh^3}{12}$。",
-                    "中立軸に直角な方向の寸法 $h$ が3乗で効く。底辺まわりなら $\\dfrac{bh^3}{3}$。"]
-        return ["円の中立軸まわりは $I = \\dfrac{\\pi d^4}{64}$。",
-                "中心まわりの断面二次極モーメントはその2倍 $I_p = \\dfrac{\\pi d^4}{32}$（$I_p = I_x + I_y$）。"]
+        return ["底辺まわりは $I = \\int_0^h y^2\\,b(y)\\,\\mathrm{d}y$（頂点から測った幅 $\\dfrac{b}{h}y$ で積分）から $\\dfrac{bh^3}{12}$。",
+                "図心は底辺から $\\dfrac{h}{3}$。平行軸の定理で $I_G = \\dfrac{bh^3}{12} - \\dfrac{bh}{2}\\left(\\dfrac{h}{3}\\right)^2 = \\dfrac{bh^3}{36}$。"]
+
+
+@register
+class MoiHollow(Drill):
+    """中空円・箱形は外側から内側を引く。寸法を先に引く（diff_first）・極（polar）・足す（plus）・外側だけ（outer_only）を見分ける。"""
+    skill = "moi_hollow"
+
+    KINDS = {
+        "pipe": ("外径 $d_2$，内径 $d_1$ の中空円の断面", r"I = \dfrac{\pi(d_2^4 - d_1^4)}{64}",
+                 [("diff_first", r"I = \dfrac{\pi(d_2 - d_1)^4}{64}"), ("polar", r"I = \dfrac{\pi(d_2^4 - d_1^4)}{32}"),
+                  ("outer_only", r"I = \dfrac{\pi d_2^4}{64}")]),
+        "box": ("外側の幅 $B$・高さ $H$，内側の幅 $b$・高さ $h$ の箱形断面", r"I = \dfrac{BH^3 - bh^3}{12}",
+                [("diff_first", r"I = \dfrac{(B - b)(H - h)^3}{12}"), ("plus", r"I = \dfrac{BH^3 + bh^3}{12}"),
+                 ("outer_only", r"I = \dfrac{BH^3}{12}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:])
+        if self.kind == "pipe":
+            body = ('<circle cx="100" cy="80" r="52" fill="#e8eef4" stroke="#1d2932" stroke-width="1.6"/>'
+                    '<circle cx="100" cy="80" r="28" fill="#fff" stroke="#1d2932" stroke-width="1.6"/>')
+            body += _neutral_axis(80, 34, 166) + G.dim(48, 152, 150, "d₂") + G.dim(72, 128, 103, "d₁")
+        else:
+            body = G.rect(60, 25, 80, 110, "#e8eef4") + G.rect(78, 48, 44, 64, "#fff")
+            body += _neutral_axis(80, 52, 150) + G.dim(60, 140, 150, "B") + G.vdim(46, 25, 135, "H")
+            body += G.dim(78, 122, 104, "b") + G.vdim(168, 48, 112, "h")
+        self.figure = G.svg(210, 165, body)
+
+    def prompt(self):
+        return f"{self.KINDS[self.kind][0]}の，図の中立軸（赤い破線）まわりの断面二次モーメント $I$ はどれか。"
+
+    def explanation(self):
+        return ["中立軸が同じなら，断面二次モーメントは足し引きできる: $I = I_{外側} - I_{内側}$。",
+                "寸法を先に引いてから4乗・3乗するのは誤り（$\\int y^2\\,\\mathrm{d}A$ は面積の部分ごとの和）。"
+                + (" $I = \\dfrac{\\pi d_2^4}{64} - \\dfrac{\\pi d_1^4}{64}$。" if self.kind == "pipe" else " $I = \\dfrac{BH^3}{12} - \\dfrac{bh^3}{12}$。")]
+
+
+@register
+class MoiH(Drill):
+    """H形（I形）断面は外形の長方形から左右の切り欠きを引く。片側だけ引く（one_side）・足す（plus）・ウェブだけ（web_only）を見分ける。"""
+    skill = "moi_h"
+
+    def generate(self, rng):
+        self.choices = _choices_from(r"I = \dfrac{BH^3 - 2bh^3}{12}",
+                                     [("one_side", r"I = \dfrac{BH^3 - bh^3}{12}"), ("plus", r"I = \dfrac{BH^3 + 2bh^3}{12}"),
+                                      ("web_only", r"I = \dfrac{(B - 2b)H^3}{12}")])
+        pts = [(50, 25), (150, 25), (150, 43), (108, 43), (108, 117), (150, 117), (150, 135), (50, 135), (50, 117),
+               (92, 117), (92, 43), (50, 43)]
+        body = G.polygon(pts, fill="#e8eef4") + _neutral_axis(80, 30, 160)
+        body += G.dim(50, 150, 150, "B") + G.vdim(36, 25, 135, "H") + G.vdim(178, 43, 117, "h") + G.dim(108, 150, 62, "b")
+        self.figure = G.svg(210, 165, body)
+
+    def prompt(self):
+        return ("図の H 形断面（外形の幅 $B$・高さ $H$，左右の切り欠きはそれぞれ幅 $b$・高さ $h$）の，"
+                "中立軸（赤い破線）まわりの断面二次モーメント $I$ はどれか。")
+
+    def explanation(self):
+        return ["外形の長方形 $\\dfrac{BH^3}{12}$ から，中立軸を挟んで対称な切り欠き2つ（どちらも図心が中立軸の上）$\\dfrac{bh^3}{12}\\times 2$ を引く。",
+                "$I = \\dfrac{BH^3 - 2bh^3}{12}$（I 形・溝形も同じ考え方。中立軸が同じ長方形どうしなら足し引きできる）。"]
+
+
+@register
+class MoiT(Drill):
+    """T形断面は図心 G を求め，長方形ごとに平行軸の定理で G の軸へ移して足す。移し忘れ（no_transfer）・引く（minus）・
+    自分の I を忘れる（no_own）を見分ける。"""
+    skill = "moi_t"
+
+    def generate(self, rng):
+        self.choices = _choices_from(
+            r"I = \dfrac{b_1h_1^3}{12} + b_1h_1e_1^2 + \dfrac{b_2h_2^3}{12} + b_2h_2e_2^2",
+            [("no_transfer", r"I = \dfrac{b_1h_1^3}{12} + \dfrac{b_2h_2^3}{12}"),
+             ("minus", r"I = \dfrac{b_1h_1^3}{12} - b_1h_1e_1^2 + \dfrac{b_2h_2^3}{12} - b_2h_2e_2^2"),
+             ("no_own", r"I = b_1h_1e_1^2 + b_2h_2e_2^2")])
+        pts = [(50, 37), (150, 37), (150, 57), (110, 57), (110, 147), (90, 147), (90, 57), (50, 57)]
+        body = G.polygon(pts, fill="#e8eef4") + _neutral_axis(73, 30, 168)
+        body += G.dot(100, 47) + G.dot(100, 102) + G.text(104, 70, "G", 12, "start", G.RED)
+        body += G.dim(50, 150, 24, "b₁") + G.vdim(40, 37, 57, "h₁") + G.vdim(40, 57, 147, "h₂") + G.dim(90, 110, 162, "b₂")
+        body += G.vdim(188, 47, 73, "e₁") + G.vdim(188, 73, 102, "e₂")
+        body += G.line(100, 47, 188, 47, G.INK, 0.6, "2 3") + G.line(100, 102, 188, 102, G.INK, 0.6, "2 3")
+        self.figure = G.svg(215, 177, body)
+
+    def prompt(self):
+        return ("図の T 形断面（上の長方形 $b_1\\times h_1$，下の長方形 $b_2\\times h_2$）の図心 G を通る中立軸（赤い破線）まわりの"
+                "断面二次モーメント $I$ はどれか。$e_1$，$e_2$ は G からそれぞれの長方形の図心（黒い点）までの距離。")
+
+    def explanation(self):
+        return ["中立軸が各長方形の図心を通らないので，長方形ごとに平行軸の定理 $I = I_G + Ae^2$ で G の軸へ移してから足す。",
+                "上: $\\dfrac{b_1h_1^3}{12} + b_1h_1e_1^2$，下: $\\dfrac{b_2h_2^3}{12} + b_2h_2e_2^2$（$Ae^2$ はいつも足す）。",
+                "先に図心の位置を $\\dfrac{\\Sigma A_iy_i}{\\Sigma A_i}$ で求めておく。"]
 
 
 @register

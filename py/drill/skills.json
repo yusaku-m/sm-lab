@@ -409,20 +409,72 @@
    ]
   },
   {
-   "id": "moment_of_inertia",
-   "name": "断面二次モーメント $\\frac{bh^3}{12}$・$\\frac{\\pi d^4}{64}$",
+   "id": "moi_rect",
+   "name": "長方形の断面二次モーメント $\\frac{bh^3}{12}$",
    "pre": [
     "area"
    ],
    "drills": [
-    "MomentOfInertia"
+    "MoiRect"
+   ]
+  },
+  {
+   "id": "moi_circle",
+   "name": "円の断面二次モーメント $\\frac{\\pi d^4}{64}$",
+   "pre": [
+    "area"
+   ],
+   "drills": [
+    "MoiCircle"
+   ]
+  },
+  {
+   "id": "moi_triangle",
+   "name": "三角形の断面二次モーメント $\\frac{bh^3}{36}$（図心）・$\\frac{bh^3}{12}$（底辺）",
+   "pre": [
+    "moi_rect"
+   ],
+   "drills": [
+    "MoiTriangle"
+   ]
+  },
+  {
+   "id": "moi_hollow",
+   "name": "中空円・箱形の断面二次モーメント（外側−内側）",
+   "pre": [
+    "moi_rect",
+    "moi_circle"
+   ],
+   "drills": [
+    "MoiHollow"
+   ]
+  },
+  {
+   "id": "moi_h",
+   "name": "H形・I形の断面二次モーメント（外形−切り欠き）",
+   "pre": [
+    "moi_hollow"
+   ],
+   "drills": [
+    "MoiH"
+   ]
+  },
+  {
+   "id": "moi_t",
+   "name": "T形の断面二次モーメント（図心へ平行軸の定理で移して足す）",
+   "pre": [
+    "parallel_axis",
+    "centroid_composite"
+   ],
+   "drills": [
+    "MoiT"
    ]
   },
   {
    "id": "parallel_axis",
    "name": "平行軸の定理 $I=I_G+Ae^2$",
    "pre": [
-    "moment_of_inertia"
+    "moi_rect"
    ],
    "drills": [
     "ParallelAxis"
@@ -432,7 +484,8 @@
    "id": "section_modulus",
    "name": "断面係数 $Z=\\frac{I}{e}$（$\\frac{bh^2}{6}$・$\\frac{\\pi d^3}{32}$）",
    "pre": [
-    "moment_of_inertia"
+    "moi_rect",
+    "moi_circle"
    ],
    "drills": [
     "SectionModulus"
@@ -505,7 +558,7 @@
    "id": "cantilever_deflection",
    "name": "はりのたわみの公式 $\\frac{PL^3}{3EI}$・$\\frac{PL^3}{48EI}$",
    "pre": [
-    "moment_of_inertia"
+    "moi_rect"
    ],
    "drills": [
     "CantileverDeflection"

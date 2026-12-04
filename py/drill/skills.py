@@ -62,9 +62,15 @@ SKILLS: Dict[str, dict] = {
     "impact_factor": {"name": r"落下による最大の伸び $\delta=\delta_{st}(1+\sqrt{1+2h/\delta_{st}})$", "pre": ["impact_energy", "solve_equation"]},
     "moment_of_force": {"name": "力のモーメント $M=Fd$（向きと符号）", "pre": ["unit_conv"]},
     "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance"]},
-    "moment_of_inertia": {"name": r"断面二次モーメント $\frac{bh^3}{12}$・$\frac{\pi d^4}{64}$", "pre": ["area"]},
-    "parallel_axis": {"name": "平行軸の定理 $I=I_G+Ae^2$", "pre": ["moment_of_inertia"]},
-    "section_modulus": {"name": r"断面係数 $Z=\frac{I}{e}$（$\frac{bh^2}{6}$・$\frac{\pi d^3}{32}$）", "pre": ["moment_of_inertia"]},
+    # 断面二次モーメントは形で分けた（2026-12-05 ユーザー指示。旧 moment_of_inertia は RETIRED）
+    "moi_rect": {"name": r"長方形の断面二次モーメント $\frac{bh^3}{12}$", "pre": ["area"]},
+    "moi_circle": {"name": r"円の断面二次モーメント $\frac{\pi d^4}{64}$", "pre": ["area"]},
+    "moi_triangle": {"name": r"三角形の断面二次モーメント $\frac{bh^3}{36}$（図心）・$\frac{bh^3}{12}$（底辺）", "pre": ["moi_rect"]},
+    "moi_hollow": {"name": "中空円・箱形の断面二次モーメント（外側−内側）", "pre": ["moi_rect", "moi_circle"]},
+    "moi_h": {"name": "H形・I形の断面二次モーメント（外形−切り欠き）", "pre": ["moi_hollow"]},
+    "moi_t": {"name": "T形の断面二次モーメント（図心へ平行軸の定理で移して足す）", "pre": ["parallel_axis", "centroid_composite"]},
+    "parallel_axis": {"name": "平行軸の定理 $I=I_G+Ae^2$", "pre": ["moi_rect"]},
+    "section_modulus": {"name": r"断面係数 $Z=\frac{I}{e}$（$\frac{bh^2}{6}$・$\frac{\pi d^3}{32}$）", "pre": ["moi_rect", "moi_circle"]},
     "bending_stress": {"name": r"曲げ応力 $\sigma=\frac{M}{Z}$", "pre": ["section_modulus", "unit_conv"]},
     "polar_moment": {"name": r"断面二次極モーメント $I_p=\frac{\pi d^4}{32}$・極断面係数 $Z_p=\frac{\pi d^3}{16}$", "pre": ["area"]},
     "torsion_stress": {"name": r"ねじりのせん断応力 $\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}$", "pre": ["polar_moment"]},
@@ -72,7 +78,7 @@ SKILLS: Dict[str, dict] = {
     "spring_constant_shear": {"name": r"せん断のブロックのばね定数 $k=\frac{AG}{L}$", "pre": ["shear_hooke"]},
     "torsion_angle": {"name": r"ねじれ角 $\varphi=\frac{TL}{GI_p}$", "pre": ["polar_moment", "shear_hooke"]},
     "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=\frac{1}{2}T\varphi=\frac{T^2L}{2GI_p}$", "pre": ["strain_energy", "torsion_angle"]},
-    "cantilever_deflection": {"name": r"はりのたわみの公式 $\frac{PL^3}{3EI}$・$\frac{PL^3}{48EI}$", "pre": ["moment_of_inertia"]},
+    "cantilever_deflection": {"name": r"はりのたわみの公式 $\frac{PL^3}{3EI}$・$\frac{PL^3}{48EI}$", "pre": ["moi_rect"]},
     "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=\frac{1}{2}P\delta$・$\frac{M^2L}{2EI}$", "pre": ["strain_energy", "cantilever_deflection"]},
 }
 
@@ -93,10 +99,12 @@ SKILL_CODES = (
     "parallel_axis", "section_modulus", "bending_stress", "polar_moment", "torsion_stress",
     # 2026-12-05
     "spring_constant_shear", "torsion_angle", "strain_energy_torsion", "cantilever_deflection", "strain_energy_bending",
+    # 2026-12-05 断面二次モーメントを形で分けた
+    "moi_rect", "moi_circle", "moi_triangle", "moi_hollow", "moi_h", "moi_t",
 )
 
 # もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）
-RETIRED = {"graph_poly"}
+RETIRED = {"graph_poly", "moment_of_inertia"}
 
 
 def name(skill: str) -> str:
