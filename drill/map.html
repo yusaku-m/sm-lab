@@ -6,6 +6,7 @@
 <title>一問一答 — 内容のつながり</title>
 <link rel="stylesheet" href="../equilibrium/style.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
   .map-wrap { max-width: 1440px; margin: 0 auto; }
   .map-card { padding: 0; overflow: hidden; position: relative; }
@@ -22,6 +23,11 @@
   .node.sel > rect:first-child { stroke-width: 3.2; }
   .node.focus > rect:first-child { stroke-width: 3; }
   .node.focus text { font-weight: 700; }
+  .node foreignObject { pointer-events: none; overflow: visible; }
+  .node-label { height: 100%; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+                font: 14px var(--body-font); color: var(--ink); }
+  .node-label.measure { position: absolute; left: -9999px; top: 0; height: auto; display: inline-block; visibility: hidden; }
+  .node.focus .node-label { font-weight: 700; }
   .filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
   .filters select { font: inherit; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--ink); background: #fff; max-width: 100%; }
   .edge { fill: none; stroke: #627078; stroke-width: 1.4; marker-end: url(#arrow); }
@@ -62,6 +68,7 @@
     <div class="info" id="info"><p class="sub">項目を押すと説明が出ます。</p></div>
   </section>
 </main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script type="module" src="map.js"></script>
 </body>
 </html>

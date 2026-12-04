@@ -199,6 +199,7 @@ async function updatePrep() {
   $("prep-pct").textContent = r.pct >= 100 ? "100%　十分です。予習・復習はばっちり" : `${r.pct}%`;
   const short = r.skills.filter((x) => x.level < x.goal).slice(0, 3).map((x) => x.name);
   $("prep-short").textContent = short.length ? "次に確かめる: " + short.join("・") : "";
+  tex($("prep-short"));
 }
 function weekTargets() {
   const short = lastReady ? lastReady.skills.filter((x) => x.level < x.goal).map((x) => x.id) : [];
@@ -226,6 +227,7 @@ async function onReady(skills) {
     const name = document.createElement("span");
     name.textContent = s.name;
     lab.append(inp, " ", name);
+    tex(name);
     lab.insertAdjacentHTML("beforeend", levelPips(s.id));
     box.appendChild(lab);
   }
@@ -253,9 +255,11 @@ function renderItem(item) {
   show("q-card");
   $("q-kicker").textContent = `Q${item.index}` + (item.retry ? "（数値を変えてもう一度）" : "");
   $("q-skill").textContent = item.skill_name;
+  tex($("q-skill"));
   $("q-skill").insertAdjacentHTML("beforeend", levelPips(item.skill));
   $("q-via").hidden = !item.via;
   $("q-via").textContent = item.via ? `「${item.via}」の土台を確かめます` : "";
+  tex($("q-via"));
   $("q-prompt").textContent = item.prompt;
   tex($("q-prompt"));
   $("feedback").hidden = true;
@@ -332,6 +336,7 @@ async function finish(summary) {
     note.className = "sub";
     note.textContent = `（${s.ok}/${s.n} 問正解）`;
     li.append(mark, s.name, note);
+    tex(li);
     if (token) li.insertAdjacentHTML("beforeend", levelPips(s.skill));
     ul.appendChild(li);
   }

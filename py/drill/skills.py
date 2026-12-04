@@ -6,6 +6,7 @@ id は記録（drill_results の JSON・実力の表）に残るので変えな�
 """
 from __future__ import annotations
 
+import re
 from typing import Dict, List
 
 SKILLS: Dict[str, dict] = {
@@ -20,15 +21,15 @@ SKILLS: Dict[str, dict] = {
     # 関数のグラフは次数ごと（2026-12-04 ユーザー指示。旧 graph_poly を分けた。記録の graph_poly は teacher が問題のクラスで振り分ける）
     "graph_linear": {"name": "1次関数のグラフ", "pre": []},
     "graph_quadratic": {"name": "2次関数のグラフ（平方完成・因数分解）", "pre": ["graph_linear"]},
-    "graph_cubic": {"name": "3次関数のグラフ（x でくくって因数分解）", "pre": ["graph_quadratic"]},
+    "graph_cubic": {"name": "3次関数のグラフ（$x$ でくくって因数分解）", "pre": ["graph_quadratic"]},
     # 力学
     "force_balance": {"name": "力のつり合い（軸力）", "pre": ["rearrange"]},
-    "dist_load": {"name": "分布荷重の大きさ w(x)", "pre": ["graph_linear"]},
+    "dist_load": {"name": "分布荷重の大きさ $w(x)$", "pre": ["graph_linear"]},
     # 材料力学（引張・圧縮）
-    "stress_def": {"name": "応力の定義 σ=P/A", "pre": ["unit_conv", "rearrange", "area"]},
-    "strain_def": {"name": "ひずみの定義 ε=δ/L", "pre": ["unit_conv", "rearrange"]},
-    "hooke": {"name": "フックの法則 σ=Eε", "pre": ["stress_def", "strain_def"]},
-    "axial_deformation": {"name": "棒の伸び δ=PL/(AE)", "pre": ["hooke", "force_balance"]},
+    "stress_def": {"name": r"応力の定義 $\sigma=P/A$", "pre": ["unit_conv", "rearrange", "area"]},
+    "strain_def": {"name": r"ひずみの定義 $\varepsilon=\delta/L$", "pre": ["unit_conv", "rearrange"]},
+    "hooke": {"name": r"フックの法則 $\sigma=E\varepsilon$", "pre": ["stress_def", "strain_def"]},
+    "axial_deformation": {"name": r"棒の伸び $\delta=PL/(AE)$", "pre": ["hooke", "force_balance"]},
     # 適合条件は部材のつながり（一方が伸びた分だけ他方が縮む・同じだけ縮む）だけで決まり、伸びの式は要らない（2026-12-04 ユーザー指摘）。
     # 伸びの式 δ=PL/(AE) は、適合条件に入れて解く不静定の棒の前提にする。
     "compatibility": {"name": "適合条件（変形のつながり）", "pre": []},
@@ -36,43 +37,43 @@ SKILLS: Dict[str, dict] = {
                           "pre": ["compatibility", "axial_deformation", "solve_equation"]},
     # 2026-12-04 追加（3ME 後期9週 図心・4ME 後期7〜8週 ひずみエネルギー・トラス）
     "trig_ratio": {"name": "三角比（sin・cos・tan と辺の長さ）", "pre": []},
-    "force_components": {"name": "力の分解（分力 F cosθ・F sinθ）", "pre": ["trig_ratio"]},
+    "force_components": {"name": r"力の分解（分力 $F\cos\theta$・$F\sin\theta$）", "pre": ["trig_ratio"]},
     "joint_equilibrium": {"name": "節点のつり合い（トラスの部材の軸力）", "pre": ["force_components", "force_balance"]},
     "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
-    "width_function": {"name": "直線的に変わる幅 b(y) の式", "pre": ["graph_linear"]},
+    "width_function": {"name": "直線的に変わる幅 $b(y)$ の式", "pre": ["graph_linear"]},
     "centroid_shape": {"name": "基本の図形の図心の位置", "pre": []},
-    "centroid_composite": {"name": "組み合わせた図形の図心 Σ(Ay)/ΣA", "pre": ["area", "centroid_shape"]},
-    "centroid_integral": {"name": "積分で図心を求める（横の帯 dA=b(y)dy）",
+    "centroid_composite": {"name": r"組み合わせた図形の図心 $\Sigma(Ay)/\Sigma A$", "pre": ["area", "centroid_shape"]},
+    "centroid_integral": {"name": r"積分で図心を求める（横の帯 $\mathrm{d}A=b(y)\,\mathrm{d}y$）",
                           "pre": ["integral_poly", "width_function", "centroid_composite"]},
-    "shear_stress_def": {"name": "せん断応力の定義 τ=P/A（せん断面）", "pre": ["unit_conv", "rearrange", "area"]},
-    "shear_hooke": {"name": "せん断ひずみと横弾性係数 τ=Gγ・λ=γL", "pre": ["shear_stress_def", "strain_def"]},
-    "strain_energy": {"name": "ひずみエネルギー U=Pδ/2（荷重と変形の線の下の面積）", "pre": ["area"]},
-    "strain_energy_axial": {"name": "棒のひずみエネルギー U=P²L/(2AE)", "pre": ["strain_energy", "axial_deformation"]},
-    "strain_energy_shear": {"name": "せん断のひずみエネルギー U=P²L/(2AG)", "pre": ["strain_energy", "shear_hooke"]},
+    "shear_stress_def": {"name": r"せん断応力の定義 $\tau=P/A$（せん断面）", "pre": ["unit_conv", "rearrange", "area"]},
+    "shear_hooke": {"name": r"せん断ひずみと横弾性係数 $\tau=G\gamma$・$\lambda=\gamma L$", "pre": ["shear_stress_def", "strain_def"]},
+    "strain_energy": {"name": r"ひずみエネルギー $U=P\delta/2$（荷重と変形の線の下の面積）", "pre": ["area"]},
+    "strain_energy_axial": {"name": "棒のひずみエネルギー $U=P^2L/(2AE)$", "pre": ["strain_energy", "axial_deformation"]},
+    "strain_energy_shear": {"name": "せん断のひずみエネルギー $U=P^2L/(2AG)$", "pre": ["strain_energy", "shear_hooke"]},
     "impact_energy": {"name": "衝撃のエネルギーの保存（落下・衝突）",
                       "pre": ["strain_energy", "potential_energy", "kinetic_energy"]},
     # 2026-12-04 夜に追加（衝撃荷重に要るエネルギー・回転、モーメント・曲げ・ねじり）
-    "potential_energy": {"name": "位置エネルギー mgh", "pre": ["unit_conv"]},
-    "kinetic_energy": {"name": "運動エネルギー mv²/2", "pre": ["unit_conv"]},
-    "angular_velocity": {"name": "回転数と角速度 ω=2πn/60", "pre": ["unit_conv"]},
-    "rotational_energy": {"name": "回転体の運動エネルギー Iω²/2", "pre": ["kinetic_energy", "angular_velocity"]},
-    "power_torque": {"name": "動力 P=Tω", "pre": ["angular_velocity"]},
-    "spring_constant_bar": {"name": "棒のばね定数 k=AE/L", "pre": ["axial_deformation"]},
-    "impact_factor": {"name": "落下による最大の伸び δ=δst(1+√(1+2h/δst))", "pre": ["impact_energy", "solve_equation"]},
-    "moment_of_force": {"name": "力のモーメント M=Fd（向きと符号）", "pre": ["unit_conv"]},
+    "potential_energy": {"name": "位置エネルギー $mgh$", "pre": ["unit_conv"]},
+    "kinetic_energy": {"name": "運動エネルギー $mv^2/2$", "pre": ["unit_conv"]},
+    "angular_velocity": {"name": r"回転数と角速度 $\omega=2\pi n/60$", "pre": ["unit_conv"]},
+    "rotational_energy": {"name": r"回転体の運動エネルギー $I\omega^2/2$", "pre": ["kinetic_energy", "angular_velocity"]},
+    "power_torque": {"name": r"動力 $P=T\omega$", "pre": ["angular_velocity"]},
+    "spring_constant_bar": {"name": "棒のばね定数 $k=AE/L$", "pre": ["axial_deformation"]},
+    "impact_factor": {"name": r"落下による最大の伸び $\delta=\delta_{st}(1+\sqrt{1+2h/\delta_{st}})$", "pre": ["impact_energy", "solve_equation"]},
+    "moment_of_force": {"name": "力のモーメント $M=Fd$（向きと符号）", "pre": ["unit_conv"]},
     "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance"]},
-    "moment_of_inertia": {"name": "断面二次モーメント bh³/12・πd⁴/64", "pre": ["area"]},
-    "parallel_axis": {"name": "平行軸の定理 I=I_G+Ae²", "pre": ["moment_of_inertia"]},
-    "section_modulus": {"name": "断面係数 Z=I/e（bh²/6・πd³/32）", "pre": ["moment_of_inertia"]},
-    "bending_stress": {"name": "曲げ応力 σ=M/Z", "pre": ["section_modulus", "unit_conv"]},
-    "polar_moment": {"name": "断面二次極モーメント Ip=πd⁴/32・極断面係数 Zp=πd³/16", "pre": ["area"]},
-    "torsion_stress": {"name": "ねじりのせん断応力 τ=Tr/Ip=T/Zp", "pre": ["polar_moment"]},
+    "moment_of_inertia": {"name": r"断面二次モーメント $bh^3/12$・$\pi d^4/64$", "pre": ["area"]},
+    "parallel_axis": {"name": "平行軸の定理 $I=I_G+Ae^2$", "pre": ["moment_of_inertia"]},
+    "section_modulus": {"name": r"断面係数 $Z=I/e$（$bh^2/6$・$\pi d^3/32$）", "pre": ["moment_of_inertia"]},
+    "bending_stress": {"name": r"曲げ応力 $\sigma=M/Z$", "pre": ["section_modulus", "unit_conv"]},
+    "polar_moment": {"name": r"断面二次極モーメント $I_p=\pi d^4/32$・極断面係数 $Z_p=\pi d^3/16$", "pre": ["area"]},
+    "torsion_stress": {"name": r"ねじりのせん断応力 $\tau=Tr/I_p=T/Z_p$", "pre": ["polar_moment"]},
     # 2026-12-05 衝撃荷重を引張・せん断・ねじり・曲げに分けたときに足した（各変形のばね定数・ひずみエネルギー）
-    "spring_constant_shear": {"name": "せん断のブロックのばね定数 k=AG/L", "pre": ["shear_hooke"]},
-    "torsion_angle": {"name": "ねじれ角 φ=TL/(GIp)", "pre": ["polar_moment", "shear_hooke"]},
-    "strain_energy_torsion": {"name": "ねじりのひずみエネルギー U=Tφ/2=T²L/(2GIp)", "pre": ["strain_energy", "torsion_angle"]},
-    "cantilever_deflection": {"name": "はりのたわみの公式 PL³/(3EI)・PL³/(48EI)", "pre": ["moment_of_inertia"]},
-    "strain_energy_bending": {"name": "曲げのひずみエネルギー U=Pδ/2・M²L/(2EI)", "pre": ["strain_energy", "cantilever_deflection"]},
+    "spring_constant_shear": {"name": "せん断のブロックのばね定数 $k=AG/L$", "pre": ["shear_hooke"]},
+    "torsion_angle": {"name": r"ねじれ角 $\varphi=TL/(GI_p)$", "pre": ["polar_moment", "shear_hooke"]},
+    "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=T\varphi/2=T^2L/(2GI_p)$", "pre": ["strain_energy", "torsion_angle"]},
+    "cantilever_deflection": {"name": "はりのたわみの公式 $PL^3/(3EI)$・$PL^3/(48EI)$", "pre": ["moment_of_inertia"]},
+    "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=P\delta/2$・$M^2L/(2EI)$", "pre": ["strain_energy", "cantilever_deflection"]},
 }
 
 
@@ -99,7 +100,36 @@ RETIRED = {"graph_poly"}
 
 
 def name(skill: str) -> str:
+    """表示名。式は `$…$` の LaTeX（2026-12-05 ユーザー指示「スキル名に数式が入る場合は数式として表示」）。
+    ページ（app.js・map.js）は KaTeX で描く。PDF・ログなど数式を描けない所は `plain_name()` を使う。"""
     return SKILLS[skill]["name"]
+
+
+# plain() が知っている LaTeX（スキル名に使ってよいのはこれだけ。selftest が確かめる）
+_TEX_SYMBOLS = {r"\varepsilon": "ε", r"\varphi": "φ", r"\sigma": "σ", r"\delta": "δ", r"\tau": "τ", r"\gamma": "γ",
+                r"\lambda": "λ", r"\omega": "ω", r"\theta": "θ", r"\Sigma": "Σ", r"\pi": "π",
+                r"\cos": " cos", r"\sin": " sin", r"\tan": " tan", r"\,": ""}
+_SUPERSCRIPTS = {"2": "²", "3": "³", "4": "⁴"}
+
+
+def plain(text: str) -> str:
+    """`$…$` の LaTeX を Unicode の文字に直す（σ=P/A・I_p→Ip・x²・√(…)）。知らない命令は残る（selftest が NG にする）。"""
+    out = []
+    for i, part in enumerate(text.split("$")):
+        if i % 2:
+            part = part.replace(" ", "").replace(r"\mathrm{d}", "d")   # 式の中の空白は LaTeX では効かない
+            for k in sorted(_TEX_SYMBOLS, key=len, reverse=True):
+                part = part.replace(k, _TEX_SYMBOLS[k])
+            part = re.sub(r"_\{([^{}]*)\}|_(\w)", lambda m: m.group(1) or m.group(2), part)
+            part = re.sub(r"\\sqrt\{([^{}]*)\}", r"√(\1)", part)
+            part = re.sub(r"\^([234])", lambda m: _SUPERSCRIPTS[m.group(1)], part)
+        out.append(part)
+    s = "".join(out)
+    return re.sub(r"(?<=[（・])\s+|^\s+", "", s)
+
+
+def plain_name(skill: str) -> str:
+    return plain(SKILLS[skill]["name"])
 
 
 def prerequisites(skill: str) -> List[str]:

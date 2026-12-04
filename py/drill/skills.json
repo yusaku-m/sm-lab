@@ -75,7 +75,7 @@
   },
   {
    "id": "graph_cubic",
-   "name": "3次関数のグラフ（x でくくって因数分解）",
+   "name": "3次関数のグラフ（$x$ でくくって因数分解）",
    "pre": [
     "graph_quadratic"
    ],
@@ -95,7 +95,7 @@
   },
   {
    "id": "dist_load",
-   "name": "分布荷重の大きさ w(x)",
+   "name": "分布荷重の大きさ $w(x)$",
    "pre": [
     "graph_linear"
    ],
@@ -105,7 +105,7 @@
   },
   {
    "id": "stress_def",
-   "name": "応力の定義 σ=P/A",
+   "name": "応力の定義 $\\sigma=P/A$",
    "pre": [
     "unit_conv",
     "rearrange",
@@ -117,7 +117,7 @@
   },
   {
    "id": "strain_def",
-   "name": "ひずみの定義 ε=δ/L",
+   "name": "ひずみの定義 $\\varepsilon=\\delta/L$",
    "pre": [
     "unit_conv",
     "rearrange"
@@ -128,7 +128,7 @@
   },
   {
    "id": "hooke",
-   "name": "フックの法則 σ=Eε",
+   "name": "フックの法則 $\\sigma=E\\varepsilon$",
    "pre": [
     "stress_def",
     "strain_def"
@@ -139,7 +139,7 @@
   },
   {
    "id": "axial_deformation",
-   "name": "棒の伸び δ=PL/(AE)",
+   "name": "棒の伸び $\\delta=PL/(AE)$",
    "pre": [
     "hooke",
     "force_balance"
@@ -178,7 +178,7 @@
   },
   {
    "id": "force_components",
-   "name": "力の分解（分力 F cosθ・F sinθ）",
+   "name": "力の分解（分力 $F\\cos\\theta$・$F\\sin\\theta$）",
    "pre": [
     "trig_ratio"
    ],
@@ -209,7 +209,7 @@
   },
   {
    "id": "width_function",
-   "name": "直線的に変わる幅 b(y) の式",
+   "name": "直線的に変わる幅 $b(y)$ の式",
    "pre": [
     "graph_linear"
    ],
@@ -227,7 +227,7 @@
   },
   {
    "id": "centroid_composite",
-   "name": "組み合わせた図形の図心 Σ(Ay)/ΣA",
+   "name": "組み合わせた図形の図心 $\\Sigma(Ay)/\\Sigma A$",
    "pre": [
     "area",
     "centroid_shape"
@@ -238,7 +238,7 @@
   },
   {
    "id": "centroid_integral",
-   "name": "積分で図心を求める（横の帯 dA=b(y)dy）",
+   "name": "積分で図心を求める（横の帯 $\\mathrm{d}A=b(y)\\,\\mathrm{d}y$）",
    "pre": [
     "integral_poly",
     "width_function",
@@ -250,7 +250,7 @@
   },
   {
    "id": "shear_stress_def",
-   "name": "せん断応力の定義 τ=P/A（せん断面）",
+   "name": "せん断応力の定義 $\\tau=P/A$（せん断面）",
    "pre": [
     "unit_conv",
     "rearrange",
@@ -262,7 +262,7 @@
   },
   {
    "id": "shear_hooke",
-   "name": "せん断ひずみと横弾性係数 τ=Gγ・λ=γL",
+   "name": "せん断ひずみと横弾性係数 $\\tau=G\\gamma$・$\\lambda=\\gamma L$",
    "pre": [
     "shear_stress_def",
     "strain_def"
@@ -273,7 +273,7 @@
   },
   {
    "id": "strain_energy",
-   "name": "ひずみエネルギー U=Pδ/2（荷重と変形の線の下の面積）",
+   "name": "ひずみエネルギー $U=P\\delta/2$（荷重と変形の線の下の面積）",
    "pre": [
     "area"
    ],
@@ -283,7 +283,7 @@
   },
   {
    "id": "strain_energy_axial",
-   "name": "棒のひずみエネルギー U=P²L/(2AE)",
+   "name": "棒のひずみエネルギー $U=P^2L/(2AE)$",
    "pre": [
     "strain_energy",
     "axial_deformation"
@@ -294,7 +294,7 @@
   },
   {
    "id": "strain_energy_shear",
-   "name": "せん断のひずみエネルギー U=P²L/(2AG)",
+   "name": "せん断のひずみエネルギー $U=P^2L/(2AG)$",
    "pre": [
     "strain_energy",
     "shear_hooke"
@@ -317,7 +317,7 @@
   },
   {
    "id": "potential_energy",
-   "name": "位置エネルギー mgh",
+   "name": "位置エネルギー $mgh$",
    "pre": [
     "unit_conv"
    ],
@@ -327,7 +327,7 @@
   },
   {
    "id": "kinetic_energy",
-   "name": "運動エネルギー mv²/2",
+   "name": "運動エネルギー $mv^2/2$",
    "pre": [
     "unit_conv"
    ],
@@ -337,7 +337,7 @@
   },
   {
    "id": "angular_velocity",
-   "name": "回転数と角速度 ω=2πn/60",
+   "name": "回転数と角速度 $\\omega=2\\pi n/60$",
    "pre": [
     "unit_conv"
    ],
@@ -347,7 +347,7 @@
   },
   {
    "id": "rotational_energy",
-   "name": "回転体の運動エネルギー Iω²/2",
+   "name": "回転体の運動エネルギー $I\\omega^2/2$",
    "pre": [
     "kinetic_energy",
     "angular_velocity"
@@ -358,7 +358,7 @@
   },
   {
    "id": "power_torque",
-   "name": "動力 P=Tω",
+   "name": "動力 $P=T\\omega$",
    "pre": [
     "angular_velocity"
    ],
@@ -368,7 +368,7 @@
   },
   {
    "id": "spring_constant_bar",
-   "name": "棒のばね定数 k=AE/L",
+   "name": "棒のばね定数 $k=AE/L$",
    "pre": [
     "axial_deformation"
    ],
@@ -378,7 +378,7 @@
   },
   {
    "id": "impact_factor",
-   "name": "落下による最大の伸び δ=δst(1+√(1+2h/δst))",
+   "name": "落下による最大の伸び $\\delta=\\delta_{st}(1+\\sqrt{1+2h/\\delta_{st}})$",
    "pre": [
     "impact_energy",
     "solve_equation"
@@ -389,7 +389,7 @@
   },
   {
    "id": "moment_of_force",
-   "name": "力のモーメント M=Fd（向きと符号）",
+   "name": "力のモーメント $M=Fd$（向きと符号）",
    "pre": [
     "unit_conv"
    ],
@@ -410,7 +410,7 @@
   },
   {
    "id": "moment_of_inertia",
-   "name": "断面二次モーメント bh³/12・πd⁴/64",
+   "name": "断面二次モーメント $bh^3/12$・$\\pi d^4/64$",
    "pre": [
     "area"
    ],
@@ -420,7 +420,7 @@
   },
   {
    "id": "parallel_axis",
-   "name": "平行軸の定理 I=I_G+Ae²",
+   "name": "平行軸の定理 $I=I_G+Ae^2$",
    "pre": [
     "moment_of_inertia"
    ],
@@ -430,7 +430,7 @@
   },
   {
    "id": "section_modulus",
-   "name": "断面係数 Z=I/e（bh²/6・πd³/32）",
+   "name": "断面係数 $Z=I/e$（$bh^2/6$・$\\pi d^3/32$）",
    "pre": [
     "moment_of_inertia"
    ],
@@ -440,7 +440,7 @@
   },
   {
    "id": "bending_stress",
-   "name": "曲げ応力 σ=M/Z",
+   "name": "曲げ応力 $\\sigma=M/Z$",
    "pre": [
     "section_modulus",
     "unit_conv"
@@ -451,7 +451,7 @@
   },
   {
    "id": "polar_moment",
-   "name": "断面二次極モーメント Ip=πd⁴/32・極断面係数 Zp=πd³/16",
+   "name": "断面二次極モーメント $I_p=\\pi d^4/32$・極断面係数 $Z_p=\\pi d^3/16$",
    "pre": [
     "area"
    ],
@@ -461,7 +461,7 @@
   },
   {
    "id": "torsion_stress",
-   "name": "ねじりのせん断応力 τ=Tr/Ip=T/Zp",
+   "name": "ねじりのせん断応力 $\\tau=Tr/I_p=T/Z_p$",
    "pre": [
     "polar_moment"
    ],
@@ -471,7 +471,7 @@
   },
   {
    "id": "spring_constant_shear",
-   "name": "せん断のブロックのばね定数 k=AG/L",
+   "name": "せん断のブロックのばね定数 $k=AG/L$",
    "pre": [
     "shear_hooke"
    ],
@@ -481,7 +481,7 @@
   },
   {
    "id": "torsion_angle",
-   "name": "ねじれ角 φ=TL/(GIp)",
+   "name": "ねじれ角 $\\varphi=TL/(GI_p)$",
    "pre": [
     "polar_moment",
     "shear_hooke"
@@ -492,7 +492,7 @@
   },
   {
    "id": "strain_energy_torsion",
-   "name": "ねじりのひずみエネルギー U=Tφ/2=T²L/(2GIp)",
+   "name": "ねじりのひずみエネルギー $U=T\\varphi/2=T^2L/(2GI_p)$",
    "pre": [
     "strain_energy",
     "torsion_angle"
@@ -503,7 +503,7 @@
   },
   {
    "id": "cantilever_deflection",
-   "name": "はりのたわみの公式 PL³/(3EI)・PL³/(48EI)",
+   "name": "はりのたわみの公式 $PL^3/(3EI)$・$PL^3/(48EI)$",
    "pre": [
     "moment_of_inertia"
    ],
@@ -513,7 +513,7 @@
   },
   {
    "id": "strain_energy_bending",
-   "name": "曲げのひずみエネルギー U=Pδ/2・M²L/(2EI)",
+   "name": "曲げのひずみエネルギー $U=P\\delta/2$・$M^2L/(2EI)$",
    "pre": [
     "strain_energy",
     "cantilever_deflection"

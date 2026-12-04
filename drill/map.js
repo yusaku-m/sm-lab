@@ -48,9 +48,23 @@ function closure(id, next) {
   while (stack.length) for (const n of next(stack.pop())) if (!out.has(n)) { out.add(n); stack.push(n); }
   return out;
 }
-const ctx = document.createElement("canvas").getContext("2d");
-ctx.font = `${FONT}px ${getComputedStyle(document.body).fontFamily}`;
-const width = (id) => Math.max(120, Math.ceil(ctx.measureText(S.get(id).name).width) + 32);
+// スキル名の式（$…$）は KaTeX で描く（2026-12-05）。項目は foreignObject の HTML、幅は描いたものを測る
+const escHtml = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function nameHtml(name) {
+  return name.split("$").map((part, i) => (i % 2 && window.katex
+    ? katex.renderToString(part, { throwOnError: false }) : escHtml(part))).join("");
+}
+const meas = document.createElement("div");
+meas.className = "node-label measure";
+document.body.appendChild(meas);
+const widths = new Map();
+function width(id) {
+  if (!widths.has(id)) {
+    meas.innerHTML = nameHtml(S.get(id).name);
+    widths.set(id, Math.max(120, Math.ceil(meas.getBoundingClientRect().width) + 32));
+  }
+  return widths.get(id);
+}
 
 // ---- 絞り込み: 選んだ週（科目だけなら科目の全週）のスキルと、その土台（上）だけを出す
 const fc = document.getElementById("fc"), fw = document.getElementById("fw");
@@ -152,10 +166,12 @@ function render() {
     const cls = "node" + (weak.has(s.id) ? " weak" : done.has(s.id) ? " done" : "") + (focus.has(s.id) ? " focus" : "");
     const g = el("g", { class: cls, tabindex: 0, role: "button" }, gNodes);
     el("rect", { x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }, g);
-    const t = el("text", { x: b.x + b.w / 2, y: b.y + b.h / 2 + 5, "text-anchor": "middle" }, g);
-    t.textContent = s.name;
+    const fo = el("foreignObject", { x: b.x, y: b.y, width: b.w, height: s.id in levels ? b.h - 12 : b.h }, g);
+    const label = document.createElementNS("http://www.w3.org/1999/xhtml", "div");
+    label.className = "node-label";
+    label.innerHTML = `<span>${nameHtml(s.name)}</span>`;   // 1つの span に（flex の子に分かれると式の前後の空白が消える）
+    fo.appendChild(label);
     if (s.id in levels) {
-      t.setAttribute("y", b.y + b.h / 2 - 1);
       for (let k = 0; k < 4; k++) {
         el("rect", { x: b.x + b.w / 2 - 26 + k * 14, y: b.y + b.h - 13, width: 10, height: 6, rx: 1.5,
           fill: k < levels[s.id] ? "#2f8f6f" : "#fff", stroke: k < levels[s.id] ? "#2f8f6f" : "#ddd7ca" }, g);
@@ -187,9 +203,9 @@ function select(id) {
     e.e.classList.toggle("dim", !lit); e.e.classList.toggle("on", lit);
   }
   const s = S.get(id);
-  const names = (ids) => ids.map((x) => S.get(x).name).join("・") || "なし";
+  const names = (ids) => ids.map((x) => nameHtml(S.get(x).name)).join("・") || "なし";
   document.getElementById("info").innerHTML =
-    `<h2>${s.name}</h2><p class="sub">${id in levels ? `今のレベル: ${levels[id]} / 4（${LEVEL_WORDS[levels[id]]}）<br>` : ""}土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id) || [])}</p>`
+    `<h2>${nameHtml(s.name)}</h2><p class="sub">${id in levels ? `今のレベル: ${levels[id]} / 4（${LEVEL_WORDS[levels[id]]}）<br>` : ""}土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id) || [])}</p>`
     + `<p><a class="btn btn-accent" href="${practiceUrl([id], false)}">この内容を練習する</a></p>`;
 }
 function clearSel() {

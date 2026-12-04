@@ -1150,6 +1150,7 @@ Grading で `python -m packages.drill.sync_sm_lab` を実行して写す）。Py
   状態は `localStorage` の `drill_st_{トークン}`（練習モードは `drill_st_practice`。練習モードは結果を送らない）。
 - **報告フォーム**（`<details id="report">`。2026-12-04）: 「この問題でおかしな点を知らせる」。`{v:1, op:"report", t, c, w, session, drill, seed, skill, cat, text, answered}`
   を結果と同じ `FLOW_URL` へ送る（練習モードからも送る。本文は400字まで、名前を書かないよう案内）。Grading の `packages/drill/reports.py` が読む。
+- **スキル名の式**（`$…$`）は KaTeX で描く（2026-12-05）: `app.js` は名前を入れた要素に `tex()`、`map.js` は項目を foreignObject の HTML（`nameHtml`、幅は描いて測る）にした。
 - `map.html` / `map.js` … スキルの関連図（`py/drill/skills.json` を層に並べた SVG。ホイール・ピンチ・ドラッグ・ボタンで拡大縮小と移動）。
 - スタイルは `../equilibrium/style.css` ＋ `style.css`。
 - **トップページ（`index.html`）には載せない**（2026-12-04 ユーザー指示。配られたリンクから開くもので、トップから入ると練習モードになってややこしいため）。`home.js` の `drill()` サムネイルも消した。
