@@ -147,7 +147,7 @@ let sentCount = -1;      // 送った records の件数
 let finished = false;
 
 // ---------------------------------------------------------------- Worker
-const worker = new Worker("worker.js", { type: "module" });
+const worker = new Worker("worker.js?v=20261205", { type: "module" });   // ?v= は JS を直したら上げる（Pages は JS を10分キャッシュする）
 let reqId = 0;
 const pending = new Map();
 function call(cmd, arg) {
