@@ -7,6 +7,10 @@
 //        （2026-12-04 から Teams で次回用のリンクは送らない）。
 //   k  … 確かめるスキル（py/drill/skills.py の id）。無ければ、t があればおすすめ、無ければ選ぶ画面。
 //   lv … 練習モードで使うレベル（0〜4。例 lv=unit_conv.4,hooke.1）。t があれば st から決めるので使わない。
+//   c・w … 科目（sm1・sm2）と通年の週。../py/drill/weeks.json からその週で使うスキルを引き、「準備の目安」のバーを出す
+//        （2026-12-04。週で使うスキルはレベル4・その土台はレベル3が目標。py/drill/estimate.py の readiness）。
+//        週のスキルが分かるときは、毎回まだ目標に届いていないスキルから3つを出す（k はその週のスキルの代わりに使う）。
+// 問題の報告（2026-12-04）: 「この問題でおかしな点を知らせる」から {op: "report"} を同じフローへ送る。練習モードでも送る。
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
@@ -65,7 +69,8 @@ if (!token) levels = urlLevels;
 let latestSt = params.get("st") || "";   // ここまでの回答を足した状態（URL の形）
 // 端末に覚えておいた状態と、リンクの状態のうち新しい方を使う（まとめPDFの古いリンクから開いても、
 // 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた時刻（分。古いリンクは日）、同じなら回答の量（正解+不正解）。
-const ST_KEY = token ? "drill_st_" + token : "";
+// 練習モード（トークンなし）でもこの端末に覚える（準備の目安のバーが続きから出るように。送りはしない）
+const ST_KEY = token ? "drill_st_" + token : "drill_st_practice";
 function stAgePacked(st) {
   // 新しい形（py/drill/estimate.py の encode_state）: base64url のバイト列。版・基準の分・[番号, 正解, 不正解, 基準からの分(, 安定度)]…（varint）
   // 版 1 はスキルごとに4つ、版 2（2026-12-04〜、安定度つき）は5つ。
@@ -115,6 +120,12 @@ if (ST_KEY) {
   latestSt = newerSt(latestSt, saved);
 }
 let recommended = [];      // 状態から決めたおすすめのスキル
+const course = params.get("c") || "";
+const fixedK = [...targets];  // リンクの k（その週のスキルの代わり）
+let weekSkills = [];       // 準備の目安の対象（週のスキル。無ければ k・選んだスキル）
+let weekLabel = "";
+let lastReady = null;      // readiness の結果
+const ROUND_TARGETS = 3;   // 1回に確かめる、目標に届いていないスキルの数
 const nowSec = () => Date.now() / 1000;
 // 理解度の言葉（index.html・map.html の凡例と同じ）
 const LEVEL_WORDS = { 0: "まだ分からない", 1: "怪しい（苦手）", 2: "半々", 3: "だいたいできる", 4: "ほぼ確実" };
@@ -162,13 +173,48 @@ function tex(el) {
 }
 function show(id) { for (const c of ["pick-card", "q-card", "done-card"]) $(c).hidden = c !== id; }
 
-async function onReady(skills) {
-  setStatus(token ? "" : "練習モード（記録は送りません）");
-  if (token) {
-    const r = await call("set_state", { st: latestSt, now: nowSec() });
-    if (r.ok) { levels = r.levels; recommended = r.targets; }
-    if (!targets.length) targets = recommended;
+// ---------------------------------------------------------------- 準備の目安
+async function loadWeekSkills() {
+  if (course && week) {
+    try {
+      const resp = await fetch("../py/drill/weeks.json", { cache: "no-cache" });
+      const data = await resp.json();
+      const c = (data.courses || []).find((x) => x.id === course);
+      const w = c && c.weeks.find((x) => String(x.w) === String(week));
+      if (w) { weekLabel = `${c.name} ${w.label}`; return w.skills; }
+    } catch (e) { /* 読めなければ k を使う */ }
   }
+  return fixedK;
+}
+async function updatePrep() {
+  if (!weekSkills.length) { $("prep").hidden = true; return; }
+  const r = await call("readiness", { st: latestSt, now: nowSec(), skills: weekSkills, levels: token ? {} : urlLevels });
+  if (!r.ok) return;
+  lastReady = r;
+  $("prep").hidden = false;
+  $("prep-title").textContent = weekLabel ? `${weekLabel} の準備の目安` : "選んだ内容の準備の目安";
+  $("prep-fill").style.width = r.pct + "%";
+  $("prep-bar").setAttribute("aria-valuenow", r.pct);
+  $("prep-bar").classList.toggle("done", r.pct >= 100);
+  $("prep-pct").textContent = r.pct >= 100 ? "100%　十分です。予習・復習はばっちり" : `${r.pct}%`;
+  const short = r.skills.filter((x) => x.level < x.goal).slice(0, 3).map((x) => x.name);
+  $("prep-short").textContent = short.length ? "次に確かめる: " + short.join("・") : "";
+}
+function weekTargets() {
+  const short = lastReady ? lastReady.skills.filter((x) => x.level < x.goal).map((x) => x.id) : [];
+  return short.length ? short.slice(0, ROUND_TARGETS) : (fixedK.length ? fixedK : weekSkills.slice(0, ROUND_TARGETS));
+}
+
+async function onReady(skills) {
+  setStatus(token ? "" : "練習モード（記録は送りません。この端末には覚えます）");
+  const r = await call("set_state", { st: latestSt, now: nowSec() });
+  if (r.ok) {
+    recommended = r.targets;
+    if (token || !Object.keys(urlLevels).length) levels = r.levels;
+  }
+  weekSkills = await loadWeekSkills();
+  if (weekSkills.length) { await updatePrep(); targets = weekTargets(); }
+  else if (token && !targets.length) targets = recommended;
   if (targets.length) { start(); return; }
   const box = $("skill-pick");
   box.innerHTML = "";
@@ -185,9 +231,12 @@ async function onReady(skills) {
   }
   show("pick-card");
 }
-$("pick-start").onclick = () => {
+$("pick-start").onclick = async () => {
   targets = [...$("skill-pick").querySelectorAll("input:checked")].map((x) => x.value);
-  if (targets.length) start();
+  if (!targets.length) return;
+  weekSkills = [...targets];
+  await updatePrep();
+  start();
 };
 
 async function start() {
@@ -210,6 +259,7 @@ function renderItem(item) {
   $("q-prompt").textContent = item.prompt;
   tex($("q-prompt"));
   $("feedback").hidden = true;
+  resetReport();
   // 図は py/drill が数値から作る SVG（学生の入力・URL の値は入らない）
   $("q-figure").hidden = !item.figure;
   $("q-figure").innerHTML = item.figure || "";
@@ -255,6 +305,7 @@ async function submit(key, button) {
   tex($("correct")); tex(exp);
   $("feedback").hidden = false;
   $("next").focus();
+  updatePrep();
   const nxt = r.next, summary = r.summary;
   $("next").textContent = nxt ? "次へ" : "結果を見る";
   $("next").onclick = () => (nxt ? renderItem(nxt) : finish(summary));
@@ -263,10 +314,9 @@ async function submit(key, button) {
 async function finish(summary) {
   finished = true;
   sendRecords();
-  if (token) {
-    const r = await call("finish_session", { st: latestSt, now: nowSec() });
-    if (r.ok) { levels = r.levels; recommended = r.targets; }
-  }
+  const fr = await call("finish_session", { st: latestSt, now: nowSec() });
+  if (fr.ok) { if (token || !Object.keys(urlLevels).length) levels = fr.levels; recommended = fr.targets; }
+  await updatePrep();
   show("done-card");
   const ul = $("summary");
   ul.innerHTML = "";
@@ -301,7 +351,8 @@ function mapUrl(extra) {
 $("pick-map").addEventListener("click", (ev) => { ev.currentTarget.href = mapUrl({}); });
 $("again").onclick = () => {
   seed += 1;
-  if (token && !params.get("k")) targets = recommended;   // 今の結果でおすすめを選び直す
+  if (weekSkills.length) targets = weekTargets();          // まだ目標に届いていないスキルから
+  else if (token && !params.get("k")) targets = recommended;   // 今の結果でおすすめを選び直す
   sessionId = newSessionId();
   start();
 };
@@ -331,3 +382,32 @@ addEventListener("pagehide", () => {
   navigator.sendBeacon(FLOW_URL, new Blob([payload(finished)], { type: "text/plain;charset=UTF-8" }));
   sentCount = records.length;
 });
+
+// ---------------------------------------------------------------- 問題の報告（2026-12-04）
+// 学生が「図が見えない・分かりにくい・答えが違う？」を知らせる。先生側は packages/drill/reports.py が読む。
+// 送るのは問題の id・シード・選んだ種類・書いた文だけ（トークンは記録と同じく仮名。練習モードは空）。
+function resetReport() {
+  $("report").open = false;
+  $("report-text").value = "";
+  for (const r of document.querySelectorAll('input[name="rcat"]')) r.checked = false;
+  $("report-status").textContent = "";
+  $("report-send").disabled = false;
+}
+$("report-send").onclick = async () => {
+  if (!current) return;
+  const cat = (document.querySelector('input[name="rcat"]:checked') || {}).value || "";
+  const text = $("report-text").value.trim().slice(0, 400);
+  if (!cat && !text) { $("report-status").textContent = "種類を選ぶか、内容を書いてください。"; return; }
+  const answered = !$("feedback").hidden;
+  const body = JSON.stringify({ v: 1, op: "report", t: token, c: course, w: week, session: sessionId,
+    drill: current.drill, seed: current.seed, skill: current.skill, cat, text, answered });
+  $("report-send").disabled = true;
+  try {
+    const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
+    $("report-status").textContent = resp.ok ? "送りました。ありがとうございます。" : `送れませんでした（${resp.status}）。`;
+    if (!resp.ok) $("report-send").disabled = false;
+  } catch (e) {
+    $("report-status").textContent = "送れませんでした（通信エラー）。";
+    $("report-send").disabled = false;
+  }
+};

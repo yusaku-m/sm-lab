@@ -169,7 +169,7 @@ class Drill:
         # 4つとも普通の書き方で短く書ける（0.01 以上 1万未満）なら 60 kN のように書く。1つでも書けなければ全部を
         # 有効数字2桁の ×10^n にする（書き方の違いで正解が分からないように、1問の中ではそろえる）
         plain = all(1e-2 <= abs(v) < 1e4 for _, v in picked)
-        unit = f"\ \mathrm{{{self.unit}}}" if self.unit else ""
+        unit = f"\\ \\mathrm{{{self.unit}}}" if self.unit else ""
         return [Choice("", f"${tex_num(v) + unit if plain else tex_sci(v, unit=self.unit)}$", code) for code, v in picked]
 
     def _choices_ok(self) -> bool:

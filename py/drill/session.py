@@ -71,7 +71,7 @@ class Session:
             self.current = cls(seed=self.seed * 1000 + self._counter)
             self._current_meta = p
             item = self.current.public()
-            item.update({"index": len(self.records) + 1, "skill_name": S.name(p.skill),
+            item.update({"index": len(self.records) + 1, "skill_name": S.name(p.skill), "seed": self.current.seed,
                          "retry": p.retry, "via": S.name(p.via) if p.via else ""})
             return item
         self.current = None

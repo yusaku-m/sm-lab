@@ -10,7 +10,7 @@
   値は推測なので、記録がたまったら（前回の正解からの日数と次の正答率で）合わせ直す。
 - 上のスキルに正解したら、その土台（前提をたどった全部）にも `SOFT_CREDIT` 問ぶんの正解を足す（できているはずなので）。
   間をあけて使えていれば土台の安定度も少し延ばす（1 + (S_GROW-1)×SOFT_CREDIT 倍）。
-- レベル: 根拠（a+b）が 1 未満なら 0（まだ分からない）。正答率の推定 (a+1)/(a+b+2) が 0.4 未満 1・0.6 未満 2・0.8 未満 3・
+- レベル: 根拠（薄めた a+b）が `EVIDENCE_MIN`（0.5）未満なら 0（まだ分からない）。正答率の推定 (a+1)/(a+b+2) が 0.4 未満 1・0.6 未満 2・0.8 未満 3・
   それ以上 4（ただし 4 は根拠 3 以上のときだけ。少ない根拠で「確実」にしない）。
 
 状態は学生ごとに Power Automate のフローが OneDrive の `drill_state/{トークン}.json` に置く（ページが読み書き）。
@@ -92,9 +92,14 @@ def apply_items(state: dict, items: Iterable[dict], when: float) -> dict:
     return new
 
 
+EVIDENCE_MIN = 0.5
+# 2026-12-04 夜まで 1 だった。1問答えた直後の根拠はちょうど 1 で、時間がたつとすぐ 0.9999… に薄れるので、
+# 1問だけ答えたスキルはレベルが出なかった（「衝撃のエネルギーの保存にレベルが出ない」）。0.5 なら半減期（初め3日）のあいだ出る。
+
+
 def level_of(a: float, b: float) -> int:
     n = a + b
-    if n < 1:
+    if n < EVIDENCE_MIN:
         return 0
     p = (a + 1) / (n + 2)
     if p < 0.4:
@@ -133,6 +138,34 @@ def choose_targets(lv: Dict[str, int], n: int = N_TARGETS, only: Optional[List[s
         out = sorted(pool, key=lambda s: (lv.get(s, 0), -len(S.ancestors(s)), s))[:n]
     return out
 
+
+
+# ---------------------------------------------------------------- 週の準備の目安（2026-12-04 ユーザー指示）
+# 「この週なら、ここまでやれば、その週で使う内容と土台は十分（予習・復習は完璧）」をプログレスバーで見せる。
+# 目標: その週で直接使うスキルはレベル 4（ほぼ確実）、その土台（前提をたどった全部）はレベル 3（だいたいできる）。
+# 目安 = Σ min(レベル, 目標) / Σ 目標（週のスキルは重み 2、土台は 1）。100% で十分。日がたつとレベルが下がるので目安も下がる
+# （しばらく解かないとまた出題される忘却曲線の仕組みと同じ）。
+
+READY_TARGET_LEVEL = 4
+READY_BASE_LEVEL = 3
+READY_TARGET_WEIGHT = 2
+
+
+def readiness(lv: Dict[str, int], week_skills: Iterable[str]) -> dict:
+    """{"pct": 0〜100, "skills": [{"id", "level", "goal", "direct"}]（足りない順）}。知らないスキルは無視する。"""
+    direct = [s for s in dict.fromkeys(week_skills) if s in S.SKILLS]
+    base = []
+    for s in direct:
+        for a in S.ancestors(s):
+            if a not in direct and a not in base:
+                base.append(a)
+    rows = ([(s, READY_TARGET_LEVEL, READY_TARGET_WEIGHT, True) for s in direct]
+            + [(s, READY_BASE_LEVEL, 1, False) for s in base])
+    total = sum(goal * w for _, goal, w, _ in rows)
+    got = sum(min(lv.get(s, 0), goal) * w for s, goal, w, _ in rows)
+    pct = int(100 * got / total) if total else 0
+    short = sorted(rows, key=lambda r: (lv.get(r[0], 0) - r[1], not r[3]))
+    return {"pct": pct, "skills": [{"id": s, "level": lv.get(s, 0), "goal": goal, "direct": d} for s, goal, _, d in short]}
 
 # ---------------------------------------------------------------- URL に入れる形
 # 状態はリンク（#st=…）に入れて受け渡す（フローが解き終わるたびに Teams で新しいリンクを送る）。

@@ -60,3 +60,20 @@ def finish_session(arg_json):
 
 def skill_list():
     return json.dumps([{"id": k, "name": v["name"]} for k, v in _skills.SKILLS.items()], ensure_ascii=False)
+
+
+def readiness(arg_json):
+    """週の準備の目安（estimate.readiness）。st はページが持つ最新の状態、skills はその週で使うスキル。"""
+    try:
+        p = json.loads(arg_json)
+        state = _est.decode_state(p.get("st") or "")
+        lv = _levels_of(state, float(p["now"]))
+        for k, v in (p.get("levels") or {}).items():   # 練習モードで URL の lv を渡されたとき
+            if k in _skills.SKILLS and isinstance(v, int):
+                lv.setdefault(k, v)
+        r = _est.readiness(lv, p.get("skills") or [])
+        for row in r["skills"]:
+            row["name"] = _skills.name(row["id"])
+        return json.dumps({"ok": True, "levels": lv, **r}, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001
+        return json.dumps({"ok": False, "message": str(e)}, ensure_ascii=False)

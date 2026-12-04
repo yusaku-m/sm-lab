@@ -261,7 +261,7 @@ class StrainDefinition(Drill):
         body += G.rect(250, yc - 10, 40, 20, "none", G.RED, 1.2, "5 3")
         body += G.dim(40, 250, yc + 34, "") + _lab(145, yc + 29, "L", "", f"{tex_num(self.l_m)} m", size=13)
         body += G.dim(250, 290, yc - 22, "", G.RED) + _lab(270, yc - 27, "δ", "", "", color=G.RED, size=13)
-        body += G.text(270, yc + 56, f"δ = {tex_num(self.delta)} mm（伸びは誇張）", 11, "middle", G.MUTED, italic=False)
+        body += G.text(250, yc + 56, f"δ = {tex_num(self.delta)} mm（伸びは誇張）", 11, "middle", G.MUTED, italic=False)
         self.figure = G.svg(340, 115, body)
 
     def prompt(self):
@@ -466,20 +466,36 @@ def _factor_tex(r):
 
 class _GraphDrill(Drill):
     """グラフを選ぶ問題。`candidates()` が [(誤解, 関数)] を返し（先頭が正解）、見た目が違う4つを選択肢にする。"""
-    skill = "graph_poly"
+    skill = "graph_linear"
+
+    def y_limit(self, f, xs) -> float:
+        """縦軸の範囲（None なら選んだ4つから決める）。根のあいだの山・谷を見せたい問題は上書きする。"""
+        return None
 
     def generate(self, rng):
         self.pick(rng)
         cands = self.candidates()
         xs = [-2.5 + 0.1 * i for i in range(51)]
-        chosen = []
-        for code, f in cands:
-            if all(max(abs(f(x) - g(x)) for x in xs) > 0.4 for _, g in chosen):
-                chosen.append((code, f))
-            if len(chosen) == 4:
-                break
-        ylim = max(1.5, max(abs(f(x)) for _, f in chosen for x in xs if abs(x) <= 2.5))
-        ylim = min(ylim, 6.0) * 1.1
+        fixed = self.y_limit(cands[0][1], xs)
+        if fixed is None:
+            chosen = []
+            for code, f in cands:
+                if all(max(abs(f(x) - g(x)) for x in xs) > 0.4 for _, g in chosen):
+                    chosen.append((code, f))
+                if len(chosen) == 4:
+                    break
+            ylim = max(1.5, max(abs(f(x)) for _, f in chosen for x in xs if abs(x) <= 2.5))
+            ylim = min(ylim, 6.0) * 1.1
+        else:
+            # 描く範囲で見た目が違うか（枠の外は切れるので、切った値で比べる。差が縦の範囲の 15% より大きい）
+            ylim = fixed
+            clip = lambda v: max(-ylim, min(ylim, v))  # noqa: E731
+            chosen = []
+            for code, f in cands:
+                if all(max(abs(clip(f(x)) - clip(g(x))) for x in xs) > 0.15 * ylim for _, g in chosen):
+                    chosen.append((code, f))
+                if len(chosen) == 4:
+                    break
         self.choices = [Choice("", "", code, G.plot([(f, G.BLUE)], y_lim=ylim)) for code, f in chosen]
 
     def prompt(self):
@@ -489,6 +505,7 @@ class _GraphDrill(Drill):
 @register
 class GraphLinear(_GraphDrill):
     """1次関数。傾きの符号（slope_sign）・切片の符号（intercept_sign）を見分ける。"""
+    skill = "graph_linear"
 
     def pick(self, rng):
         self.a = rng.choice([-2, -1, -0.5, 0.5, 1, 2])
@@ -509,7 +526,9 @@ class GraphLinear(_GraphDrill):
 
 @register
 class GraphQuadratic(_GraphDrill):
-    """2次関数。上に凸か下に凸か（concavity）・頂点の左右（vertex_side）・頂点の高さ（vertex_height）を見分ける。"""
+    """2次関数（展開した形 → 平方完成して頂点を読む）。上に凸か下に凸か（concavity）・頂点の左右（vertex_side）・
+    頂点の高さ（vertex_height）を見分ける。"""
+    skill = "graph_quadratic"
 
     def pick(self, rng):
         self.a = rng.choice([-1, -0.5, 0.5, 1])
@@ -533,29 +552,103 @@ class GraphQuadratic(_GraphDrill):
                 f"頂点は $(x, y) = ({tex_num(p)}, {tex_num(q)})$。"]
 
 
+def _hump_limit(f, xs, roots) -> float:
+    """根のあいだ（少し外まで）の山・谷が枠の6割ほどになる縦の範囲（2026-12-04 夜。端の大きな値に合わせると平たく見えた）。"""
+    lo, hi = min(roots) - 0.3, max(roots) + 0.3
+    m = max(abs(f(x)) for x in xs if lo <= x <= hi)
+    return max(0.8, 1.6 * m)
+
+
+@register
+class GraphQuadraticRoots(_GraphDrill):
+    """2次関数（展開した形 → 因数分解して x 軸との交点を読む）。2026-12-04 ユーザー指示「平方完成・因数分解どちらも」。
+    凸の向き（concavity）・交点の符号の取り違え（roots_sign）・交点の誤り（roots）を見分ける。"""
+    skill = "graph_quadratic"
+
+    def pick(self, rng):
+        self.a = rng.choice([-1, -0.5, 0.5, 1])
+        self.r = sorted(rng.sample([-2, -1, 0, 1, 2], 2))
+        rest = [v for v in [-2, -1, 0, 1, 2] if v not in self.r and -v not in self.r]
+        self.r_wrong = rng.choice(rest) if rest else None
+
+    def formula(self):
+        a, (r1, r2) = self.a, self.r
+        return _poly_tex([a, -a * (r1 + r2), a * r1 * r2])
+
+    def y_limit(self, f, xs):
+        return _hump_limit(f, xs, self.r)
+
+    def candidates(self):
+        a, (r1, r2), rw = self.a, self.r, self.r_wrong
+        f = lambda x: a * (x - r1) * (x - r2)
+        out = [("", f), ("concavity", lambda x: -f(x)), ("roots_sign", lambda x: f(-x))]
+        if rw is not None:
+            out.append(("roots", lambda x: a * (x - r1) * (x - rw)))
+        out.append(("vertex_height", lambda x: f(x) + 1))
+        return out
+
+    def explanation(self):
+        a, (r1, r2) = self.a, self.r
+        return [f"因数分解すると $y = {_coef(a, True)}{_factor_tex(r1)}{_factor_tex(r2)}$。",
+                f"$y = 0$ になるのは $x = {tex_num(r1)},\\ {tex_num(r2)}$（$x$ 軸との交点）。"
+                f"$x^2$ の係数が{'正なので下に凸（谷形）' if a > 0 else '負なので上に凸（山形）'}。"]
+
+
 @register
 class GraphCubic(_GraphDrill):
-    """3次関数（因数分解した形）。符号（sign）・左右反転（mirror）・x 軸との交点（roots）を見分ける。"""
+    """3次関数（展開した形 → x でくくって因数分解）。材料力学で出るのは x がくくれる形（はりのたわみ x²(3L−x) 等。
+    2026-12-04 ユーザー指示）。符号（sign）・左右反転（mirror）・x 軸との交点（roots）・重解の位置（double_root）を見分ける。"""
+    skill = "graph_cubic"
 
     def pick(self, rng):
         self.a = rng.choice([-0.5, -0.25, 0.25, 0.5])
-        self.r = sorted(rng.sample([-2, -1, 0, 1, 2], 3))
-        others = [v for v in [-2, -1, 0, 1, 2] if v not in self.r]
-        self.r2 = sorted(self.r[:2] + [others[0]])
+        self.kind = rng.choice(["x_r1_r2", "x2_r"])
+        vals = [-2, -1, 1, 2]
+        self.r = sorted(rng.sample(vals, 2)) if self.kind == "x_r1_r2" else [rng.choice(vals)]
+        rest = [v for v in vals if v not in self.r]
+        self.r_wrong = rng.choice(rest)
+
+    def _coefs(self):
+        a = self.a
+        if self.kind == "x_r1_r2":
+            r1, r2 = self.r
+            return [a, -a * (r1 + r2), a * r1 * r2, 0]
+        (r,) = self.r
+        return [a, -a * r, 0, 0]
 
     def formula(self):
-        return _coef(self.a, True) + "".join(_factor_tex(v) for v in self.r)
+        return _poly_tex(self._coefs())
+
+    def y_limit(self, f, xs):
+        return _hump_limit(f, xs, [0] + self.r)
+
+    def _factored(self):
+        if self.kind == "x_r1_r2":
+            return _coef(self.a, True) + "x" + "".join(_factor_tex(v) for v in self.r)
+        return _coef(self.a, True) + "x^2" + _factor_tex(self.r[0])
 
     def candidates(self):
-        a, (r1, r2, r3), (s1, s2, s3) = self.a, self.r, self.r2
-        f = lambda x: a * (x - r1) * (x - r2) * (x - r3)
-        return [("", f), ("sign", lambda x: -f(x)), ("mirror", lambda x: f(-x)),
-                ("roots", lambda x: a * (x - s1) * (x - s2) * (x - s3)), ("roots", lambda x: -f(-x))]
+        a, rw = self.a, self.r_wrong
+        c3, c2, c1, _ = self._coefs()
+        f = lambda x: c3 * x ** 3 + c2 * x ** 2 + c1 * x
+        out = [("", f), ("sign", lambda x: -f(x)), ("mirror", lambda x: f(-x))]
+        if self.kind == "x_r1_r2":
+            r1 = self.r[0]
+            out.append(("roots", lambda x: a * x * (x - r1) * (x - rw)))
+        else:
+            r = self.r[0]
+            out.append(("double_root", lambda x: a * x * (x - r) ** 2))
+            out.append(("roots", lambda x: a * x ** 2 * (x - rw)))
+        return out
 
     def explanation(self):
-        roots = "，".join(tex_num(v) for v in self.r)
-        return [f"$y = 0$ になるのは $x = {roots}$（グラフが $x$ 軸と交わる点）。",
-                f"$x^3$ の係数が{'正なので右端で上へ（左端で下へ）' if self.a > 0 else '負なので右端で下へ（左端で上へ）'}伸びる。"]
+        if self.kind == "x_r1_r2":
+            roots = "，".join(tex_num(v) for v in [0] + self.r)
+            first = f"$x$ でくくって因数分解すると $y = {self._factored()}$。$y = 0$ になるのは $x = {roots}$。"
+        else:
+            first = (f"$x^2$ でくくると $y = {self._factored()}$。$x = 0$ は重解なので，グラフは原点で $x$ 軸に接する"
+                     f"（$x$ 軸を横切らない）。もう1つの交点は $x = {tex_num(self.r[0])}$。")
+        return [first, f"$x^3$ の係数が{'正なので右端で上へ（左端で下へ）' if self.a > 0 else '負なので右端で下へ（左端で上へ）'}伸びる。"]
 
 
 # ================================================================ 分布荷重
@@ -972,7 +1065,8 @@ class WidthFunction(Drill):
         else:
             pts, dims = [(-20, 0), (20, 0), (45, 80), (-45, 80)], [("h", -20, 20, -10, "b₁"), ("h", -45, 45, 92, "b₂"),
                                                                   ("v", 0, 80, -57, "H")]
-        self.figure = _section_svg(pts, dims, 1.4, ox=110, oy=26, w=230, h=175)
+        # 上の辺の寸法（y=-10）の文字が上端で切れないよう、上に余白をとる（2026-12-04 ユーザー指摘「B が見切れている」）
+        self.figure = _section_svg(pts, dims, 1.4, ox=110, oy=42, w=230, h=190)
 
     def prompt(self):
         return f"{self.KINDS[self.kind][0]}で，上端から $y$ の位置の幅 $b(y)$ はどれか。"
@@ -1338,3 +1432,478 @@ class ImpactEnergy(Drill):
             return ["運動エネルギー $\\dfrac{1}{2}mv^2$ が，止まった瞬間に全部ひずみエネルギー $\\dfrac{1}{2}k\\lambda^2$ になる。"]
         return ["$h = 0$ のとき $W\\delta = \\dfrac{1}{2}k\\delta^2$ より $\\delta = \\dfrac{2W}{k} = 2\\delta_{st}$。"
                 "衝撃係数 $1 + \\sqrt{1 + 2h/\\delta_{st}}$ に $h = 0$ を入れても2。"]
+
+
+# ================================================================ エネルギー・回転・衝撃（2026-12-04 夜。4ME 後期7〜10週の衝撃荷重）
+
+def _choices_from(right: str, wrongs, wrap=lambda s: f"${s}$"):
+    return [Choice("", wrap(right), "")] + [Choice("", wrap(w), c) for c, w in wrongs]
+
+
+@register
+class PotentialEnergy(Drill):
+    """位置エネルギー mgh。g を掛け忘れる（no_g）・mm のまま（power10）・1/2 を付ける（half）を見分ける。"""
+    skill = "potential_energy"
+    unit = "J"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.m = rng.choice([1, 2, 5, 10, 20, 50])
+            self.h = rng.choice([0.1, 0.2, 0.5, 1, 2, 5])
+            ans = round(self.m * 9.8 * self.h, 9)
+            if round_sig(ans) == ans:
+                self.answer = ans
+                break
+        self.h_mm = rng.random() < 0.4
+
+    def misconceptions(self):
+        return {"no_g": self.m * self.h, "half": self.answer / 2}
+
+    def prompt(self):
+        h = f"{tex_num(self.h * 1e3)}\\ \\mathrm{{mm}}" if self.h_mm else f"{tex_num(self.h)}\\ \\mathrm{{m}}"
+        return (f"質量 $m = {self.m}\\ \\mathrm{{kg}}$ の物体を高さ $h = {h}$ だけ持ち上げた。増えた位置エネルギーはどれか"
+                "（重力加速度 $g = 9.8\\ \\mathrm{m/s^2}$）。")
+
+    def explanation(self):
+        out = ["位置エネルギーは 重さ（力）$mg$ × 高さ $h$: $U = mgh$。"]
+        if self.h_mm:
+            out.append(f"高さを m にする: $h = {tex_num(self.h)}\\ \\mathrm{{m}}$。")
+        out.append(f"$U = {self.m}\\times9.8\\times{tex_num(self.h)} = {tex_num(self.answer)}\\ \\mathrm{{J}}$")
+        return out
+
+
+@register
+class KineticEnergy(Drill):
+    """運動エネルギー mv²/2。1/2 の付け忘れ（no_half）・2乗の付け忘れ（no_square）を見分ける。"""
+    skill = "kinetic_energy"
+    unit = "J"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.m = rng.choice([2, 4, 6, 8, 10, 20, 50])
+            self.v = rng.choice([1, 3, 4, 5, 10])      # v=2 だと mv²/2 と mv が同じ値になる
+            ans = self.m * self.v ** 2 / 2
+            if round_sig(ans) == ans:
+                self.answer = ans
+                break
+
+    def misconceptions(self):
+        return {"no_half": self.m * self.v ** 2, "no_square": self.m * self.v / 2}
+
+    def prompt(self):
+        return f"質量 $m = {self.m}\\ \\mathrm{{kg}}$ の台車が速さ $v = {self.v}\\ \\mathrm{{m/s}}$ で走っている。運動エネルギーはどれか。"
+
+    def explanation(self):
+        return ["$K = \\dfrac{1}{2}mv^2$（速さの2乗に比例）。",
+                f"$K = \\dfrac{{1}}{{2}}\\times{self.m}\\times{self.v}^2 = {tex_num(self.answer)}\\ \\mathrm{{J}}$"]
+
+
+@register
+class AngularVelocity(Drill):
+    """回転数 n [rpm] → 角速度 ω=2πn/60 [rad/s]。60 で割り忘れ（no_60）・2π を掛け忘れ（no_2pi）・π だけ（no_2）を見分ける。"""
+    skill = "angular_velocity"
+
+    def generate(self, rng):
+        self.n = rng.choice([60, 120, 150, 300, 600, 900, 1200, 1500, 1800, 3000, 3600])
+
+        def pi(c):
+            return "$\\pi\\ \\mathrm{rad/s}$" if c == 1 else f"${tex_num(c)}\\pi\\ \\mathrm{{rad/s}}$"
+        self.choices = [Choice("", pi(self.n / 30), ""), Choice("", pi(2 * self.n), "no_60"),
+                        Choice("", f"${tex_num(self.n / 60)}\\ \\mathrm{{rad/s}}$", "no_2pi"),
+                        Choice("", pi(self.n / 60), "no_2")]
+
+    def prompt(self):
+        return f"軸が毎分 $n = {self.n}$ 回（${self.n}\\ \\mathrm{{rpm}}$）で回っている。角速度 $\\omega$ はどれか。"
+
+    def explanation(self):
+        return ["1回転は $2\\pi\\ \\mathrm{rad}$，1分は $60\\ \\mathrm{s}$: $\\omega = \\dfrac{2\\pi n}{60}$。",
+                f"$\\omega = \\dfrac{{2\\pi\\times{self.n}}}{{60}} = {tex_num(self.n / 30)}\\pi\\ \\mathrm{{rad/s}}$"]
+
+
+@register
+class RotationalEnergy(Drill):
+    """回転体の運動エネルギー Iω²/2。1/2（no_half）・2乗（no_square）の付け忘れを見分ける。円板の I=mr²/2 を入れる問い
+    （no_inertia：I に mr² を入れる）もある。"""
+    skill = "rotational_energy"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["numeric", "numeric", "disk"])
+        if self.kind == "disk":
+            self.choices = _choices_from(r"K = \dfrac{1}{4}mr^2\omega^2",
+                                         [("no_inertia", r"K = \dfrac{1}{2}mr^2\omega^2"),
+                                          ("linear", r"K = \dfrac{1}{2}mr\omega^2"), ("no_square", r"K = \dfrac{1}{4}mr^2\omega")])
+            return
+        self.unit = "J"
+        for _ in range(200):
+            self.I = rng.choice([0.1, 0.2, 0.4, 0.5, 1, 2])
+            self.w = rng.choice([10, 20, 30, 40, 50])
+            ans = round(self.I * self.w ** 2 / 2, 9)
+            if round_sig(ans) == ans:
+                self.answer = ans
+                break
+
+    def misconceptions(self):
+        return {"no_half": self.I * self.w ** 2, "no_square": self.I * self.w / 2}
+
+    def prompt(self):
+        if self.kind == "disk":
+            return ("質量 $m$，半径 $r$ の一様な円板（中心の軸まわりの慣性モーメント $I = \\dfrac{1}{2}mr^2$）が角速度 $\\omega$ で回っている。"
+                    "回転の運動エネルギー $K$ はどれか。")
+        return (f"慣性モーメント $I = {tex_num(self.I)}\\ \\mathrm{{kg\\cdot m^2}}$ のはずみ車が角速度 $\\omega = {self.w}\\ \\mathrm{{rad/s}}$ "
+                "で回っている。回転の運動エネルギーはどれか。")
+
+    def explanation(self):
+        head = "回転の運動エネルギーは $K = \\dfrac{1}{2}I\\omega^2$（$\\dfrac{1}{2}mv^2$ の $m \\to I$，$v \\to \\omega$）。"
+        if self.kind == "disk":
+            return [head, "$I = \\dfrac{1}{2}mr^2$ を入れて $K = \\dfrac{1}{4}mr^2\\omega^2$。"]
+        return [head, f"$K = \\dfrac{{1}}{{2}}\\times{tex_num(self.I)}\\times{self.w}^2 = {tex_num(self.answer)}\\ \\mathrm{{J}}$"]
+
+
+@register
+class PowerTorque(Drill):
+    """動力 P=Tω。割る（divided）・W と kW（power10）を見分ける。"""
+    skill = "power_torque"
+    unit = "kW"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.T = rng.choice([10, 20, 50, 100, 200, 500])
+            self.w = rng.choice([10, 20, 30, 50, 100])
+            ans = round(self.T * self.w / 1e3, 9)
+            if round_sig(ans) == ans:
+                self.answer = ans
+                break
+
+    def misconceptions(self):
+        return {"divided": self.T / self.w / 1e3}
+
+    def prompt(self):
+        return (f"トルク $T = {self.T}\\ \\mathrm{{N\\cdot m}}$ を伝える軸が角速度 $\\omega = {self.w}\\ \\mathrm{{rad/s}}$ で回っている。"
+                "伝える動力 $P$ はどれか。")
+
+    def explanation(self):
+        return ["動力は 仕事/時間。トルク×回転角/時間 なので $P = T\\omega$（$\\mathrm{N\\cdot m \\times rad/s = W}$）。",
+                f"$P = {self.T}\\times{self.w} = {tex_num(self.T * self.w)}\\ \\mathrm{{W}} = {tex_num(self.answer)}\\ \\mathrm{{kW}}$"]
+
+
+@register
+class SpringConstantBar(Drill):
+    """棒を軸方向のばねとみたときのばね定数 k=AE/L。逆数（inverted）・L を掛ける（swapped）・A の付け忘れ（no_area）を見分ける。"""
+    skill = "spring_constant_bar"
+
+    def generate(self, rng):
+        self.choices = _choices_from(r"k = \dfrac{AE}{L}", [("inverted", r"k = \dfrac{L}{AE}"), ("swapped", r"k = \dfrac{EL}{A}"),
+                                                          ("no_area", r"k = \dfrac{E}{L}")])
+
+    def prompt(self):
+        return ("長さ $L$，断面積 $A$，縦弾性係数 $E$ の棒を，軸方向の力 $P$ と伸び $\\delta$ が $P = k\\delta$ の関係にあるばねとみる。"
+                "ばね定数 $k$ はどれか。")
+
+    def explanation(self):
+        return ["$\\delta = \\dfrac{PL}{AE}$ を $P = k\\delta$ の形にすると $P = \\dfrac{AE}{L}\\delta$。",
+                "よって $k = \\dfrac{AE}{L}$（太く・硬く・短いほど伸びにくい）。"]
+
+
+@register
+class ImpactFactor(Drill):
+    """落下による最大の伸び δ=δst(1+√(1+2h/δst))。静かに載せたまま（static）・急に載せた2倍（sudden）・
+    1+ の付け忘れ（no_one）を見分ける。"""
+    skill = "impact_factor"
+    unit = "mm"
+
+    FACTORS = {4: 4, 12: 6, 24: 8, 40: 10}   # h/δst → δ/δst（√(1+2h/δst) が整数になる組）
+
+    def generate(self, rng):
+        self.dst = rng.choice([0.1, 0.2, 0.5, 1])
+        self.c = rng.choice(sorted(self.FACTORS))
+        self.h = round(self.dst * self.c, 9)
+        self.answer = round(self.dst * self.FACTORS[self.c], 9)
+
+    def misconceptions(self):
+        return {"static": self.dst, "sudden": 2 * self.dst, "no_one": round(self.dst * (self.FACTORS[self.c] - 1), 9)}
+
+    def prompt(self):
+        return (f"棒の下端の受け台に重さ $W$ のおもりを静かに載せると，棒は $\\delta_{{st}} = {tex_num(self.dst)}\\ \\mathrm{{mm}}$ 伸びる。"
+                f"このおもりを受け台の $h = {tex_num(self.h)}\\ \\mathrm{{mm}}$ 上から落とすと，棒の最大の伸び $\\delta$ はどれか"
+                "（棒の質量は考えない）。")
+
+    def explanation(self):
+        r = self.FACTORS[self.c] - 1
+        return ["エネルギーの保存 $W(h + \\delta) = \\dfrac{1}{2}k\\delta^2$ に $k = \\dfrac{W}{\\delta_{st}}$ を入れて解くと "
+                "$\\delta = \\delta_{st}\\left(1 + \\sqrt{1 + \\dfrac{2h}{\\delta_{st}}}\\right)$。",
+                f"$\\dfrac{{2h}}{{\\delta_{{st}}}} = {2 * self.c}$ なので $\\delta = \\delta_{{st}}(1 + \\sqrt{{{2 * self.c + 1}}}) = "
+                f"{tex_num(self.dst)}\\times(1 + {r}) = {tex_num(self.answer)}\\ \\mathrm{{mm}}$"]
+
+
+# ================================================================ モーメント・曲げ・ねじり（2026-12-04 夜）
+
+@register
+class MomentOfForce(Drill):
+    """点 O まわりの力のモーメント（反時計回りを正）。符号（sign）・割る（divided）・mm のまま（power10）を見分ける。"""
+    skill = "moment_of_force"
+    unit = "kN\\cdot m"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.F = _digit(rng)
+            self.d = rng.choice([0.2, 0.3, 0.5, 2, 3, 4])
+            if round_sig(self.F * self.d) == round(self.F * self.d, 9) and self.F != self.d:
+                break
+        self.side = rng.choice([1, -1])      # 力の位置: O の右 (+1)・左 (-1)
+        self.up = rng.choice([1, -1])        # 力の向き: 上 (+1)・下 (-1)
+        self.d_mm = rng.random() < 0.3
+        self.answer = round(self.side * self.up * self.F * self.d, 9)   # 右で上向き → 反時計回り
+        self.figure = self._figure()
+
+    def _figure(self):
+        ox, yc = 200, 75
+        xf = ox + self.side * 160
+        body = G.rod(min(ox, xf) - 10, max(ox, xf) + 10, yc, 12)
+        body += f'<circle cx="{ox}" cy="{yc}" r="5" fill="#fff" stroke="{G.INK}" stroke-width="1.6"/>'
+        y0, y1 = (yc + 52, yc + 7) if self.up > 0 else (yc - 52, yc - 7)
+        body += G.arrow(xf, y0, xf, y1, G.BLUE, 2, 8)
+        anchor = "end" if self.side > 0 else "start"      # 文字は O の側（外側は枠からはみ出す）
+        body += _lab(xf - 8 * self.side, (y0 + yc) / 2 + 5, "F", "", f"{self.F} kN", anchor, G.BLUE, 13)
+        dl = f"{tex_num(self.d * 1e3)} mm" if self.d_mm else f"{tex_num(self.d)} m"
+        yd = yc - 36 if self.up > 0 else yc + 40
+        body += G.dim(min(ox, xf), max(ox, xf), yd, "") + _lab((ox + xf) / 2, yd - 5, "d", "", dl, size=13)
+        body += _name(ox, yc + 26, "O")
+        return G.svg(400, 150, body)
+
+    def misconceptions(self):
+        # 符号を確かめる問題なので、符号違いを必ず選択肢に入れる（自動の候補の順では入らないことがあった）
+        return {"sign": -self.answer, "divided": round(self.side * self.up * self.F / self.d, 9)}
+
+    def prompt(self):
+        return "図の棒の点 O まわりに，力 $F$ が作るモーメント $M$ はどれか（反時計回りを正）。"
+
+    def explanation(self):
+        rot = "反時計回り（正）" if self.answer > 0 else "時計回り（負）"
+        out = ["モーメントの大きさは 力 × 腕の長さ（O から力の作用線までの距離）: $|M| = Fd$。",
+               f"力は O の{'右' if self.side > 0 else '左'}で{'上' if self.up > 0 else '下'}向きなので，棒を{rot}に回す。"]
+        if self.d_mm:
+            out.append(f"$d = {tex_num(self.d)}\\ \\mathrm{{m}}$ にそろえる。")
+        out.append(f"$M = {tex_num(self.answer)}\\ \\mathrm{{kN\\cdot m}}$")
+        return out
+
+
+@register
+class MomentBalance(Drill):
+    """単純支持ばりの反力（支点 A まわりのモーメントのつり合い）。もう一方の反力（swapped）・半分ずつ（half）・
+    L で割り忘れ（no_divide）を見分ける。"""
+    skill = "moment_balance"
+    unit = "kN"
+
+    def generate(self, rng):
+        for _ in range(300):
+            self.L = rng.choice([2, 3, 4, 5, 6])
+            self.P = rng.choice([2, 3, 4, 6, 8, 10, 12, 20])
+            self.a = rng.choice([0.5 * k for k in range(1, 2 * self.L) if 0.5 * k != self.L / 2])
+            rb = round(self.P * self.a / self.L, 9)
+            if round_sig(rb) == rb and abs(rb * 2 - round(rb * 2)) < 1e-9:
+                self.answer = rb
+                break
+        self.figure = self._figure()
+
+    def _figure(self):
+        x0, x1, yb = 40, 300, 70
+        sx = lambda x: x0 + (x1 - x0) * x / self.L
+        body = G.rect(x0, yb - 6, x1 - x0, 12)
+        body += G.polygon([(x0, yb + 6), (x0 - 10, yb + 24), (x0 + 10, yb + 24)])
+        body += f'<circle cx="{x1}" cy="{yb + 15}" r="8" fill="#fff" stroke="{G.INK}" stroke-width="1.6"/>'
+        body += G.hwall(yb + 24, x0 - 18, x0 + 18) + G.hwall(yb + 24, x1 - 18, x1 + 18)
+        body += G.arrow(sx(self.a), yb - 52, sx(self.a), yb - 7, G.BLUE, 2, 8)
+        anchor = "start" if self.a <= self.L / 2 else "end"
+        body += _lab(sx(self.a) + (8 if anchor == "start" else -8), yb - 36, "P", "", f"{self.P} kN", anchor, G.BLUE, 13)
+        body += _name(x0, yb + 48, "A") + _name(x1, yb + 48, "B")
+        body += G.dim(x0, sx(self.a), yb + 70, f"a = {tex_num(self.a)} m")
+        body += G.dim(x0, x1, yb + 98, f"L = {self.L} m")
+        return G.svg(340, 180, body)
+
+    def misconceptions(self):
+        return {"swapped": round(self.P * (self.L - self.a) / self.L, 9), "half": self.P / 2, "no_divide": round(self.P * self.a, 9)}
+
+    def prompt(self):
+        return (f"長さ $L = {self.L}\\ \\mathrm{{m}}$ の単純支持ばり AB の，A から $a = {tex_num(self.a)}\\ \\mathrm{{m}}$ の位置に"
+                f"下向きの荷重 $P = {self.P}\\ \\mathrm{{kN}}$ が働く。支点 B の反力 $R_B$（上向き）はどれか。")
+
+    def explanation(self):
+        return ["A まわりのモーメントのつり合い（反時計回りを正）: $R_B L - Pa = 0$（A の反力は A を通るのでモーメントを作らない）。",
+                f"$R_B = \\dfrac{{Pa}}{{L}} = \\dfrac{{{self.P}\\times{tex_num(self.a)}}}{{{self.L}}} = {tex_num(self.answer)}\\ \\mathrm{{kN}}$"
+                f"（$R_A = P - R_B = {tex_num(round(self.P - self.answer, 9))}\\ \\mathrm{{kN}}$）"]
+
+
+def _section_rect_svg():
+    body = G.rect(70, 30, 60, 100, "#e8eef4")
+    body += G.line(40, 80, 160, 80, G.RED, 1.2, "6 3") + G.text(164, 84, "中立軸", 11, "start", G.RED, italic=False)
+    body += G.dim(70, 130, 150, "b") + G.vdim(56, 30, 130, "h")
+    return G.svg(230, 165, body)
+
+
+def _section_circle_svg(axis=True):
+    body = '<circle cx="100" cy="80" r="50" fill="#e8eef4" stroke="#1d2932" stroke-width="1.6"/>'
+    if axis:
+        body += G.line(30, 80, 170, 80, G.RED, 1.2, "6 3") + G.text(174, 84, "中立軸", 11, "start", G.RED, italic=False)
+    body += G.dim(50, 150, 150, "d")
+    return G.svg(230, 165, body)
+
+
+@register
+class MomentOfInertia(Drill):
+    """中立軸まわりの断面二次モーメント。軸の取り違え（axis_swapped）・底辺まわり（base_axis）・断面係数（section_modulus）・
+    断面二次極モーメント（polar）を見分ける。"""
+    skill = "moment_of_inertia"
+
+    KINDS = {
+        "rect": ("幅 $b$，高さ $h$ の長方形断面", r"I = \dfrac{bh^3}{12}",
+                 [("axis_swapped", r"I = \dfrac{b^3h}{12}"), ("base_axis", r"I = \dfrac{bh^3}{3}"), ("section_modulus", r"I = \dfrac{bh^2}{6}")]),
+        "circle": ("直径 $d$ の円形断面", r"I = \dfrac{\pi d^4}{64}",
+                   [("polar", r"I = \dfrac{\pi d^4}{32}"), ("section_modulus", r"I = \dfrac{\pi d^3}{32}"), ("wrong", r"I = \dfrac{\pi d^4}{16}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:])
+        self.figure = _section_rect_svg() if self.kind == "rect" else _section_circle_svg()
+
+    def prompt(self):
+        return f"{self.KINDS[self.kind][0]}の，図の中立軸（図心を通る水平な軸）まわりの断面二次モーメント $I$ はどれか。"
+
+    def explanation(self):
+        if self.kind == "rect":
+            return ["$I = \\int y^2\\,\\mathrm{d}A = \\int_{-h/2}^{h/2} y^2 b\\,\\mathrm{d}y = \\dfrac{bh^3}{12}$。",
+                    "中立軸に直角な方向の寸法 $h$ が3乗で効く。底辺まわりなら $\\dfrac{bh^3}{3}$。"]
+        return ["円の中立軸まわりは $I = \\dfrac{\\pi d^4}{64}$。",
+                "中心まわりの断面二次極モーメントはその2倍 $I_p = \\dfrac{\\pi d^4}{32}$（$I_p = I_x + I_y$）。"]
+
+
+@register
+class ParallelAxis(Drill):
+    """平行軸の定理 I=I_G+Ae²。引く（minus）・e の2乗の付け忘れ（no_square）・A の掛け忘れ（no_area）を見分ける。"""
+    skill = "parallel_axis"
+    unit = "mm^4"
+
+    def generate(self, rng):
+        for _ in range(300):
+            self.IG = _digit(rng) * 10 ** rng.choice([4, 5])
+            self.A = _digit(rng) * 100
+            self.e = rng.choice([10, 20, 30, 40, 50])
+            ans = self.IG + self.A * self.e ** 2
+            if round_sig(ans) == ans:
+                self.answer = ans
+                break
+
+    def misconceptions(self):
+        return {"minus": self.IG - self.A * self.e ** 2, "no_square": self.IG + self.A * self.e, "no_area": self.IG + self.e ** 2}
+
+    def prompt(self):
+        return (f"図心を通る軸まわりの断面二次モーメントが $I_G = {tex_sci(self.IG, unit='mm^4')}$，断面積 $A = {tex_num(self.A)}\\ \\mathrm{{mm^2}}$ "
+                f"の断面がある。図心の軸から $e = {self.e}\\ \\mathrm{{mm}}$ 離れた平行な軸まわりの断面二次モーメント $I$ はどれか。")
+
+    def explanation(self):
+        return ["平行軸の定理: $I = I_G + Ae^2$（図心の軸から離れるほど大きくなる。引くことはない）。",
+                f"$I = {tex_sci(self.IG)} + {tex_num(self.A)}\\times{self.e}^2 = {tex_sci(self.answer, unit='mm^4')}$"]
+
+
+@register
+class SectionModulus(Drill):
+    """断面係数 Z=I/e。I そのもの（moment_of_inertia）・軸の取り違え（axis_swapped）・極断面係数（polar）を見分ける。"""
+    skill = "section_modulus"
+
+    KINDS = {
+        "rect": ("幅 $b$，高さ $h$ の長方形断面", r"Z = \dfrac{bh^2}{6}",
+                 [("moment_of_inertia", r"Z = \dfrac{bh^3}{12}"), ("axis_swapped", r"Z = \dfrac{b^2h}{6}"), ("wrong", r"Z = \dfrac{bh^2}{12}")]),
+        "circle": ("直径 $d$ の円形断面", r"Z = \dfrac{\pi d^3}{32}",
+                   [("moment_of_inertia", r"Z = \dfrac{\pi d^4}{64}"), ("polar", r"Z = \dfrac{\pi d^3}{16}"), ("wrong", r"Z = \dfrac{\pi d^3}{64}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:])
+        self.figure = _section_rect_svg() if self.kind == "rect" else _section_circle_svg()
+
+    def prompt(self):
+        return f"{self.KINDS[self.kind][0]}の，図の中立軸まわりの断面係数 $Z$ はどれか。"
+
+    def explanation(self):
+        if self.kind == "rect":
+            return ["$Z = \\dfrac{I}{e}$（$e$ は中立軸から縁までの距離）。$I = \\dfrac{bh^3}{12}$，$e = \\dfrac{h}{2}$ より $Z = \\dfrac{bh^2}{6}$。"]
+        return ["$Z = \\dfrac{I}{e}$。$I = \\dfrac{\\pi d^4}{64}$，$e = \\dfrac{d}{2}$ より $Z = \\dfrac{\\pi d^3}{32}$。",
+                "ねじりの極断面係数 $Z_p = \\dfrac{\\pi d^3}{16}$ はその2倍。"]
+
+
+@register
+class BendingStress(Drill):
+    """曲げ応力 σ=M/Z。逆数（inverted）・kN·m→N·mm の換算（power10）を見分ける。"""
+    skill = "bending_stress"
+    unit = "MPa"
+
+    def generate(self, rng):
+        for _ in range(300):
+            self.M = _digit(rng)                                   # kN·m
+            self.Z = _digit(rng, 1, 5) * 10 ** rng.choice([4, 5])  # mm³
+            ans = round(self.M * 1e6 / self.Z, 9)
+            if round_sig(ans) == ans and 1 <= ans < 1000:
+                self.answer = ans
+                break
+
+    def misconceptions(self):
+        return {"inverted": self.Z / (self.M * 1e6)}
+
+    def prompt(self):
+        return (f"断面係数 $Z = {tex_sci(self.Z, unit='mm^3')}$ のはりの断面に，曲げモーメント $M = {self.M}\\ \\mathrm{{kN\\cdot m}}$ が働く。"
+                "最大の曲げ応力 $\\sigma$ はどれか。")
+
+    def explanation(self):
+        return ["$\\sigma = \\dfrac{M}{Z}$。単位をそろえる: $1\\ \\mathrm{kN\\cdot m} = 10^3\\ \\mathrm{N}\\times10^3\\ \\mathrm{mm} = 10^6\\ \\mathrm{N\\cdot mm}$。",
+                f"$\\sigma = \\dfrac{{{self.M}\\times10^6}}{{{tex_sci(self.Z)}}} = {tex_num(self.answer)}\\ \\mathrm{{MPa}}$（$\\mathrm{{N/mm^2}}$）"]
+
+
+@register
+class PolarMoment(Drill):
+    """丸軸の断面二次極モーメント Ip と極断面係数 Zp。曲げの I・Z との取り違え（moment_of_inertia/section_modulus）を見分ける。"""
+    skill = "polar_moment"
+
+    KINDS = {
+        "Ip": ("断面二次極モーメント $I_p$", r"I_p = \dfrac{\pi d^4}{32}",
+               [("moment_of_inertia", r"I_p = \dfrac{\pi d^4}{64}"), ("section_modulus", r"I_p = \dfrac{\pi d^3}{16}"), ("area", r"I_p = \dfrac{\pi d^2}{4}")]),
+        "Zp": ("極断面係数 $Z_p$", r"Z_p = \dfrac{\pi d^3}{16}",
+               [("section_modulus", r"Z_p = \dfrac{\pi d^3}{32}"), ("polar", r"Z_p = \dfrac{\pi d^4}{32}"), ("inverted", r"Z_p = \dfrac{16}{\pi d^3}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:])
+        self.figure = _section_circle_svg(axis=False)
+
+    def prompt(self):
+        return f"直径 $d$ の丸軸の断面の{self.KINDS[self.kind][0]}はどれか。"
+
+    def explanation(self):
+        return ["$I_p = \\int r^2\\,\\mathrm{d}A = \\dfrac{\\pi d^4}{32}$（曲げの $I = \\dfrac{\\pi d^4}{64}$ の2倍）。",
+                "$Z_p = \\dfrac{I_p}{d/2} = \\dfrac{\\pi d^3}{16}$（曲げの $Z = \\dfrac{\\pi d^3}{32}$ の2倍）。"]
+
+
+@register
+class TorsionStress(Drill):
+    """丸軸のねじりのせん断応力。曲げの Z を使う（section_modulus）・r を掛け忘れ（no_radius）・逆数（inverted）を見分ける。"""
+    skill = "torsion_stress"
+
+    KINDS = {
+        "max": ("直径 $d$ の丸軸にトルク $T$ が働く。軸の表面のせん断応力 $\\tau$ はどれか。", r"\tau = \dfrac{16T}{\pi d^3}",
+                [("section_modulus", r"\tau = \dfrac{32T}{\pi d^3}"), ("no_radius", r"\tau = \dfrac{32T}{\pi d^4}"), ("area", r"\tau = \dfrac{4T}{\pi d^2}")]),
+        "radius": ("断面二次極モーメント $I_p$ の丸軸にトルク $T$ が働く。中心から $r$ の位置のせん断応力 $\\tau$ はどれか。",
+                   r"\tau = \dfrac{Tr}{I_p}",
+                   [("inverted", r"\tau = \dfrac{I_p}{Tr}"), ("no_radius", r"\tau = \dfrac{T}{I_p}"), ("divided", r"\tau = \dfrac{T}{I_p r}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:])
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+    def explanation(self):
+        return ["せん断応力は中心からの距離 $r$ に比例: $\\tau = \\dfrac{Tr}{I_p}$。",
+                "表面（$r = d/2$）で最大: $\\tau = \\dfrac{T}{Z_p} = \\dfrac{16T}{\\pi d^3}$（$Z_p = \\dfrac{\\pi d^3}{16}$）。"]

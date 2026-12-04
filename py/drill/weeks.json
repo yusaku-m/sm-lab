@@ -8,12 +8,11 @@
      "w": 1,
      "label": "前期1週 応力とひずみ",
      "skills": [
-      "stress_def",
       "unit_conv",
+      "stress_def",
       "strain_def",
       "area",
-      "rearrange",
-      "hooke"
+      "rearrange"
      ]
     },
     {
@@ -89,6 +88,7 @@
      "skills": [
       "stress_def",
       "force_balance",
+      "angular_velocity",
       "rearrange"
      ]
     },
@@ -146,9 +146,17 @@
      ]
     },
     {
+     "w": 16,
+     "label": "後期1週 力のモーメント",
+     "skills": [
+      "moment_of_force"
+     ]
+    },
+    {
      "w": 17,
      "label": "後期2週 支点反力 - 集中荷重",
      "skills": [
+      "moment_balance",
       "linear_system"
      ]
     },
@@ -156,6 +164,7 @@
      "w": 18,
      "label": "後期3週 支点反力 - 集中モーメント",
      "skills": [
+      "moment_balance",
       "linear_system"
      ]
     },
@@ -163,6 +172,7 @@
      "w": 19,
      "label": "後期4週 支点反力 - 分布荷重",
      "skills": [
+      "moment_balance",
       "linear_system"
      ]
     },
@@ -171,9 +181,13 @@
      "label": "後期5週 断面力 - 集中モーメント",
      "skills": [
       "dist_load",
-      "graph_poly",
+      "graph_quadratic",
+      "moment_of_force",
+      "graph_cubic",
+      "moment_balance",
       "linear_system",
-      "force_balance"
+      "force_balance",
+      "graph_linear"
      ]
     },
     {
@@ -181,9 +195,13 @@
      "label": "後期6週 断面力 - 集中荷重",
      "skills": [
       "dist_load",
-      "graph_poly",
+      "graph_quadratic",
+      "moment_of_force",
+      "graph_cubic",
+      "moment_balance",
       "linear_system",
-      "force_balance"
+      "force_balance",
+      "graph_linear"
      ]
     },
     {
@@ -191,9 +209,13 @@
      "label": "後期7週 断面力 - 分布荷重",
      "skills": [
       "dist_load",
-      "graph_poly",
+      "graph_quadratic",
+      "moment_of_force",
+      "graph_cubic",
+      "moment_balance",
       "linear_system",
-      "force_balance"
+      "force_balance",
+      "graph_linear"
      ]
     },
     {
@@ -222,6 +244,7 @@
      "skills": [
       "area",
       "integral_poly",
+      "moment_of_inertia",
       "unit_conv",
       "centroid_composite",
       "centroid_integral",
@@ -236,9 +259,14 @@
      "skills": [
       "rearrange",
       "unit_conv",
+      "section_modulus",
+      "bending_stress",
+      "moment_of_inertia",
       "area",
+      "moment_of_force",
       "dist_load",
-      "graph_poly"
+      "graph_quadratic",
+      "graph_cubic"
      ]
     },
     {
@@ -248,6 +276,10 @@
       "area",
       "rearrange",
       "unit_conv",
+      "bending_stress",
+      "parallel_axis",
+      "section_modulus",
+      "moment_balance",
       "linear_system",
       "centroid_composite",
       "centroid_integral",
@@ -255,8 +287,11 @@
       "width_function",
       "integral_poly",
       "fraction_add",
+      "moment_of_force",
       "dist_load",
-      "graph_poly"
+      "graph_quadratic",
+      "graph_cubic",
+      "moment_of_inertia"
      ]
     },
     {
@@ -264,10 +299,14 @@
      "label": "後期13週 平等強さの梁 - 集中モーメント",
      "skills": [
       "rearrange",
+      "moment_balance",
       "linear_system",
       "stress_def",
+      "moment_of_force",
       "dist_load",
-      "graph_poly"
+      "graph_quadratic",
+      "graph_cubic",
+      "bending_stress"
      ]
     },
     {
@@ -275,10 +314,14 @@
      "label": "後期14週 平等強さの梁 - 集中荷重",
      "skills": [
       "rearrange",
+      "moment_balance",
       "linear_system",
+      "bending_stress",
       "stress_def",
+      "moment_of_force",
       "dist_load",
-      "graph_poly"
+      "graph_quadratic",
+      "graph_cubic"
      ]
     },
     {
@@ -286,10 +329,14 @@
      "label": "後期15週 平等強さの梁 - 分布荷重",
      "skills": [
       "rearrange",
+      "moment_balance",
       "linear_system",
+      "bending_stress",
       "stress_def",
+      "moment_of_force",
       "dist_load",
-      "graph_poly"
+      "graph_quadratic",
+      "graph_cubic"
      ]
     }
    ]
@@ -302,10 +349,13 @@
      "w": 1,
      "label": "前期1週 梁のたわみ - 片持ち梁",
      "skills": [
-      "graph_poly",
       "integral_poly",
+      "graph_quadratic",
+      "graph_cubic",
       "area",
+      "moment_of_inertia",
       "unit_conv",
+      "moment_of_force",
       "dist_load",
       "centroid_composite",
       "centroid_integral",
@@ -319,10 +369,13 @@
      "w": 2,
      "label": "前期2週 梁のたわみ - 単純支持梁",
      "skills": [
-      "graph_poly",
       "integral_poly",
+      "graph_quadratic",
+      "graph_cubic",
       "area",
+      "moment_of_inertia",
       "unit_conv",
+      "moment_of_force",
       "dist_load",
       "centroid_composite",
       "centroid_integral",
@@ -336,10 +389,13 @@
      "w": 3,
      "label": "前期3週 梁のたわみ - 片持ち梁（場合分け）",
      "skills": [
-      "graph_poly",
       "integral_poly",
+      "graph_quadratic",
+      "graph_cubic",
       "area",
+      "moment_of_inertia",
       "unit_conv",
+      "moment_of_force",
       "dist_load",
       "centroid_composite",
       "centroid_integral",
@@ -353,10 +409,13 @@
      "w": 4,
      "label": "前期4週 梁のたわみ - 単純支持梁（場合分け）",
      "skills": [
-      "graph_poly",
       "integral_poly",
+      "graph_quadratic",
+      "graph_cubic",
       "area",
+      "moment_of_inertia",
       "unit_conv",
+      "moment_of_force",
       "dist_load",
       "centroid_composite",
       "centroid_integral",
@@ -370,10 +429,13 @@
      "w": 5,
      "label": "前期5週 突き出し梁のたわみ",
      "skills": [
-      "graph_poly",
       "integral_poly",
+      "graph_quadratic",
+      "graph_cubic",
       "area",
+      "moment_of_inertia",
       "unit_conv",
+      "moment_of_force",
       "dist_load",
       "centroid_composite",
       "centroid_integral",
@@ -387,6 +449,7 @@
      "w": 6,
      "label": "前期6週 重ね合わせの原理",
      "skills": [
+      "moment_of_inertia",
       "unit_conv"
      ]
     },
@@ -429,6 +492,8 @@
      "w": 11,
      "label": "前期11週 ねじり変形",
      "skills": [
+      "torsion_stress",
+      "polar_moment",
       "unit_conv",
       "shear_stress_def",
       "area",
@@ -441,6 +506,8 @@
      "w": 12,
      "label": "前期12週 断面が一様でないねじり変形",
      "skills": [
+      "torsion_stress",
+      "polar_moment",
       "unit_conv"
      ]
     },
@@ -448,6 +515,8 @@
      "w": 13,
      "label": "前期13週 ねじり変形における不静定問題",
      "skills": [
+      "polar_moment",
+      "torsion_stress",
       "unit_conv",
       "compatibility",
       "solve_equation",
@@ -460,10 +529,14 @@
      "label": "前期14週 伝動軸",
      "skills": [
       "unit_conv",
+      "power_torque",
+      "angular_velocity",
       "stress_def",
       "rearrange",
       "shear_stress_def",
-      "area"
+      "area",
+      "torsion_stress",
+      "polar_moment"
      ]
     },
     {
@@ -471,6 +544,10 @@
      "label": "前期15週 複数個所で動力を伝達する伝動軸",
      "skills": [
       "unit_conv",
+      "torsion_stress",
+      "polar_moment",
+      "power_torque",
+      "angular_velocity",
       "shear_hooke",
       "rearrange"
      ]
@@ -481,6 +558,9 @@
      "skills": [
       "stress_def",
       "unit_conv",
+      "torsion_stress",
+      "polar_moment",
+      "bending_stress",
       "rearrange",
       "area"
      ]
@@ -489,6 +569,7 @@
      "w": 17,
      "label": "後期2週 組み合わせ応力 - 主応力・最大せん断応力",
      "skills": [
+      "bending_stress",
       "unit_conv",
       "rearrange"
      ]
@@ -517,9 +598,16 @@
      "skills": [
       "unit_conv",
       "rearrange",
+      "torsion_stress",
+      "bending_stress",
+      "moment_of_force",
       "dist_load",
-      "graph_poly",
+      "graph_quadratic",
+      "graph_cubic",
       "stress_def",
+      "polar_moment",
+      "power_torque",
+      "angular_velocity",
       "force_balance"
      ]
     },
@@ -530,6 +618,8 @@
       "stress_def",
       "unit_conv",
       "area",
+      "torsion_stress",
+      "polar_moment",
       "force_balance",
       "rearrange"
      ]
@@ -539,6 +629,11 @@
      "label": "後期7週 ひずみエネルギー - 引張変形",
      "skills": [
       "impact_energy",
+      "impact_factor",
+      "potential_energy",
+      "kinetic_energy",
+      "rotational_energy",
+      "spring_constant_bar",
       "solve_equation",
       "strain_energy",
       "strain_energy_axial",
@@ -550,6 +645,11 @@
      "label": "後期8週 ひずみエネルギー - せん断変形",
      "skills": [
       "impact_energy",
+      "impact_factor",
+      "potential_energy",
+      "kinetic_energy",
+      "rotational_energy",
+      "spring_constant_bar",
       "solve_equation",
       "shear_hooke",
       "strain_energy_shear",
@@ -563,10 +663,17 @@
      "label": "後期9週 ひずみエネルギー - ねじり変形",
      "skills": [
       "impact_energy",
+      "impact_factor",
+      "potential_energy",
+      "kinetic_energy",
+      "rotational_energy",
+      "spring_constant_bar",
       "solve_equation",
       "strain_energy",
       "strain_energy_axial",
       "axial_deformation",
+      "torsion_stress",
+      "polar_moment",
       "unit_conv"
      ]
     },
@@ -575,16 +682,26 @@
      "label": "後期10週 ひずみエネルギー - 曲げ変形",
      "skills": [
       "solve_equation",
-      "graph_poly",
+      "graph_cubic",
       "strain_energy",
       "strain_energy_axial",
       "axial_deformation",
       "unit_conv",
       "impact_energy",
+      "impact_factor",
+      "potential_energy",
+      "kinetic_energy",
+      "rotational_energy",
+      "spring_constant_bar",
+      "bending_stress",
       "rearrange",
+      "moment_of_force",
       "dist_load",
+      "graph_quadratic",
       "integral_poly",
+      "moment_of_inertia",
       "area",
+      "moment_balance",
       "linear_system"
      ]
     }

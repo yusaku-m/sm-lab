@@ -17,10 +17,13 @@ SKILLS: Dict[str, dict] = {
     "solve_equation": {"name": "式を整理して解く（両辺に掛けて分母を払う・くくる）",
                        "pre": ["rearrange", "fraction_add", "linear_system"]},
     "area": {"name": "面積（円・長方形・三角形）", "pre": []},
-    "graph_poly": {"name": "1次・2次・3次関数のグラフ", "pre": []},
+    # 関数のグラフは次数ごと（2026-12-04 ユーザー指示。旧 graph_poly を分けた。記録の graph_poly は teacher が問題のクラスで振り分ける）
+    "graph_linear": {"name": "1次関数のグラフ", "pre": []},
+    "graph_quadratic": {"name": "2次関数のグラフ（平方完成・因数分解）", "pre": ["graph_linear"]},
+    "graph_cubic": {"name": "3次関数のグラフ（x でくくって因数分解）", "pre": ["graph_quadratic"]},
     # 力学
     "force_balance": {"name": "力のつり合い（軸力）", "pre": ["rearrange"]},
-    "dist_load": {"name": "分布荷重の大きさ w(x)", "pre": ["graph_poly"]},
+    "dist_load": {"name": "分布荷重の大きさ w(x)", "pre": ["graph_linear"]},
     # 材料力学（引張・圧縮）
     "stress_def": {"name": "応力の定義 σ=P/A", "pre": ["unit_conv", "rearrange", "area"]},
     "strain_def": {"name": "ひずみの定義 ε=δ/L", "pre": ["unit_conv", "rearrange"]},
@@ -36,7 +39,7 @@ SKILLS: Dict[str, dict] = {
     "force_components": {"name": "力の分解（分力 F cosθ・F sinθ）", "pre": ["trig_ratio"]},
     "joint_equilibrium": {"name": "節点のつり合い（トラスの部材の軸力）", "pre": ["force_components", "force_balance"]},
     "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
-    "width_function": {"name": "直線的に変わる幅 b(y) の式", "pre": ["graph_poly"]},
+    "width_function": {"name": "直線的に変わる幅 b(y) の式", "pre": ["graph_linear"]},
     "centroid_shape": {"name": "基本の図形の図心の位置", "pre": []},
     "centroid_composite": {"name": "組み合わせた図形の図心 Σ(Ay)/ΣA", "pre": ["area", "centroid_shape"]},
     "centroid_integral": {"name": "積分で図心を求める（横の帯 dA=b(y)dy）",
@@ -46,7 +49,24 @@ SKILLS: Dict[str, dict] = {
     "strain_energy": {"name": "ひずみエネルギー U=Pδ/2（荷重と変形の線の下の面積）", "pre": ["area"]},
     "strain_energy_axial": {"name": "棒のひずみエネルギー U=P²L/(2AE)", "pre": ["strain_energy", "axial_deformation"]},
     "strain_energy_shear": {"name": "せん断のひずみエネルギー U=P²L/(2AG)", "pre": ["strain_energy", "shear_hooke"]},
-    "impact_energy": {"name": "衝撃のエネルギーの保存（落下・衝突）", "pre": ["strain_energy"]},
+    "impact_energy": {"name": "衝撃のエネルギーの保存（落下・衝突）",
+                      "pre": ["strain_energy", "potential_energy", "kinetic_energy"]},
+    # 2026-12-04 夜に追加（衝撃荷重に要るエネルギー・回転、モーメント・曲げ・ねじり）
+    "potential_energy": {"name": "位置エネルギー mgh", "pre": ["unit_conv"]},
+    "kinetic_energy": {"name": "運動エネルギー mv²/2", "pre": ["unit_conv"]},
+    "angular_velocity": {"name": "回転数と角速度 ω=2πn/60", "pre": ["unit_conv"]},
+    "rotational_energy": {"name": "回転体の運動エネルギー Iω²/2", "pre": ["kinetic_energy", "angular_velocity"]},
+    "power_torque": {"name": "動力 P=Tω", "pre": ["angular_velocity"]},
+    "spring_constant_bar": {"name": "棒のばね定数 k=AE/L", "pre": ["axial_deformation"]},
+    "impact_factor": {"name": "落下による最大の伸び δ=δst(1+√(1+2h/δst))", "pre": ["impact_energy", "solve_equation"]},
+    "moment_of_force": {"name": "力のモーメント M=Fd（向きと符号）", "pre": ["unit_conv"]},
+    "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance"]},
+    "moment_of_inertia": {"name": "断面二次モーメント bh³/12・πd⁴/64", "pre": ["area"]},
+    "parallel_axis": {"name": "平行軸の定理 I=I_G+Ae²", "pre": ["moment_of_inertia"]},
+    "section_modulus": {"name": "断面係数 Z=I/e（bh²/6・πd³/32）", "pre": ["moment_of_inertia"]},
+    "bending_stress": {"name": "曲げ応力 σ=M/Z", "pre": ["section_modulus", "unit_conv"]},
+    "polar_moment": {"name": "断面二次極モーメント Ip=πd⁴/32・極断面係数 Zp=πd³/16", "pre": ["area"]},
+    "torsion_stress": {"name": "ねじりのせん断応力 τ=Tr/Ip=T/Zp", "pre": ["polar_moment"]},
 }
 
 
@@ -59,7 +79,15 @@ SKILL_CODES = (
     "trig_ratio", "force_components", "joint_equilibrium", "integral_poly", "width_function",
     "centroid_shape", "centroid_composite", "centroid_integral", "shear_stress_def", "shear_hooke",
     "strain_energy", "strain_energy_axial", "strain_energy_shear", "impact_energy",
+    # 2026-12-04 夜（graph_poly は次数ごとに分けた。番号を保つため上に残す＝SKILLS には無い）
+    "graph_linear", "graph_quadratic", "graph_cubic",
+    "potential_energy", "kinetic_energy", "angular_velocity", "rotational_energy", "power_torque",
+    "spring_constant_bar", "impact_factor", "moment_of_force", "moment_balance", "moment_of_inertia",
+    "parallel_axis", "section_modulus", "bending_stress", "polar_moment", "torsion_stress",
 )
+
+# もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）
+RETIRED = {"graph_poly"}
 
 
 def name(skill: str) -> str:

@@ -1145,5 +1145,11 @@ Grading で `python -m packages.drill.sync_sm_lab` を実行して写す）。Py
   （lv は教員側が推定した今のレベル。4 の土台には下りない。見出し・関連図に4つの四角で出す）。
   トークンがあるときだけ、終わったとき（と途中で閉じたとき `sendBeacon`）に結果を Power Automate の HTTP トリガー
   （`app.js` の `FLOW_URL`。text/plain で送りプリフライトを避ける）へ送る。氏名・学籍番号は送らない。
+- **予習・復習の目安のバー**（`#prep`。2026-12-04）: `c=`・`w=` があれば `../py/drill/weeks.json` からその週のスキルを、無ければ `k=` を
+  「直接使うスキル」として、`bridge.readiness`（= `estimate.readiness`）の割合と足りないスキルを出す。答えるたびに更新、「もう一度」は足りない順に3つ。
+  状態は `localStorage` の `drill_st_{トークン}`（練習モードは `drill_st_practice`。練習モードは結果を送らない）。
+- **報告フォーム**（`<details id="report">`。2026-12-04）: 「この問題でおかしな点を知らせる」。`{v:1, op:"report", t, c, w, session, drill, seed, skill, cat, text, answered}`
+  を結果と同じ `FLOW_URL` へ送る（練習モードからも送る。本文は400字まで、名前を書かないよう案内）。Grading の `packages/drill/reports.py` が読む。
 - `map.html` / `map.js` … スキルの関連図（`py/drill/skills.json` を層に並べた SVG。ホイール・ピンチ・ドラッグ・ボタンで拡大縮小と移動）。
-- スタイルは `../equilibrium/style.css` ＋ `style.css`。トップページのサムネイルは `home.js` の `drill()`。
+- スタイルは `../equilibrium/style.css` ＋ `style.css`。
+- **トップページ（`index.html`）には載せない**（2026-12-04 ユーザー指示。配られたリンクから開くもので、トップから入ると練習モードになってややこしいため）。`home.js` の `drill()` サムネイルも消した。

@@ -24,3 +24,11 @@
 .summary .ng { color: var(--accent-strong); }
 .skill-pick { display: grid; gap: 6px; margin: 10px 0; }
 .status-line { color: var(--muted); text-align: center; margin: 0; }
+.prep-bar { height: 14px; border-radius: 7px; background: #e9e5dc; overflow: hidden; margin: 10px 0 6px; }
+.prep-bar i { display: block; height: 100%; width: 0; background: var(--green); transition: width .4s; }
+.prep-bar.done i { background: var(--accent-strong); }
+.prep-pct { font-size: 1.2rem; font-weight: 700; margin: 0; }
+.report { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--line-solid); }
+.report summary { cursor: pointer; color: var(--muted); }
+.report-cats { display: grid; gap: 4px; margin: 8px 0; }
+.report textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line-solid); }

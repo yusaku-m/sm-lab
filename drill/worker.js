@@ -28,7 +28,7 @@ if "/home/pyodide" not in sys.path:
   return py;
 }
 
-const COMMANDS = ["set_state", "start", "answer", "finish_session"];
+const COMMANDS = ["set_state", "start", "answer", "finish_session", "readiness"];
 const ready = init();
 ready.catch((err) => self.postMessage({ type: "init_error", message: String(err && err.message || err) }));
 

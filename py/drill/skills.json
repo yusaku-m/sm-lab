@@ -55,12 +55,31 @@
    ]
   },
   {
-   "id": "graph_poly",
-   "name": "1次・2次・3次関数のグラフ",
+   "id": "graph_linear",
+   "name": "1次関数のグラフ",
    "pre": [],
    "drills": [
-    "GraphLinear",
+    "GraphLinear"
+   ]
+  },
+  {
+   "id": "graph_quadratic",
+   "name": "2次関数のグラフ（平方完成・因数分解）",
+   "pre": [
+    "graph_linear"
+   ],
+   "drills": [
     "GraphQuadratic",
+    "GraphQuadraticRoots"
+   ]
+  },
+  {
+   "id": "graph_cubic",
+   "name": "3次関数のグラフ（x でくくって因数分解）",
+   "pre": [
+    "graph_quadratic"
+   ],
+   "drills": [
     "GraphCubic"
    ]
   },
@@ -78,7 +97,7 @@
    "id": "dist_load",
    "name": "分布荷重の大きさ w(x)",
    "pre": [
-    "graph_poly"
+    "graph_linear"
    ],
    "drills": [
     "DistributedLoadValue"
@@ -192,7 +211,7 @@
    "id": "width_function",
    "name": "直線的に変わる幅 b(y) の式",
    "pre": [
-    "graph_poly"
+    "graph_linear"
    ],
    "drills": [
     "WidthFunction"
@@ -288,10 +307,166 @@
    "id": "impact_energy",
    "name": "衝撃のエネルギーの保存（落下・衝突）",
    "pre": [
-    "strain_energy"
+    "strain_energy",
+    "potential_energy",
+    "kinetic_energy"
    ],
    "drills": [
     "ImpactEnergy"
+   ]
+  },
+  {
+   "id": "potential_energy",
+   "name": "位置エネルギー mgh",
+   "pre": [
+    "unit_conv"
+   ],
+   "drills": [
+    "PotentialEnergy"
+   ]
+  },
+  {
+   "id": "kinetic_energy",
+   "name": "運動エネルギー mv²/2",
+   "pre": [
+    "unit_conv"
+   ],
+   "drills": [
+    "KineticEnergy"
+   ]
+  },
+  {
+   "id": "angular_velocity",
+   "name": "回転数と角速度 ω=2πn/60",
+   "pre": [
+    "unit_conv"
+   ],
+   "drills": [
+    "AngularVelocity"
+   ]
+  },
+  {
+   "id": "rotational_energy",
+   "name": "回転体の運動エネルギー Iω²/2",
+   "pre": [
+    "kinetic_energy",
+    "angular_velocity"
+   ],
+   "drills": [
+    "RotationalEnergy"
+   ]
+  },
+  {
+   "id": "power_torque",
+   "name": "動力 P=Tω",
+   "pre": [
+    "angular_velocity"
+   ],
+   "drills": [
+    "PowerTorque"
+   ]
+  },
+  {
+   "id": "spring_constant_bar",
+   "name": "棒のばね定数 k=AE/L",
+   "pre": [
+    "axial_deformation"
+   ],
+   "drills": [
+    "SpringConstantBar"
+   ]
+  },
+  {
+   "id": "impact_factor",
+   "name": "落下による最大の伸び δ=δst(1+√(1+2h/δst))",
+   "pre": [
+    "impact_energy",
+    "solve_equation"
+   ],
+   "drills": [
+    "ImpactFactor"
+   ]
+  },
+  {
+   "id": "moment_of_force",
+   "name": "力のモーメント M=Fd（向きと符号）",
+   "pre": [
+    "unit_conv"
+   ],
+   "drills": [
+    "MomentOfForce"
+   ]
+  },
+  {
+   "id": "moment_balance",
+   "name": "モーメントのつり合い（はりの反力）",
+   "pre": [
+    "moment_of_force",
+    "force_balance"
+   ],
+   "drills": [
+    "MomentBalance"
+   ]
+  },
+  {
+   "id": "moment_of_inertia",
+   "name": "断面二次モーメント bh³/12・πd⁴/64",
+   "pre": [
+    "area"
+   ],
+   "drills": [
+    "MomentOfInertia"
+   ]
+  },
+  {
+   "id": "parallel_axis",
+   "name": "平行軸の定理 I=I_G+Ae²",
+   "pre": [
+    "moment_of_inertia"
+   ],
+   "drills": [
+    "ParallelAxis"
+   ]
+  },
+  {
+   "id": "section_modulus",
+   "name": "断面係数 Z=I/e（bh²/6・πd³/32）",
+   "pre": [
+    "moment_of_inertia"
+   ],
+   "drills": [
+    "SectionModulus"
+   ]
+  },
+  {
+   "id": "bending_stress",
+   "name": "曲げ応力 σ=M/Z",
+   "pre": [
+    "section_modulus",
+    "unit_conv"
+   ],
+   "drills": [
+    "BendingStress"
+   ]
+  },
+  {
+   "id": "polar_moment",
+   "name": "断面二次極モーメント Ip=πd⁴/32・極断面係数 Zp=πd³/16",
+   "pre": [
+    "area"
+   ],
+   "drills": [
+    "PolarMoment"
+   ]
+  },
+  {
+   "id": "torsion_stress",
+   "name": "ねじりのせん断応力 τ=Tr/Ip=T/Zp",
+   "pre": [
+    "polar_moment"
+   ],
+   "drills": [
+    "TorsionStress"
    ]
   }
  ]

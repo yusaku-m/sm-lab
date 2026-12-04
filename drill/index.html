@@ -18,6 +18,16 @@
 </header>
 
 <main class="drill">
+  <section class="card prep" id="prep" hidden>
+    <p class="kicker">Progress</p>
+    <h2 id="prep-title">この週の準備の目安</h2>
+    <div class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="prep-bar"><i id="prep-fill"></i></div>
+    <p class="prep-pct" id="prep-pct"></p>
+    <p class="sub" id="prep-note">100% になれば、この週で使う内容（ほぼ確実）とその土台（だいたいできる）がそろって、予習・復習は十分です。
+      しばらく解かないと少しずつ下がるので、下がったらまた解きましょう。</p>
+    <p class="sub" id="prep-short"></p>
+  </section>
+
   <section class="card" id="pick-card" hidden>
     <p class="kicker">Practice</p>
     <h2>練習する内容を選ぶ</h2>
@@ -43,6 +53,20 @@
       <div class="explanation" id="explanation"></div>
       <button class="btn btn-accent" id="next" type="button">次へ</button>
     </div>
+
+    <details class="report" id="report">
+      <summary>この問題でおかしな点を知らせる</summary>
+      <p class="sub">図が見えない・分かりにくい・答えが間違っていない？など、気づいたことを先生に送ります（名前は書かないでください）。</p>
+      <div class="report-cats" id="report-cats">
+        <label class="check"><input type="radio" name="rcat" value="figure"> 図が見えない・見切れている</label>
+        <label class="check"><input type="radio" name="rcat" value="unclear"> 問題文・解説が分かりにくい</label>
+        <label class="check"><input type="radio" name="rcat" value="answer"> 答え・解説が間違っていそう</label>
+        <label class="check"><input type="radio" name="rcat" value="other"> その他</label>
+      </div>
+      <textarea id="report-text" maxlength="400" rows="3" placeholder="どこがどうおかしいか（なくても送れます）"></textarea>
+      <div class="toolbar"><button class="btn" id="report-send" type="button">送る</button>
+        <span class="sub" id="report-status"></span></div>
+    </details>
   </section>
 
   <section class="card" id="done-card" hidden>

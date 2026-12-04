@@ -268,27 +268,7 @@ function torsion() {
   return s;
 }
 
-// ---------- 一問一答（内容のつながりを上から下へたどる） ----------
-function drill(t) {
-  const N = [[160, 34, '単位'], [250, 34, '移項'], [110, 88, 'σ=P/A'], [210, 88, 'ε=δ/L'], [160, 140, 'σ=Eε'], [160, 184, 'δ=PL/AE']];
-  const E = [[0, 2], [1, 2], [0, 3], [1, 3], [2, 4], [3, 4], [4, 5]];
-  const k = Math.floor(t / 1.1) % 6;               // 今光っている段
-  const LV = [[5], [4], [2, 3], [0, 1], [], []];   // 間違えた所から土台へ下りていく順
-  const lit = (i) => LV[k].includes(i);
-  let s = '';
-  for (const [a, b] of E) {
-    const on = lit(a) || lit(b);
-    s += arrow(N[a][0], N[a][1] + 11, N[b][0], N[b][1] - 12, { c: on ? C.accentStrong : C.muted, w: on ? 2.2 : 1.4, head: 7, op: on ? 1 : 0.6 });
-  }
-  N.forEach(([x, y, label], i) => {
-    const on = lit(i);
-    s += `<rect x="${x - 38}" y="${y - 11}" width="76" height="22" rx="7" fill="${on ? '#ef6a4b22' : C.paper}" stroke="${on ? C.accentStrong : C.ink}" stroke-width="${on ? 2.2 : 1.4}"/>` +
-      `<text x="${x}" y="${y + 5}" font-size="12" text-anchor="middle" fill="${C.ink}">${label}</text>`;
-  });
-  return s;
-}
-
-const DRAW = { equilibrium, beam, sfdbmd, mohr, tensor, airy, axial, torsion, drill };
+const DRAW = { equilibrium, beam, sfdbmd, mohr, tensor, airy, axial, torsion };
 const STATIC = new Set(['axial', 'torsion']);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
