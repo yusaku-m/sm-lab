@@ -1,12 +1,13 @@
 // 一問一答のページ（全部4択）。出題・答え合わせは Worker 内の Python（py/drill/）が行い、ここは表示と記録の送信だけ。
 //
-// URL: index.html#t=<トークン>&w=<週>&s=<シード>&k=<スキル,スキル>&lv=<スキル.レベル,…>
+// URL: index.html#t=<トークン>[&st=<状態>][&k=<スキル,スキル>][&w=<週>][&s=<シード>][&lv=<スキル.レベル,…>]
 //   t  … 教員が学生ごとに発行するランダムなトークン（氏名・学籍番号は入らない）。無ければ練習モード（送らない）。
-//   k  … 確かめるスキル（py/drill/skills.py の id）。無ければ選ぶ画面を出す。
-//   lv … 教員側が推定した今のレベル（0〜4。例 lv=unit_conv.4,hooke.1）。4（できる）の土台には下りない。
-//        関連図の色・表示にも使う。# 以降なのでサーバーへは送られない。
+//   st … これまでの結果（スキルごとの正解・不正解の数。py/drill/estimate.py の encode_state）。ここからレベルと確かめるスキルを決める。
+//        解き終わると新しい状態を結果と一緒にフローへ送り、フローが Teams（Flow bot）で新しいリンクを本人へ送る。
+//   k  … 確かめるスキル（py/drill/skills.py の id）。無ければ、t があればおすすめ、無ければ選ぶ画面。
+//   lv … 練習モードで使うレベル（0〜4。例 lv=unit_conv.4,hooke.1）。t があれば st から決めるので使わない。
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
-// 送るのはトークン・週・スキルごとの正誤と誤りの種類だけ。
+// 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
 const FLOW_URL =
   "https://default72fe835d5e9545128ae0a7b38af25f.c8.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/6927966a6d95406987b4ecc7655b15eb/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=qMtX3_WWPd6rc_A4u1fgQ9ly1JDJVEoB8kD5DjJIE0M";
@@ -53,18 +54,24 @@ const week = params.get("w") || "";
 let seed = parseInt(params.get("s") || "", 10);
 if (!Number.isFinite(seed)) seed = Math.floor(Math.random() * 1e6);
 let targets = (params.get("k") || "").split(",").map((x) => x.trim()).filter(Boolean);
-const levels = {};
+let levels = {};
+const urlLevels = {};
 for (const pair of (params.get("lv") || "").split(",")) {
   const m = /^([a-z_0-9]+)\.([0-4])$/.exec(pair.trim());
-  if (m) levels[m[1]] = Number(m[2]);
+  if (m) urlLevels[m[1]] = Number(m[2]);
 }
+if (!token) levels = urlLevels;
+let latestSt = params.get("st") || "";   // ここまでの回答を足した状態（URL の形）
+let recommended = [];      // 状態から決めたおすすめのスキル
+const nowSec = () => Date.now() / 1000;
 function levelPips(id) {
   if (!(id in levels)) return "";
   const pips = [1, 2, 3, 4].map((k) => `<i class="${k <= levels[id] ? "on" : ""}"></i>`).join("");
   return `<span class="levels" title="今のレベル ${levels[id]}/4">${pips}</span>`;
 }
 
-const sessionId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+const newSessionId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+let sessionId = newSessionId();
 let records = [];
 let sentCount = -1;      // 送った records の件数
 let finished = false;
@@ -96,8 +103,13 @@ function tex(el) {
 }
 function show(id) { for (const c of ["pick-card", "q-card", "done-card"]) $(c).hidden = c !== id; }
 
-function onReady(skills) {
+async function onReady(skills) {
   setStatus(token ? "" : "練習モード（記録は送りません）");
+  if (token) {
+    const r = await call("set_state", { st: latestSt, now: nowSec() });
+    if (r.ok) { levels = r.levels; recommended = r.targets; }
+    if (!targets.length) targets = recommended;
+  }
   if (targets.length) { start(); return; }
   const box = $("skill-pick");
   box.innerHTML = "";
@@ -121,7 +133,7 @@ $("pick-start").onclick = () => {
 
 async function start() {
   records = []; sentCount = -1; finished = false;
-  const r = await call("start", { targets, seed, max: 10, levels });
+  const r = await call("start", { targets, seed, max: 10, levels, now: nowSec() });
   if (!r.ok) { setStatus("始められませんでした: " + r.message); return; }
   renderItem(r.item);
 }
@@ -164,6 +176,7 @@ async function submit(key, button) {
   if (!res.ok) { setStatus("エラー: " + res.message); return; }
   const r = res.result;
   records = r.records;
+  latestSt = r.st;
   const good = r.err === "";
   for (const b of $("choices").children) {
     b.disabled = true;
@@ -187,8 +200,13 @@ async function submit(key, button) {
   $("next").onclick = () => (nxt ? renderItem(nxt) : finish(summary));
 }
 
-function finish(summary) {
+async function finish(summary) {
   finished = true;
+  sendRecords();
+  if (token) {
+    const r = await call("finish_session", { st: latestSt, now: nowSec() });
+    if (r.ok) { levels = r.levels; recommended = r.targets; }
+  }
   show("done-card");
   const ul = $("summary");
   ul.innerHTML = "";
@@ -204,18 +222,25 @@ function finish(summary) {
     note.className = "sub";
     note.textContent = `（${s.ok}/${s.n} 問正解）`;
     li.append(mark, s.name, note);
+    if (token) li.insertAdjacentHTML("beforeend", levelPips(s.skill));
     ul.appendChild(li);
   }
   $("map-link").href = "map.html#" + new URLSearchParams({
-    hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(","), lv: params.get("lv") || "" });
-  sendRecords();
+    hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(","),
+    lv: Object.entries(levels).map(([k, v]) => `${k}.${v}`).join(",") });
 }
-$("again").onclick = () => { seed += 1; start(); };
+$("again").onclick = () => {
+  seed += 1;
+  if (token && !params.get("k")) targets = recommended;   // 今の結果でおすすめを選び直す
+  sessionId = newSessionId();
+  start();
+};
 
 // ---------------------------------------------------------------- 記録の送信
 function payload(final) {
-  return JSON.stringify({ v: 1, t: token, w: week, s: seed, session: sessionId, final,
-    items: records.map((r) => ({ skill: r.skill, drill: r.drill, seed: r.seed, ok: r.ok, err: r.err, retry: r.retry })) });
+  return JSON.stringify({ v: 1, op: "save", t: token, w: week, s: seed, session: sessionId, final,
+    items: records.map((r) => ({ skill: r.skill, drill: r.drill, seed: r.seed, ok: r.ok, err: r.err, retry: r.retry })),
+    st: final ? latestSt : "" });
 }
 async function sendRecords() {
   if (!token) { $("send-status").textContent = "練習モードなので記録は送っていません。"; return; }
@@ -223,7 +248,9 @@ async function sendRecords() {
   try {
     const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: payload(true) });
     sentCount = records.length;
-    $("send-status").textContent = resp.ok ? "結果を記録しました（名前は送っていません）。" : `記録できませんでした（${resp.status}）。`;
+    $("send-status").textContent = resp.ok
+      ? "結果を記録しました。しばらくすると Teams に次回用のリンクが届きます（次はそのリンクから始めてください）。"
+      : `記録できませんでした（${resp.status}）。`;
   } catch (e) {
     $("send-status").textContent = "記録できませんでした（通信エラー）。";
   }

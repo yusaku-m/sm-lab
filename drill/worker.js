@@ -4,7 +4,7 @@
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/pyodide.mjs";
 
 const PYODIDE_INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.2/full/";
-const DRILL_FILES = ["__init__.py", "_rounding.py", "core.py", "svgfig.py", "skills.py", "bank.py", "session.py"];
+const DRILL_FILES = ["__init__.py", "_rounding.py", "core.py", "svgfig.py", "skills.py", "bank.py", "session.py", "estimate.py"];
 
 async function fetchText(rel) {
   const resp = await fetch(new URL(rel, self.location.href), { cache: "no-cache" });
@@ -28,6 +28,7 @@ if "/home/pyodide" not in sys.path:
   return py;
 }
 
+const COMMANDS = ["set_state", "start", "answer", "finish_session"];
 const ready = init();
 ready.catch((err) => self.postMessage({ type: "init_error", message: String(err && err.message || err) }));
 
@@ -36,7 +37,8 @@ self.onmessage = async (event) => {
   try {
     const py = await ready;
     py.globals.set("_arg", JSON.stringify(arg));
-    const out = py.runPython(cmd === "start" ? "start(_arg)" : "answer(_arg)");
+    if (!COMMANDS.includes(cmd)) throw new Error("unknown command: " + cmd);
+    const out = py.runPython(`${cmd}(_arg)`);
     self.postMessage({ type: "result", id, ...JSON.parse(out) });
   } catch (err) {
     self.postMessage({ type: "result", id, ok: false, message: String(err && err.message || err) });
