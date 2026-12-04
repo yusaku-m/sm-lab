@@ -63,14 +63,15 @@ for (const pair of (params.get("lv") || "").split(",")) {
 if (!token) levels = urlLevels;
 let latestSt = params.get("st") || "";   // ここまでの回答を足した状態（URL の形）
 // 端末に覚えておいた状態と、リンクの状態のうち新しい方を使う（まとめPDFの古いリンクから開いても、
-// 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた日、同じ日なら回答の量（正解+不正解）。
+// 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた時刻（分。古いリンクは日）、同じなら回答の量（正解+不正解）。
 const ST_KEY = token ? "drill_st_" + token : "";
 function stAge(st) {
   let day = -1, n = 0;
   for (const part of (st || "").split(",")) {
     const p = part.split(".");
     if (p.length !== 4 || !p.slice(1).every((x) => /^\d+$/.test(x))) continue;
-    day = Math.max(day, Number(p[3]));
+    const t = Number(p[3]);
+    day = Math.max(day, t < 1000000 ? t * 1440 : t);   // 時刻は UNIX 分（2026-12-04 までのリンクは UNIX 日）
     n += Number(p[1]) + Number(p[2]);
   }
   return [day, n];

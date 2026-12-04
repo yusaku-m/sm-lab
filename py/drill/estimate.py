@@ -115,7 +115,12 @@ def choose_targets(lv: Dict[str, int], n: int = N_TARGETS, only: Optional[List[s
 
 # ---------------------------------------------------------------- URL に入れる形
 # 状態はリンク（#st=…）に入れて受け渡す（フローが解き終わるたびに Teams で新しいリンクを送る）。
-# 形: スキル.正解×100.不正解×100.日（UNIX 日）をカンマでつなぐ（整数だけ。使う文字は [a-z_0-9.,]）。
+# 形: スキル.正解×100.不正解×100.時刻（UNIX 分）をカンマでつなぐ（整数だけ。使う文字は [a-z_0-9.,]）。
+# 時刻は 2026-12-04 まで UNIX 日だった（古いリンク）。100万未満なら日とみなして読む（分なら約2900万）。
+# ページ（app.js の newerSt）は、端末に覚えた状態とリンクの状態のうち最後の時刻が新しい方を使う。
+
+OLD_DAY_LIMIT = 1_000_000   # これ未満の時刻は古いリンクの UNIX 日
+
 
 def encode_state(state: dict) -> str:
     out = []
@@ -124,7 +129,7 @@ def encode_state(state: dict) -> str:
         if e:
             a, b = round(e["a"] * 100), round(e["b"] * 100)
             if a + b > 0:
-                out.append(f"{skill}.{a}.{b}.{int(e['t'] // 86400)}")
+                out.append(f"{skill}.{a}.{b}.{int(e['t'] // 60)}")
     return ",".join(out)
 
 
@@ -135,5 +140,6 @@ def decode_state(text: str) -> dict:
         p = part.strip().split(".")
         if len(p) != 4 or not all(x.isdigit() for x in p[1:]):
             continue
-        raw[p[0]] = {"a": int(p[1]) / 100, "b": int(p[2]) / 100, "t": int(p[3]) * 86400.0}
+        t = int(p[3])
+        raw[p[0]] = {"a": int(p[1]) / 100, "b": int(p[2]) / 100, "t": t * (86400.0 if t < OLD_DAY_LIMIT else 60.0)}
     return clean_state({"skills": raw})
