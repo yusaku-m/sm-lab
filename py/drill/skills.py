@@ -26,8 +26,11 @@ SKILLS: Dict[str, dict] = {
     "strain_def": {"name": "ひずみの定義 ε=δ/L", "pre": ["unit_conv", "rearrange"]},
     "hooke": {"name": "フックの法則 σ=Eε", "pre": ["stress_def", "strain_def"]},
     "axial_deformation": {"name": "棒の伸び δ=PL/(AE)", "pre": ["hooke", "force_balance"]},
-    "compatibility": {"name": "適合条件（変形のつながり）", "pre": ["axial_deformation"]},
-    "indeterminate_bar": {"name": "不静定の棒を解く（つり合い＋適合条件）", "pre": ["compatibility", "solve_equation"]},
+    # 適合条件は部材のつながり（一方が伸びた分だけ他方が縮む・同じだけ縮む）だけで決まり、伸びの式は要らない（2026-12-04 ユーザー指摘）。
+    # 伸びの式 δ=PL/(AE) は、適合条件に入れて解く不静定の棒の前提にする。
+    "compatibility": {"name": "適合条件（変形のつながり）", "pre": []},
+    "indeterminate_bar": {"name": "不静定の棒を解く（つり合い＋適合条件）",
+                          "pre": ["compatibility", "axial_deformation", "solve_equation"]},
 }
 
 

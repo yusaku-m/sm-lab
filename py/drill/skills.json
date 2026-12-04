@@ -132,9 +132,7 @@
   {
    "id": "compatibility",
    "name": "適合条件（変形のつながり）",
-   "pre": [
-    "axial_deformation"
-   ],
+   "pre": [],
    "drills": [
     "Compatibility"
    ]
@@ -144,6 +142,7 @@
    "name": "不静定の棒を解く（つり合い＋適合条件）",
    "pre": [
     "compatibility",
+    "axial_deformation",
     "solve_equation"
    ],
    "drills": [
