@@ -87,3 +87,53 @@ def vdim(x, y1, y2, label, color=INK) -> str:
 def polygon(pts: List[Tuple[float, float]], fill="#fff", stroke=INK, w=1.6) -> str:
     p = " ".join(f"{_f(x)},{_f(y)}" for x, y in pts)
     return f'<polygon points="{p}" fill="{fill}" stroke="{stroke}" stroke-width="{w}"/>'
+
+
+# ---------------------------------------------------------------- 棒・壁・ラベル（材料力学の図）
+
+def sym(s: str, sub: str = "", val: str = "") -> str:
+    """text() の中身: 斜体の記号＋下付き＋立体の「 = 値」。text(..., italic=False) に渡す。"""
+    out = f'<tspan font-style="italic">{s}</tspan>'
+    if sub:
+        out += f'<tspan dy="4" font-size="0.72em">{sub}</tspan>'
+    if val:
+        out += f'<tspan dy="-4"> = {val}</tspan>' if sub else f" = {val}"
+    return out
+
+
+def wall(x: float, y1: float, y2: float, side: str = "left", w: float = 1.8) -> str:
+    """壁（固定端）。side は壁の中身がある側（left なら x より左に斜線）。"""
+    s = -1 if side == "left" else 1
+    body = line(x, y1, x, y2, INK, w)
+    y = y1 + 2
+    while y < y2:
+        body += line(x, y + 8, x + s * 9, y, MUTED, 1)
+        y += 8
+    return body
+
+
+def hwall(y: float, x1: float, x2: float, side: str = "below", w: float = 1.8) -> str:
+    """床・天井（水平の固定面）。side は中身がある側。"""
+    s = 1 if side == "below" else -1
+    body = line(x1, y, x2, y, INK, w)
+    x = x1 + 2
+    while x < x2:
+        body += line(x, y + s * 9, x + 8, y, MUTED, 1)
+        x += 8
+    return body
+
+
+def rod(x1: float, x2: float, yc: float, h: float, fill: str = "#fff") -> str:
+    """横向きの棒（側面）。"""
+    return (f'<rect x="{_f(x1)}" y="{_f(yc - h / 2)}" width="{_f(x2 - x1)}" height="{_f(h)}" '
+            f'fill="{fill}" stroke="{INK}" stroke-width="1.6"/>')
+
+
+def rect(x: float, y: float, w: float, h: float, fill: str = "#fff", stroke: str = INK, sw: float = 1.6, dash: str = "") -> str:
+    d = f' stroke-dasharray="{dash}"' if dash else ""
+    return (f'<rect x="{_f(x)}" y="{_f(y)}" width="{_f(w)}" height="{_f(h)}" fill="{fill}" '
+            f'stroke="{stroke}" stroke-width="{sw}"{d}/>')
+
+
+def dot(x: float, y: float, r: float = 2.6, color: str = INK) -> str:
+    return f'<circle cx="{_f(x)}" cy="{_f(y)}" r="{_f(r)}" fill="{color}"/>'

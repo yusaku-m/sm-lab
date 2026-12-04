@@ -121,6 +121,64 @@ class LinearSystem(Drill):
                 f"$x = {tex_sci(self.x)}$（このとき $y = {tex_sci(self.y)}$）"]
 
 
+# ================================================================ 図（材料力学）
+
+def _lab(x, y, s, sub="", val="", anchor="middle", color=G.INK, size=14):
+    return G.text(x, y, G.sym(s, sub, val), size, anchor, color, italic=False)
+
+
+def _name(x, y, s, size=13):
+    return G.text(x, y, s, size, italic=False)
+
+
+def _round_bar(x1, x2, yc, d_label, p_label="", L_label="", w=400):
+    """両端を引っ張る丸棒（側面）と断面の円。"""
+    body = G.rod(x1, x2, yc, 34)
+    body += G.arrow(x1, yc, x1 - 42, yc, G.BLUE, 1.8) + G.arrow(x2, yc, x2 + 42, yc, G.BLUE, 1.8)
+    body += _lab(x1 - 22, yc - 10, "P", color=G.BLUE, size=13)
+    body += _lab(x2 + 4, yc - 10, "P", "", p_label, "start", G.BLUE, 13) if p_label else _lab(x2 + 22, yc - 10, "P", color=G.BLUE, size=13)
+    if L_label:
+        body += G.dim(x1, x2, yc + 40, "") + _lab((x1 + x2) / 2, yc + 35, "L", "", L_label, size=13)
+    cx = w - 40
+    body += f'<circle cx="{cx}" cy="{yc}" r="17" fill="#dfe5e8" stroke="{G.INK}" stroke-width="1.6"/>'
+    body += G.dim(cx - 17, cx + 17, yc + 32, "") + _lab(cx, yc + 50, "d", "", d_label, size=13)
+    body += G.text(cx, yc - 26, "断面", 11, color=G.MUTED, italic=False)
+    return body
+
+
+def _fig_parallel(dim_l=False):
+    """剛体板ではさんだ丸棒（1）と円筒（2）。円筒は縦に切った断面で描く。"""
+    body = G.rect(60, 40, 160, 14, "#c9d2d8") + G.rect(60, 146, 160, 14, "#c9d2d8")
+    body += G.rect(80, 54, 18, 92, "#dfe5e8") + G.rect(182, 54, 18, 92, "#dfe5e8")
+    body += G.rect(122, 54, 36, 92)
+    body += G.arrow(140, 4, 140, 39, G.BLUE, 1.8) + G.arrow(140, 196, 140, 161, G.BLUE, 1.8)
+    body += _lab(152, 22, "P", anchor="start", color=G.BLUE) + _lab(152, 188, "P", anchor="start", color=G.BLUE)
+    body += _name(140, 104, "1") + _name(89, 104, "2") + _name(191, 104, "2")
+    body += G.text(232, 52, "剛体板", 11, "start", G.MUTED, italic=False)
+    body += G.text(232, 104, "円筒の断面", 11, "start", G.MUTED, italic=False)
+    if dim_l:
+        body += G.vdim(48, 54, 146, "") + _lab(42, 104, "L", anchor="end")
+    return G.svg(300, 200, body)
+
+
+def _fig_series(stepped, a_b=False):
+    """両端を壁に固定した棒 A–C–B と、C に右向きの荷重 P。"""
+    xa, xc, xb, yc = 40, 170, 300, 70
+    h1, h2 = (34, 20) if stepped else (24, 24)
+    body = G.wall(xa, yc - 40, yc + 40, "left") + G.wall(xb, yc - 40, yc + 40, "right")
+    body += G.rod(xa, xc, yc, h1) + G.rod(xc, xb, yc, h2)
+    body += G.rect(xc - 4, yc - 25, 8, 50, "#c9d2d8")
+    body += G.arrow(xc - 54, yc - 21, xc - 5, yc - 21, G.BLUE, 1.6) + G.arrow(xc - 54, yc + 21, xc - 5, yc + 21, G.BLUE, 1.6)
+    body += _lab(xc - 58, yc - 17, "P", anchor="end", color=G.BLUE)
+    body += _name(xa + 8, yc + 58, "A") + _name(xc, yc + 58, "C") + _name(xb - 8, yc + 58, "B")
+    if stepped:
+        body += _name((xa + xc) / 2 - 25, yc + 36, "1") + _name((xc + xb) / 2, yc + 28, "2")
+    if a_b:
+        body += G.dim(xa, xc, yc + 78, "") + _lab((xa + xc) / 2, yc + 73, "a")
+        body += G.dim(xc, xb, yc + 78, "") + _lab((xc + xb) / 2, yc + 73, "b")
+    return G.svg(340, 160 if a_b else 140, body)
+
+
 # ================================================================ 力のつり合い
 
 @register
@@ -135,6 +193,18 @@ class AxialForceBalance(Drill):
             self.p2 += 3
         self.answer = self.p1 - self.p2      # 区間 AC の軸力（引張を正）
         self.unit = "kN"
+        self.figure = self._figure()
+
+    def _figure(self):
+        xa, xc, xb, yc = 40, 170, 280, 62
+        body = G.wall(xa, yc - 34, yc + 34, "left") + G.rod(xa, xb, yc, 18)
+        body += G.rect(xc - 4, yc - 17, 8, 34, "#c9d2d8")
+        body += G.arrow(xc + 50, yc - 13, xc + 5, yc - 13, G.BLUE, 1.6) + G.arrow(xc + 50, yc + 13, xc + 5, yc + 13, G.BLUE, 1.6)
+        body += _lab(xc + 8, yc - 24, "P", "2", f"{tex_num(self.p2)} kN", "start", G.BLUE, 13)
+        body += G.arrow(xb, yc, xb + 46, yc, G.BLUE, 1.8)
+        body += _lab(xb + 6, yc + 22, "P", "1", f"{tex_num(self.p1)} kN", "start", G.BLUE, 13)
+        body += _name(xa + 8, yc + 46, "A") + _name(xc, yc + 46, "C") + _name(xb, yc + 46, "B")
+        return G.svg(400, 125, body)
 
     def prompt(self):
         return ("左端 A を壁に固定した棒 AB の右端 B に右向きの力 "
@@ -169,6 +239,7 @@ class StressDefinition(Drill):
         self.d = _pick(rng, 8, 40, 2)            # mm
         self.p = _pick(rng, 2, 60, 1)            # kN
         self.answer = self.p * 1e3 / _area_circle(self.d)
+        self.figure = G.svg(400, 125, _round_bar(70, 225, 52, f"{tex_num(self.d)} mm", f"{tex_num(self.p)} kN"))
 
     def prompt(self):
         return (f"直径 $d = {tex_num(self.d)}\\ \\mathrm{{mm}}$ の丸棒に引張荷重 "
@@ -195,6 +266,13 @@ class StrainDefinition(Drill):
         self.l_m = _pick(rng, 0.5, 4.0, 0.1)    # m
         self.delta = _pick(rng, 0.12, 2.4, 0.02)  # mm
         self.answer = self.delta / (self.l_m * 1e3)
+        yc = 50
+        body = G.wall(40, yc - 30, yc + 30, "left") + G.rod(40, 250, yc, 20)
+        body += G.rect(250, yc - 10, 40, 20, "none", G.RED, 1.2, "5 3")
+        body += G.dim(40, 250, yc + 34, "") + _lab(145, yc + 29, "L", "", f"{tex_num(self.l_m)} m", size=13)
+        body += G.dim(250, 290, yc - 22, "", G.RED) + _lab(270, yc - 27, "δ", "", "", color=G.RED, size=13)
+        body += G.text(270, yc + 56, f"δ = {tex_num(self.delta)} mm（伸びは誇張）", 11, "middle", G.MUTED, italic=False)
+        self.figure = G.svg(340, 115, body)
 
     def prompt(self):
         return (f"長さ $L = {tex_num(self.l_m)}\\ \\mathrm{{m}}$ の棒が "
@@ -221,6 +299,18 @@ class HookeLaw(Drill):
         self.mat, self.e_gpa = rng.choice(self.MATERIALS)
         self.eps = _pick(rng, 1.2, 9.5, 0.1) * 1e-4
         self.answer = self.e_gpa * 1e3 * self.eps
+        ox, oy, ex, ey = 40, 160, 230, 25
+        x0, y0 = 150, 70     # ε の点（線上）
+        body = G.arrow(ox - 6, oy, ex + 14, oy, G.MUTED, 1.2, 6) + G.arrow(ox, oy + 6, ox, ey - 6, G.MUTED, 1.2, 6)
+        body += _lab(ex + 16, oy + 4, "ε", anchor="start", color=G.MUTED) + _lab(ox, ey - 10, "σ", color=G.MUTED)
+        body += G.text(ox - 6, oy + 15, "O", 11, color=G.MUTED)
+        body += G.line(ox, oy, 205, oy - (oy - y0) * (205 - ox) / (x0 - ox), G.BLUE, 2.4)
+        body += G.line(x0, oy, x0, y0, G.RED, 1.2, "4 3") + G.line(x0, y0, ox, y0, G.RED, 1.2, "4 3") + G.dot(x0, y0, 3, G.RED)
+        k = round(self.eps * 1e4, 1)
+        body += _lab(x0, oy + 18, "ε", "", f"{k:g} × 10⁻⁴", color=G.RED, size=12)
+        body += G.text(ox - 6, y0 + 5, "?", 14, "end", G.RED, italic=False)
+        body += _lab(x0 + 18, y0 + 30, "E", "", f"{tex_num(self.e_gpa)} GPa", "start", G.BLUE, 12)
+        self.figure = G.svg(270, 185, body)
 
     def prompt(self):
         return (f"縦弾性係数 $E = {tex_num(self.e_gpa)}\\ \\mathrm{{GPa}}$ の{self.mat}の棒に，縦ひずみ "
@@ -249,6 +339,8 @@ class AxialDeformation(Drill):
         self.l = _pick(rng, 400, 3000, 100)       # mm
         self.p = _pick(rng, 5, 80, 1)             # kN
         self.answer = self.p * 1e3 * self.l / (_area_circle(self.d) * self.e_gpa * 1e3)
+        self.figure = G.svg(400, 140, _round_bar(70, 225, 52, f"{tex_num(self.d)} mm", f"{tex_num(self.p)} kN",
+                                                  f"{tex_num(self.l)} mm"))
 
     def prompt(self):
         return (f"直径 $d = {tex_num(self.d)}\\ \\mathrm{{mm}}$，長さ $L = {tex_num(self.l)}\\ \\mathrm{{mm}}$ の"
@@ -290,6 +382,7 @@ class Compatibility(Drill):
                 Choice("", "$N_1 = N_2$", "force_equal"),
                 Choice("", "$R_A + R_B = P$", "equilibrium"),
             ]
+        self.figure = _fig_parallel() if self.case == "parallel" else _fig_series(stepped=True)
 
     def prompt(self):
         if self.case == "parallel":
@@ -682,6 +775,7 @@ class IndeterminateBar(Drill):
         self.case = rng.choice(sorted(self.CASES))
         q, right, wrongs, _ = self.CASES[self.case]
         self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+        self.figure = _fig_parallel(dim_l=True) if self.case == "parallel" else _fig_series(stepped=False, a_b=True)
 
     def prompt(self):
         return self.CASES[self.case][0]
