@@ -1907,3 +1907,117 @@ class TorsionStress(Drill):
     def explanation(self):
         return ["せん断応力は中心からの距離 $r$ に比例: $\\tau = \\dfrac{Tr}{I_p}$。",
                 "表面（$r = d/2$）で最大: $\\tau = \\dfrac{T}{Z_p} = \\dfrac{16T}{\\pi d^3}$（$Z_p = \\dfrac{\\pi d^3}{16}$）。"]
+
+
+# ================================================================ 衝撃荷重を引張・せん断・ねじり・曲げに分ける（2026-12-05）
+
+class _FormulaDrill(Drill):
+    """KINDS = {種類: (問題文, 正しい式, [(誤りの種類, 誤った式), …])} から1つ選ぶ4択の式の問題。"""
+    KINDS: dict = {}
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:])
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+
+@register
+class SpringConstantShear(_FormulaDrill):
+    """せん断のブロックを水平のばねとみたときのばね定数 k=AG/L。E を使う（e_for_g）・逆数（inverted）・A の付け忘れ（no_area）を見分ける。"""
+    skill = "spring_constant_shear"
+
+    KINDS = {
+        "k": ("上面の面積 $A$，厚さ $L$，横弾性係数 $G$ のゴムのブロックを，上面に働く水平な力 $P$ と上面のずれ $\\lambda$ が"
+              " $P = k\\lambda$ の関係にあるばねとみる。ばね定数 $k$ はどれか。", r"k = \dfrac{AG}{L}",
+              [("e_for_g", r"k = \dfrac{AE}{L}"), ("inverted", r"k = \dfrac{L}{AG}"), ("no_area", r"k = \dfrac{G}{L}")]),
+    }
+
+    def generate(self, rng):
+        super().generate(rng)
+        self.figure = _block_svg(show_a=False)
+
+    def explanation(self):
+        return ["ずれは $\\lambda = \\gamma L = \\dfrac{\\tau}{G}L = \\dfrac{PL}{AG}$。",
+                "$P = k\\lambda$ の形にすると $P = \\dfrac{AG}{L}\\lambda$，よって $k = \\dfrac{AG}{L}$（引張の $\\dfrac{AE}{L}$ の $E\\to G$）。"]
+
+
+@register
+class TorsionAngle(_FormulaDrill):
+    """丸軸のねじれ角 φ=TL/(GIp)。E を使う（e_for_g）・曲げの I を使う（moment_of_inertia）・逆数（inverted）を見分ける。"""
+    skill = "torsion_angle"
+
+    KINDS = {
+        "Ip": ("長さ $L$，断面二次極モーメント $I_p$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。両端のねじれ角 $\\varphi$ [rad] はどれか。",
+               r"\varphi = \dfrac{TL}{GI_p}",
+               [("e_for_g", r"\varphi = \dfrac{TL}{EI_p}"), ("inverted", r"\varphi = \dfrac{GI_p}{TL}"), ("no_length", r"\varphi = \dfrac{T}{GI_p}")]),
+        "d": ("長さ $L$，直径 $d$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。両端のねじれ角 $\\varphi$ [rad] はどれか。",
+              r"\varphi = \dfrac{32TL}{\pi d^4 G}",
+              [("moment_of_inertia", r"\varphi = \dfrac{64TL}{\pi d^4 G}"), ("section_modulus", r"\varphi = \dfrac{16TL}{\pi d^3 G}"),
+               ("e_for_g", r"\varphi = \dfrac{32TL}{\pi d^4 E}")]),
+    }
+
+    def explanation(self):
+        return ["表面のせん断ひずみ $\\gamma = \\dfrac{\\tau}{G}$ と $\\gamma L = \\dfrac{d}{2}\\varphi$，$\\tau = \\dfrac{T}{I_p}\\cdot\\dfrac{d}{2}$ から "
+                "$\\varphi = \\dfrac{TL}{GI_p}$（引張の $\\delta = \\dfrac{PL}{AE}$ と同じ形）。",
+                "丸軸は $I_p = \\dfrac{\\pi d^4}{32}$ なので $\\varphi = \\dfrac{32TL}{\\pi d^4 G}$。"]
+
+
+@register
+class StrainEnergyTorsion(_FormulaDrill):
+    """ねじりのひずみエネルギー U=Tφ/2=T²L/(2GIp)。1/2 の付け忘れ（no_half）・E を使う（e_for_g）・2乗の付け忘れ（no_square）を見分ける。"""
+    skill = "strain_energy_torsion"
+
+    KINDS = {
+        "T": ("長さ $L$，断面二次極モーメント $I_p$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。蓄えられるひずみエネルギー $U$ はどれか。",
+              r"U = \dfrac{T^2 L}{2GI_p}",
+              [("no_half", r"U = \dfrac{T^2 L}{GI_p}"), ("e_for_g", r"U = \dfrac{T^2 L}{2EI_p}"), ("no_square", r"U = \dfrac{TL}{2GI_p}")]),
+        "phi": ("丸軸にトルク $T$ が働き，両端が $\\varphi$ [rad] ねじれた。蓄えられるひずみエネルギー $U$ はどれか。",
+                r"U = \dfrac{1}{2}T\varphi",
+                [("no_half", r"U = T\varphi"), ("square", r"U = \dfrac{1}{2}T\varphi^2"), ("divided", r"U = \dfrac{T}{2\varphi}")]),
+    }
+
+    def explanation(self):
+        return ["トルクとねじれ角は比例する（$T$–$\\varphi$ の線が直線）ので，線の下の三角形の面積 $U = \\dfrac{1}{2}T\\varphi$（引張の $\\dfrac{1}{2}P\\delta$）。",
+                "$\\varphi = \\dfrac{TL}{GI_p}$ を入れると $U = \\dfrac{T^2L}{2GI_p}$。"]
+
+
+@register
+class CantileverDeflection(_FormulaDrill):
+    """片持ちばりの先端の集中荷重によるたわみ δ=PL³/(3EI)。係数（coef）・べき（power）・逆数（inverted）を見分ける。"""
+    skill = "cantilever_deflection"
+
+    KINDS = {
+        "cant": ("長さ $L$，曲げ剛性 $EI$ の片持ちばりの自由端に集中荷重 $P$ が働く。自由端のたわみ $\\delta$ はどれか。",
+                 r"\delta = \dfrac{PL^3}{3EI}",
+                 [("coef", r"\delta = \dfrac{PL^3}{48EI}"), ("power", r"\delta = \dfrac{PL^2}{2EI}"), ("inverted", r"\delta = \dfrac{3EI}{PL^3}")]),
+        "simple": ("長さ $L$，曲げ剛性 $EI$ の両端単純支持ばりの中央に集中荷重 $P$ が働く。中央のたわみ $\\delta$ はどれか。",
+                   r"\delta = \dfrac{PL^3}{48EI}",
+                   [("coef", r"\delta = \dfrac{PL^3}{3EI}"), ("power", r"\delta = \dfrac{PL^2}{16EI}"), ("inverted", r"\delta = \dfrac{48EI}{PL^3}")]),
+    }
+
+    def explanation(self):
+        return ["片持ちばりの先端: $\\delta = \\dfrac{PL^3}{3EI}$（たわみ角は $\\dfrac{PL^2}{2EI}$）。",
+                "両端単純支持の中央: $\\delta = \\dfrac{PL^3}{48EI}$（長さ $L/2$ の片持ちに $P/2$ が働くとみると $\\dfrac{(P/2)(L/2)^3}{3EI}$）。",
+                "どちらも $L^3$ に比例し $EI$ に反比例する。ばねとみると $k = \\dfrac{P}{\\delta} = \\dfrac{3EI}{L^3}$ などになる。"]
+
+
+@register
+class StrainEnergyBending(_FormulaDrill):
+    """片持ちばりの曲げのひずみエネルギー U=Pδ/2=P²L³/(6EI)。1/2 の付け忘れ（no_half）・δ の式の係数（coef）・2乗の付け忘れ（no_square）を見分ける。"""
+    skill = "strain_energy_bending"
+
+    KINDS = {
+        "cant": ("長さ $L$，曲げ剛性 $EI$ の片持ちばりの自由端に集中荷重 $P$ が働く（自由端のたわみ $\\delta = \\dfrac{PL^3}{3EI}$）。"
+                 "蓄えられる曲げのひずみエネルギー $U$ はどれか。",
+                 r"U = \dfrac{P^2L^3}{6EI}",
+                 [("no_half", r"U = \dfrac{P^2L^3}{3EI}"), ("coef", r"U = \dfrac{P^2L^3}{2EI}"), ("no_square", r"U = \dfrac{PL^3}{6EI}")]),
+        "M": ("曲げ剛性 $EI$ の長さ $L$ のはりで，曲げモーメント $M$ がどこでも同じ（一様な曲げ）とき，蓄えられる曲げのひずみエネルギー $U$ はどれか。",
+              r"U = \dfrac{M^2 L}{2EI}",
+              [("no_half", r"U = \dfrac{M^2 L}{EI}"), ("no_square", r"U = \dfrac{ML}{2EI}"), ("inverted", r"U = \dfrac{2EI}{M^2L}")]),
+    }
+
+    def explanation(self):
+        return ["荷重とたわみは比例するので $U = \\dfrac{1}{2}P\\delta = \\dfrac{1}{2}P\\cdot\\dfrac{PL^3}{3EI} = \\dfrac{P^2L^3}{6EI}$。",
+                "一般には $U = \\displaystyle\\int_0^L \\dfrac{M^2}{2EI}\\,\\mathrm{d}x$（$M$ が一定なら $\\dfrac{M^2L}{2EI}$。引張の $\\dfrac{P^2L}{2AE}$ と同じ形）。"]

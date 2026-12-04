@@ -67,6 +67,12 @@ SKILLS: Dict[str, dict] = {
     "bending_stress": {"name": "曲げ応力 σ=M/Z", "pre": ["section_modulus", "unit_conv"]},
     "polar_moment": {"name": "断面二次極モーメント Ip=πd⁴/32・極断面係数 Zp=πd³/16", "pre": ["area"]},
     "torsion_stress": {"name": "ねじりのせん断応力 τ=Tr/Ip=T/Zp", "pre": ["polar_moment"]},
+    # 2026-12-05 衝撃荷重を引張・せん断・ねじり・曲げに分けたときに足した（各変形のばね定数・ひずみエネルギー）
+    "spring_constant_shear": {"name": "せん断のブロックのばね定数 k=AG/L", "pre": ["shear_hooke"]},
+    "torsion_angle": {"name": "ねじれ角 φ=TL/(GIp)", "pre": ["polar_moment", "shear_hooke"]},
+    "strain_energy_torsion": {"name": "ねじりのひずみエネルギー U=Tφ/2=T²L/(2GIp)", "pre": ["strain_energy", "torsion_angle"]},
+    "cantilever_deflection": {"name": "はりのたわみの公式 PL³/(3EI)・PL³/(48EI)", "pre": ["moment_of_inertia"]},
+    "strain_energy_bending": {"name": "曲げのひずみエネルギー U=Pδ/2・M²L/(2EI)", "pre": ["strain_energy", "cantilever_deflection"]},
 }
 
 
@@ -84,6 +90,8 @@ SKILL_CODES = (
     "potential_energy", "kinetic_energy", "angular_velocity", "rotational_energy", "power_torque",
     "spring_constant_bar", "impact_factor", "moment_of_force", "moment_balance", "moment_of_inertia",
     "parallel_axis", "section_modulus", "bending_stress", "polar_moment", "torsion_stress",
+    # 2026-12-05
+    "spring_constant_shear", "torsion_angle", "strain_energy_torsion", "cantilever_deflection", "strain_energy_bending",
 )
 
 # もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）

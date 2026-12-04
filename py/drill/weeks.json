@@ -449,6 +449,7 @@
      "w": 6,
      "label": "前期6週 重ね合わせの原理",
      "skills": [
+      "cantilever_deflection",
       "moment_of_inertia",
       "unit_conv"
      ]
@@ -458,7 +459,8 @@
      "label": "前期7週 連続梁",
      "skills": [
       "compatibility",
-      "solve_equation"
+      "solve_equation",
+      "cantilever_deflection"
      ]
     },
     {
@@ -466,7 +468,8 @@
      "label": "前期8週 半固定梁",
      "skills": [
       "compatibility",
-      "solve_equation"
+      "solve_equation",
+      "cantilever_deflection"
      ]
     },
     {
@@ -474,7 +477,8 @@
      "label": "前期9週 両端固定梁",
      "skills": [
       "compatibility",
-      "solve_equation"
+      "solve_equation",
+      "cantilever_deflection"
      ]
     },
     {
@@ -494,6 +498,7 @@
      "skills": [
       "torsion_stress",
       "polar_moment",
+      "torsion_angle",
       "unit_conv",
       "shear_stress_def",
       "area",
@@ -508,6 +513,7 @@
      "skills": [
       "torsion_stress",
       "polar_moment",
+      "torsion_angle",
       "unit_conv"
      ]
     },
@@ -516,6 +522,7 @@
      "label": "前期13週 ねじり変形における不静定問題",
      "skills": [
       "polar_moment",
+      "torsion_angle",
       "torsion_stress",
       "unit_conv",
       "compatibility",
@@ -536,7 +543,8 @@
       "shear_stress_def",
       "area",
       "torsion_stress",
-      "polar_moment"
+      "polar_moment",
+      "torsion_angle"
      ]
     },
     {
@@ -546,6 +554,7 @@
       "unit_conv",
       "torsion_stress",
       "polar_moment",
+      "torsion_angle",
       "power_torque",
       "angular_velocity",
       "shear_hooke",
@@ -560,6 +569,7 @@
       "unit_conv",
       "torsion_stress",
       "polar_moment",
+      "torsion_angle",
       "bending_stress",
       "rearrange",
       "area"
@@ -606,6 +616,7 @@
       "graph_cubic",
       "stress_def",
       "polar_moment",
+      "torsion_angle",
       "power_torque",
       "angular_velocity",
       "force_balance"
@@ -620,6 +631,7 @@
       "area",
       "torsion_stress",
       "polar_moment",
+      "torsion_angle",
       "force_balance",
       "rearrange"
      ]
@@ -628,15 +640,14 @@
      "w": 22,
      "label": "後期7週 ひずみエネルギー - 引張変形",
      "skills": [
+      "strain_energy_axial",
       "impact_energy",
       "impact_factor",
       "potential_energy",
       "kinetic_energy",
-      "rotational_energy",
       "spring_constant_bar",
       "solve_equation",
       "strain_energy",
-      "strain_energy_axial",
       "axial_deformation"
      ]
     },
@@ -644,15 +655,13 @@
      "w": 23,
      "label": "後期8週 ひずみエネルギー - せん断変形",
      "skills": [
+      "strain_energy_shear",
       "impact_energy",
-      "impact_factor",
       "potential_energy",
       "kinetic_energy",
-      "rotational_energy",
-      "spring_constant_bar",
+      "spring_constant_shear",
       "solve_equation",
       "shear_hooke",
-      "strain_energy_shear",
       "strain_energy",
       "shear_stress_def",
       "area"
@@ -662,18 +671,14 @@
      "w": 24,
      "label": "後期9週 ひずみエネルギー - ねじり変形",
      "skills": [
-      "impact_energy",
-      "impact_factor",
-      "potential_energy",
-      "kinetic_energy",
-      "rotational_energy",
-      "spring_constant_bar",
-      "solve_equation",
-      "strain_energy",
-      "strain_energy_axial",
-      "axial_deformation",
-      "torsion_stress",
+      "torsion_angle",
+      "strain_energy_torsion",
       "polar_moment",
+      "impact_energy",
+      "potential_energy",
+      "rotational_energy",
+      "solve_equation",
+      "torsion_stress",
       "unit_conv"
      ]
     },
@@ -681,24 +686,19 @@
      "w": 25,
      "label": "後期10週 ひずみエネルギー - 曲げ変形",
      "skills": [
+      "cantilever_deflection",
+      "strain_energy_bending",
+      "integral_poly",
       "solve_equation",
       "graph_cubic",
-      "strain_energy",
-      "strain_energy_axial",
-      "axial_deformation",
       "unit_conv",
       "impact_energy",
-      "impact_factor",
       "potential_energy",
-      "kinetic_energy",
-      "rotational_energy",
-      "spring_constant_bar",
       "bending_stress",
       "rearrange",
       "moment_of_force",
       "dist_load",
       "graph_quadratic",
-      "integral_poly",
       "moment_of_inertia",
       "area",
       "moment_balance",

@@ -468,6 +468,59 @@
    "drills": [
     "TorsionStress"
    ]
+  },
+  {
+   "id": "spring_constant_shear",
+   "name": "せん断のブロックのばね定数 k=AG/L",
+   "pre": [
+    "shear_hooke"
+   ],
+   "drills": [
+    "SpringConstantShear"
+   ]
+  },
+  {
+   "id": "torsion_angle",
+   "name": "ねじれ角 φ=TL/(GIp)",
+   "pre": [
+    "polar_moment",
+    "shear_hooke"
+   ],
+   "drills": [
+    "TorsionAngle"
+   ]
+  },
+  {
+   "id": "strain_energy_torsion",
+   "name": "ねじりのひずみエネルギー U=Tφ/2=T²L/(2GIp)",
+   "pre": [
+    "strain_energy",
+    "torsion_angle"
+   ],
+   "drills": [
+    "StrainEnergyTorsion"
+   ]
+  },
+  {
+   "id": "cantilever_deflection",
+   "name": "はりのたわみの公式 PL³/(3EI)・PL³/(48EI)",
+   "pre": [
+    "moment_of_inertia"
+   ],
+   "drills": [
+    "CantileverDeflection"
+   ]
+  },
+  {
+   "id": "strain_energy_bending",
+   "name": "曲げのひずみエネルギー U=Pδ/2・M²L/(2EI)",
+   "pre": [
+    "strain_energy",
+    "cantilever_deflection"
+   ],
+   "drills": [
+    "StrainEnergyBending"
+   ]
   }
  ]
 }
