@@ -26,10 +26,10 @@ SKILLS: Dict[str, dict] = {
     "force_balance": {"name": "力のつり合い（軸力）", "pre": ["rearrange"]},
     "dist_load": {"name": "分布荷重の大きさ $w(x)$", "pre": ["graph_linear"]},
     # 材料力学（引張・圧縮）
-    "stress_def": {"name": r"応力の定義 $\sigma=P/A$", "pre": ["unit_conv", "rearrange", "area"]},
-    "strain_def": {"name": r"ひずみの定義 $\varepsilon=\delta/L$", "pre": ["unit_conv", "rearrange"]},
+    "stress_def": {"name": r"応力の定義 $\sigma=\frac{P}{A}$", "pre": ["unit_conv", "rearrange", "area"]},
+    "strain_def": {"name": r"ひずみの定義 $\varepsilon=\frac{\delta}{L}$", "pre": ["unit_conv", "rearrange"]},
     "hooke": {"name": r"フックの法則 $\sigma=E\varepsilon$", "pre": ["stress_def", "strain_def"]},
-    "axial_deformation": {"name": r"棒の伸び $\delta=PL/(AE)$", "pre": ["hooke", "force_balance"]},
+    "axial_deformation": {"name": r"棒の伸び $\delta=\frac{PL}{AE}$", "pre": ["hooke", "force_balance"]},
     # 適合条件は部材のつながり（一方が伸びた分だけ他方が縮む・同じだけ縮む）だけで決まり、伸びの式は要らない（2026-12-04 ユーザー指摘）。
     # 伸びの式 δ=PL/(AE) は、適合条件に入れて解く不静定の棒の前提にする。
     "compatibility": {"name": "適合条件（変形のつながり）", "pre": []},
@@ -42,38 +42,38 @@ SKILLS: Dict[str, dict] = {
     "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
     "width_function": {"name": "直線的に変わる幅 $b(y)$ の式", "pre": ["graph_linear"]},
     "centroid_shape": {"name": "基本の図形の図心の位置", "pre": []},
-    "centroid_composite": {"name": r"組み合わせた図形の図心 $\Sigma(Ay)/\Sigma A$", "pre": ["area", "centroid_shape"]},
+    "centroid_composite": {"name": r"組み合わせた図形の図心 $\frac{\Sigma Ay}{\Sigma A}$", "pre": ["area", "centroid_shape"]},
     "centroid_integral": {"name": r"積分で図心を求める（横の帯 $\mathrm{d}A=b(y)\,\mathrm{d}y$）",
                           "pre": ["integral_poly", "width_function", "centroid_composite"]},
-    "shear_stress_def": {"name": r"せん断応力の定義 $\tau=P/A$（せん断面）", "pre": ["unit_conv", "rearrange", "area"]},
+    "shear_stress_def": {"name": r"せん断応力の定義 $\tau=\frac{P}{A}$（せん断面）", "pre": ["unit_conv", "rearrange", "area"]},
     "shear_hooke": {"name": r"せん断ひずみと横弾性係数 $\tau=G\gamma$・$\lambda=\gamma L$", "pre": ["shear_stress_def", "strain_def"]},
-    "strain_energy": {"name": r"ひずみエネルギー $U=P\delta/2$（荷重と変形の線の下の面積）", "pre": ["area"]},
-    "strain_energy_axial": {"name": "棒のひずみエネルギー $U=P^2L/(2AE)$", "pre": ["strain_energy", "axial_deformation"]},
-    "strain_energy_shear": {"name": "せん断のひずみエネルギー $U=P^2L/(2AG)$", "pre": ["strain_energy", "shear_hooke"]},
+    "strain_energy": {"name": r"ひずみエネルギー $U=\frac{1}{2}P\delta$（荷重と変形の線の下の面積）", "pre": ["area"]},
+    "strain_energy_axial": {"name": r"棒のひずみエネルギー $U=\frac{P^2L}{2AE}$", "pre": ["strain_energy", "axial_deformation"]},
+    "strain_energy_shear": {"name": r"せん断のひずみエネルギー $U=\frac{P^2L}{2AG}$", "pre": ["strain_energy", "shear_hooke"]},
     "impact_energy": {"name": "衝撃のエネルギーの保存（落下・衝突）",
                       "pre": ["strain_energy", "potential_energy", "kinetic_energy"]},
     # 2026-12-04 夜に追加（衝撃荷重に要るエネルギー・回転、モーメント・曲げ・ねじり）
     "potential_energy": {"name": "位置エネルギー $mgh$", "pre": ["unit_conv"]},
-    "kinetic_energy": {"name": "運動エネルギー $mv^2/2$", "pre": ["unit_conv"]},
-    "angular_velocity": {"name": r"回転数と角速度 $\omega=2\pi n/60$", "pre": ["unit_conv"]},
-    "rotational_energy": {"name": r"回転体の運動エネルギー $I\omega^2/2$", "pre": ["kinetic_energy", "angular_velocity"]},
+    "kinetic_energy": {"name": r"運動エネルギー $\frac{1}{2}mv^2$", "pre": ["unit_conv"]},
+    "angular_velocity": {"name": r"回転数と角速度 $\omega=\frac{2\pi n}{60}$", "pre": ["unit_conv"]},
+    "rotational_energy": {"name": r"回転体の運動エネルギー $\frac{1}{2}I\omega^2$", "pre": ["kinetic_energy", "angular_velocity"]},
     "power_torque": {"name": r"動力 $P=T\omega$", "pre": ["angular_velocity"]},
-    "spring_constant_bar": {"name": "棒のばね定数 $k=AE/L$", "pre": ["axial_deformation"]},
+    "spring_constant_bar": {"name": r"棒のばね定数 $k=\frac{AE}{L}$", "pre": ["axial_deformation"]},
     "impact_factor": {"name": r"落下による最大の伸び $\delta=\delta_{st}(1+\sqrt{1+2h/\delta_{st}})$", "pre": ["impact_energy", "solve_equation"]},
     "moment_of_force": {"name": "力のモーメント $M=Fd$（向きと符号）", "pre": ["unit_conv"]},
     "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance"]},
-    "moment_of_inertia": {"name": r"断面二次モーメント $bh^3/12$・$\pi d^4/64$", "pre": ["area"]},
+    "moment_of_inertia": {"name": r"断面二次モーメント $\frac{bh^3}{12}$・$\frac{\pi d^4}{64}$", "pre": ["area"]},
     "parallel_axis": {"name": "平行軸の定理 $I=I_G+Ae^2$", "pre": ["moment_of_inertia"]},
-    "section_modulus": {"name": r"断面係数 $Z=I/e$（$bh^2/6$・$\pi d^3/32$）", "pre": ["moment_of_inertia"]},
-    "bending_stress": {"name": r"曲げ応力 $\sigma=M/Z$", "pre": ["section_modulus", "unit_conv"]},
-    "polar_moment": {"name": r"断面二次極モーメント $I_p=\pi d^4/32$・極断面係数 $Z_p=\pi d^3/16$", "pre": ["area"]},
-    "torsion_stress": {"name": r"ねじりのせん断応力 $\tau=Tr/I_p=T/Z_p$", "pre": ["polar_moment"]},
+    "section_modulus": {"name": r"断面係数 $Z=\frac{I}{e}$（$\frac{bh^2}{6}$・$\frac{\pi d^3}{32}$）", "pre": ["moment_of_inertia"]},
+    "bending_stress": {"name": r"曲げ応力 $\sigma=\frac{M}{Z}$", "pre": ["section_modulus", "unit_conv"]},
+    "polar_moment": {"name": r"断面二次極モーメント $I_p=\frac{\pi d^4}{32}$・極断面係数 $Z_p=\frac{\pi d^3}{16}$", "pre": ["area"]},
+    "torsion_stress": {"name": r"ねじりのせん断応力 $\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}$", "pre": ["polar_moment"]},
     # 2026-12-05 衝撃荷重を引張・せん断・ねじり・曲げに分けたときに足した（各変形のばね定数・ひずみエネルギー）
-    "spring_constant_shear": {"name": "せん断のブロックのばね定数 $k=AG/L$", "pre": ["shear_hooke"]},
-    "torsion_angle": {"name": r"ねじれ角 $\varphi=TL/(GI_p)$", "pre": ["polar_moment", "shear_hooke"]},
-    "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=T\varphi/2=T^2L/(2GI_p)$", "pre": ["strain_energy", "torsion_angle"]},
-    "cantilever_deflection": {"name": "はりのたわみの公式 $PL^3/(3EI)$・$PL^3/(48EI)$", "pre": ["moment_of_inertia"]},
-    "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=P\delta/2$・$M^2L/(2EI)$", "pre": ["strain_energy", "cantilever_deflection"]},
+    "spring_constant_shear": {"name": r"せん断のブロックのばね定数 $k=\frac{AG}{L}$", "pre": ["shear_hooke"]},
+    "torsion_angle": {"name": r"ねじれ角 $\varphi=\frac{TL}{GI_p}$", "pre": ["polar_moment", "shear_hooke"]},
+    "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=\frac{1}{2}T\varphi=\frac{T^2L}{2GI_p}$", "pre": ["strain_energy", "torsion_angle"]},
+    "cantilever_deflection": {"name": r"はりのたわみの公式 $\frac{PL^3}{3EI}$・$\frac{PL^3}{48EI}$", "pre": ["moment_of_inertia"]},
+    "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=\frac{1}{2}P\delta$・$\frac{M^2L}{2EI}$", "pre": ["strain_energy", "cantilever_deflection"]},
 }
 
 
@@ -105,11 +105,23 @@ def name(skill: str) -> str:
     return SKILLS[skill]["name"]
 
 
-# plain() が知っている LaTeX（スキル名に使ってよいのはこれだけ。selftest が確かめる）
+# plain() が知っている LaTeX（スキル名に使ってよいのはこれだけ。selftest が確かめる）。ほかに ^2〜^4・_x・_{…}・\frac{…}{…}・
+# \sqrt{…}・\mathrm{d}。分数は \frac（インラインの大きさ。\dfrac は関連図の枠・文の行に収まらない。2026-12-05 ユーザーと決定）、
+# √ の中は斜線のまま（√ に分数を入れると高すぎる）
 _TEX_SYMBOLS = {r"\varepsilon": "ε", r"\varphi": "φ", r"\sigma": "σ", r"\delta": "δ", r"\tau": "τ", r"\gamma": "γ",
                 r"\lambda": "λ", r"\omega": "ω", r"\theta": "θ", r"\Sigma": "Σ", r"\pi": "π",
                 r"\cos": " cos", r"\sin": " sin", r"\tan": " tan", r"\,": ""}
 _SUPERSCRIPTS = {"2": "²", "3": "³", "4": "⁴"}
+
+
+def _frac_plain(m) -> str:
+    """\\frac{a}{b} → a/b。2文字以上の分母（数字だけを除く）と、+・− を含む分子は括弧でくくる（PL/(AE)・2πn/60）。"""
+    a, b = m.group(1), m.group(2)
+    if re.search(r"[+\-]", a):
+        a = f"({a})"
+    if len(re.findall(r"\w(?:_\w|\^\d)?", b)) > 1 and not b.isdigit():   # I_p は1文字と数える
+        b = f"({b})"
+    return f"{a}/{b}"
 
 
 def plain(text: str) -> str:
@@ -120,6 +132,9 @@ def plain(text: str) -> str:
             part = part.replace(" ", "").replace(r"\mathrm{d}", "d")   # 式の中の空白は LaTeX では効かない
             for k in sorted(_TEX_SYMBOLS, key=len, reverse=True):
                 part = part.replace(k, _TEX_SYMBOLS[k])
+            # ½Pδ → Pδ/2（1/2Pδ は読み違えるので、係数の分数は後ろへ）
+            part = re.sub(r"\\frac\{1\}\{(\d+)\}([^=]+)", r"\2/\1", part)
+            part = re.sub(r"\\frac\{([^{}]*)\}\{([^{}]*)\}", _frac_plain, part)
             part = re.sub(r"_\{([^{}]*)\}|_(\w)", lambda m: m.group(1) or m.group(2), part)
             part = re.sub(r"\\sqrt\{([^{}]*)\}", r"√(\1)", part)
             part = re.sub(r"\^([234])", lambda m: _SUPERSCRIPTS[m.group(1)], part)
