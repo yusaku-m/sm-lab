@@ -62,6 +62,31 @@ for (const pair of (params.get("lv") || "").split(",")) {
 }
 if (!token) levels = urlLevels;
 let latestSt = params.get("st") || "";   // ここまでの回答を足した状態（URL の形）
+// 端末に覚えておいた状態と、リンクの状態のうち新しい方を使う（まとめPDFの古いリンクから開いても、
+// 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた日、同じ日なら回答の量（正解+不正解）。
+const ST_KEY = token ? "drill_st_" + token : "";
+function stAge(st) {
+  let day = -1, n = 0;
+  for (const part of (st || "").split(",")) {
+    const p = part.split(".");
+    if (p.length !== 4 || !p.slice(1).every((x) => /^\d+$/.test(x))) continue;
+    day = Math.max(day, Number(p[3]));
+    n += Number(p[1]) + Number(p[2]);
+  }
+  return [day, n];
+}
+function newerSt(a, b) {
+  const [da, na] = stAge(a), [db, nb] = stAge(b);
+  return (db > da || (db === da && nb > na)) ? b : a;
+}
+function rememberSt(st) {
+  try { if (ST_KEY && st) localStorage.setItem(ST_KEY, st); } catch (e) { /* 使えない端末では覚えない */ }
+}
+if (ST_KEY) {
+  let saved = "";
+  try { saved = localStorage.getItem(ST_KEY) || ""; } catch (e) { saved = ""; }
+  latestSt = newerSt(latestSt, saved);
+}
 let recommended = [];      // 状態から決めたおすすめのスキル
 const nowSec = () => Date.now() / 1000;
 function levelPips(id) {
@@ -177,6 +202,7 @@ async function submit(key, button) {
   const r = res.result;
   records = r.records;
   latestSt = r.st;
+  rememberSt(latestSt);
   const good = r.err === "";
   for (const b of $("choices").children) {
     b.disabled = true;
