@@ -1,5 +1,8 @@
 """一問一答の問題（最初は不静定の組み合わせ棒に要るスキル）。
 
+数値の計算は九九で解ける数にする（2026-12-04 ユーザー指示。電卓なしで考え方だけを確かめるため）: 値は1桁×10の累乗、
+割り算は割り切れる組だけ。数値がややこしくなる問題（円の面積の π が入る応力・伸び）は文字式を選ばせる。
+
 各クラスは `skills.SKILLS` の1つのスキルを確かめる。数値は seed から決まる。誤答の種類（`misconceptions` の名前・
 選択肢の `code`）は記録に残るので、名前を変えるときは取り込み側も直す。
 """
@@ -18,6 +21,10 @@ def _pick(rng: random.Random, lo: float, hi: float, step: float) -> float:
     return round(lo + step * rng.randint(0, n), 10)
 
 
+def _digit(rng: random.Random, lo: int = 1, hi: int = 9) -> int:
+    return rng.randint(lo, hi)
+
+
 # ================================================================ 数学
 
 @register
@@ -26,21 +33,21 @@ class UnitConversion(Drill):
     skill = "unit_conv"
 
     KINDS = [
-        # (元の量の TeX, 元の単位, 答えの単位, 倍率, 値の範囲(lo, hi, step), 考え方)
-        ("長さ", "mm", "m", 1e-3, (15, 950, 5), "$1\\ \\mathrm{mm} = 10^{-3}\\ \\mathrm{m}$"),
-        ("荷重", "kN", "N", 1e3, (1.5, 95, 0.5), "$1\\ \\mathrm{kN} = 10^{3}\\ \\mathrm{N}$"),
-        ("断面積", "mm^2", "m^2", 1e-6, (15, 950, 5),
+        # (元の量の TeX, 元の単位, 答えの単位, 倍率, 値（1桁×この中の倍率）, 考え方)
+        ("長さ", "mm", "m", 1e-3, (10, 100), "$1\\ \\mathrm{mm} = 10^{-3}\\ \\mathrm{m}$"),
+        ("荷重", "kN", "N", 1e3, (1, 10), "$1\\ \\mathrm{kN} = 10^{3}\\ \\mathrm{N}$"),
+        ("断面積", "mm^2", "m^2", 1e-6, (10, 100),
          "$1\\ \\mathrm{mm^2} = (10^{-3}\\ \\mathrm{m})^2 = 10^{-6}\\ \\mathrm{m^2}$"),
-        ("応力", "Pa", "MPa", 1e-6, (1.5e6, 9.5e8, 5e5), "$1\\ \\mathrm{MPa} = 10^{6}\\ \\mathrm{Pa}$"),
-        ("縦弾性係数", "GPa", "MPa", 1e3, (69, 210, 1), "$1\\ \\mathrm{GPa} = 10^{3}\\ \\mathrm{MPa}$"),
-        ("応力", "N/mm^2", "Pa", 1e6, (12, 480, 2),
+        ("応力", "Pa", "MPa", 1e-6, (1e6, 1e7, 1e8), "$1\\ \\mathrm{MPa} = 10^{6}\\ \\mathrm{Pa}$"),
+        ("縦弾性係数", "GPa", "MPa", 1e3, (10, 100), "$1\\ \\mathrm{GPa} = 10^{3}\\ \\mathrm{MPa}$"),
+        ("応力", "N/mm^2", "Pa", 1e6, (10, 100),
          "$1\\ \\mathrm{N/mm^2} = 1\\ \\mathrm{N}/(10^{-3}\\ \\mathrm{m})^2 = 10^{6}\\ \\mathrm{Pa}$（$=1\\ \\mathrm{MPa}$）"),
     ]
 
     def generate(self, rng):
         self.kind = rng.choice(self.KINDS)
-        name, u_from, u_to, factor, rng_val, _ = self.kind
-        self.value = _pick(rng, *rng_val)
+        name, u_from, u_to, factor, scales, _ = self.kind
+        self.value = _digit(rng) * rng.choice(scales)
         self.answer = self.value * factor
         self.unit = u_to
 
@@ -98,13 +105,10 @@ class LinearSystem(Drill):
     skill = "linear_system"
 
     def generate(self, rng):
-        self.s = _pick(rng, 12, 96, 2)          # x + y = s
-        self.p = _pick(rng, 1.5, 6, 0.5)         # p x = q y
-        self.q = _pick(rng, 1, 9, 1)
-        if self.p == self.q:
-            self.q += 1
-        self.x = self.s * self.q / (self.p + self.q)
-        self.y = self.s - self.x
+        self.p, self.q = rng.sample(range(1, 6), 2)   # p x = q y
+        m = _digit(rng, 2, 9)
+        self.s = (self.p + self.q) * m            # x + y = s（x = q m, y = p m で割り切れる）
+        self.x, self.y = self.q * m, self.p * m
         self.answer = self.x
 
     def prompt(self):
@@ -131,17 +135,16 @@ def _name(x, y, s, size=13):
     return G.text(x, y, s, size, italic=False)
 
 
-def _round_bar(x1, x2, yc, d_label, p_label="", L_label="", w=400):
-    """両端を引っ張る丸棒（側面）と断面の円。"""
+def _round_bar(x1, x2, yc, with_l=False, w=400):
+    """両端を引っ張る丸棒（側面）と断面の円。ラベルは記号だけ。"""
     body = G.rod(x1, x2, yc, 34)
     body += G.arrow(x1, yc, x1 - 42, yc, G.BLUE, 1.8) + G.arrow(x2, yc, x2 + 42, yc, G.BLUE, 1.8)
-    body += _lab(x1 - 22, yc - 10, "P", color=G.BLUE, size=13)
-    body += _lab(x2 + 4, yc - 10, "P", "", p_label, "start", G.BLUE, 13) if p_label else _lab(x2 + 22, yc - 10, "P", color=G.BLUE, size=13)
-    if L_label:
-        body += G.dim(x1, x2, yc + 40, "") + _lab((x1 + x2) / 2, yc + 35, "L", "", L_label, size=13)
-    cx = w - 40
+    body += _lab(x1 - 22, yc - 10, "P", color=G.BLUE, size=14) + _lab(x2 + 22, yc - 10, "P", color=G.BLUE, size=14)
+    if with_l:
+        body += G.dim(x1, x2, yc + 40, "") + _lab((x1 + x2) / 2, yc + 35, "L")
+    cx = w - 50
     body += f'<circle cx="{cx}" cy="{yc}" r="17" fill="#dfe5e8" stroke="{G.INK}" stroke-width="1.6"/>'
-    body += G.dim(cx - 17, cx + 17, yc + 32, "") + _lab(cx, yc + 50, "d", "", d_label, size=13)
+    body += G.dim(cx - 17, cx + 17, yc + 32, "") + _lab(cx, yc + 50, "d")
     body += G.text(cx, yc - 26, "断面", 11, color=G.MUTED, italic=False)
     return body
 
@@ -187,10 +190,7 @@ class AxialForceBalance(Drill):
     skill = "force_balance"
 
     def generate(self, rng):
-        self.p1 = _pick(rng, 5, 60, 1)       # 右端 B に右向き
-        self.p2 = _pick(rng, 5, 90, 1)       # 中間 C に左向き
-        if self.p1 == self.p2:
-            self.p2 += 3
+        self.p1, self.p2 = (10 * k for k in rng.sample(range(1, 10), 2))   # B に右向き・C に左向き
         self.answer = self.p1 - self.p2      # 区間 AC の軸力（引張を正）
         self.unit = "kN"
         self.figure = self._figure()
@@ -225,36 +225,25 @@ class AxialForceBalance(Drill):
 
 # ================================================================ 材料力学
 
-def _area_circle(d):
-    return math.pi * d ** 2 / 4
-
-
 @register
 class StressDefinition(Drill):
-    """丸棒の垂直応力。断面積を πd²（diameter_as_radius）・πd²/2 にする誤り、kN のまま（power10）を見分ける。"""
+    """丸棒の垂直応力の式（数値は π が入って計算がややこしいので文字式で答える。2026-12-04 ユーザー指示）。
+    断面積を πd²（diameter_as_radius）・πd²/2（area_half）にする誤り・逆数（inverted）を見分ける。"""
     skill = "stress_def"
-    unit = "MPa"
 
     def generate(self, rng):
-        self.d = _pick(rng, 8, 40, 2)            # mm
-        self.p = _pick(rng, 2, 60, 1)            # kN
-        self.answer = self.p * 1e3 / _area_circle(self.d)
-        self.figure = G.svg(400, 125, _round_bar(70, 225, 52, f"{tex_num(self.d)} mm", f"{tex_num(self.p)} kN"))
+        self.choices = [Choice("", r"$\sigma = \dfrac{4P}{\pi d^2}$", ""),
+                        Choice("", r"$\sigma = \dfrac{P}{\pi d^2}$", "diameter_as_radius"),
+                        Choice("", r"$\sigma = \dfrac{2P}{\pi d^2}$", "area_half"),
+                        Choice("", r"$\sigma = \dfrac{\pi d^2}{4P}$", "inverted")]
+        self.figure = G.svg(400, 125, _round_bar(70, 225, 52))
 
     def prompt(self):
-        return (f"直径 $d = {tex_num(self.d)}\\ \\mathrm{{mm}}$ の丸棒に引張荷重 "
-                f"$P = {tex_num(self.p)}\\ \\mathrm{{kN}}$ を加える。断面に生じる垂直応力を求めよ。")
-
-    def misconceptions(self):
-        return {"diameter_as_radius": self.p * 1e3 / (math.pi * self.d ** 2),
-                "area_half": self.p * 1e3 / (math.pi * self.d ** 2 / 2)}
+        return "直径 $d$ の丸棒に引張荷重 $P$ を加える。断面に生じる垂直応力 $\\sigma$ を表す式はどれか。"
 
     def explanation(self):
-        a = _area_circle(self.d)
-        return [f"断面積 $A = \\dfrac{{\\pi d^2}}{{4}} = {tex_sci(a, 3, 'mm^2')}$",
-                f"$\\sigma = \\dfrac{{P}}{{A}} = \\dfrac{{{tex_num(self.p * 1e3)}\\ \\mathrm{{N}}}}"
-                f"{{{tex_sci(a, 3, 'mm^2')}}} = {tex_sci(self.answer, unit='MPa')}$"
-                "（$\\mathrm{N/mm^2} = \\mathrm{MPa}$）"]
+        return ["断面積は半径 $d/2$ の円: $A = \\pi\\left(\\dfrac{d}{2}\\right)^2 = \\dfrac{\\pi d^2}{4}$。",
+                "$\\sigma = \\dfrac{P}{A} = \\dfrac{4P}{\\pi d^2}$"]
 
 
 @register
@@ -263,8 +252,9 @@ class StrainDefinition(Drill):
     skill = "strain_def"
 
     def generate(self, rng):
-        self.l_m = _pick(rng, 0.5, 4.0, 0.1)    # m
-        self.delta = _pick(rng, 0.12, 2.4, 0.02)  # mm
+        self.l_m = _digit(rng, 1, 5)               # m
+        k = _digit(rng)
+        self.delta = round(self.l_m * k * 0.1, 10)  # mm（ε = k×10⁻⁴ で割り切れる）
         self.answer = self.delta / (self.l_m * 1e3)
         yc = 50
         body = G.wall(40, yc - 30, yc + 30, "left") + G.rod(40, 250, yc, 20)
@@ -293,11 +283,11 @@ class HookeLaw(Drill):
     skill = "hooke"
     unit = "MPa"
 
-    MATERIALS = [("軟鋼", 206), ("アルミニウム合金", 69), ("銅", 118), ("チタン合金", 106)]
+    MATERIALS = [("鋼", 200), ("アルミニウム合金", 70), ("銅", 100), ("チタン合金", 100)]
 
     def generate(self, rng):
         self.mat, self.e_gpa = rng.choice(self.MATERIALS)
-        self.eps = _pick(rng, 1.2, 9.5, 0.1) * 1e-4
+        self.eps = _digit(rng) * 1e-4
         self.answer = self.e_gpa * 1e3 * self.eps
         ox, oy, ex, ey = 40, 160, 230, 25
         x0, y0 = 150, 70     # ε の点（線上）
@@ -327,37 +317,25 @@ class HookeLaw(Drill):
 
 @register
 class AxialDeformation(Drill):
-    """棒の伸び δ=PL/(AE)。直径を半径に（diameter_as_radius）・単位（power10）を見分ける。"""
+    """丸棒の伸びの式（数値は π が入って計算がややこしいので文字式で答える。2026-12-04 ユーザー指示）。
+    直径を半径に（diameter_as_radius）・E と L の取り違え（swapped）・逆数（inverted）を見分ける。"""
     skill = "axial_deformation"
-    unit = "mm"
-
-    MATERIALS = [("軟鋼", 206), ("アルミニウム合金", 69), ("銅", 118)]
 
     def generate(self, rng):
-        self.mat, self.e_gpa = rng.choice(self.MATERIALS)
-        self.d = _pick(rng, 10, 40, 2)            # mm
-        self.l = _pick(rng, 400, 3000, 100)       # mm
-        self.p = _pick(rng, 5, 80, 1)             # kN
-        self.answer = self.p * 1e3 * self.l / (_area_circle(self.d) * self.e_gpa * 1e3)
-        self.figure = G.svg(400, 140, _round_bar(70, 225, 52, f"{tex_num(self.d)} mm", f"{tex_num(self.p)} kN",
-                                                  f"{tex_num(self.l)} mm"))
+        self.choices = [Choice("", r"$\delta = \dfrac{4PL}{\pi d^2 E}$", ""),
+                        Choice("", r"$\delta = \dfrac{PL}{\pi d^2 E}$", "diameter_as_radius"),
+                        Choice("", r"$\delta = \dfrac{4PE}{\pi d^2 L}$", "swapped"),
+                        Choice("", r"$\delta = \dfrac{\pi d^2 E}{4PL}$", "inverted")]
+        self.figure = G.svg(400, 140, _round_bar(70, 225, 52, with_l=True))
 
     def prompt(self):
-        return (f"直径 $d = {tex_num(self.d)}\\ \\mathrm{{mm}}$，長さ $L = {tex_num(self.l)}\\ \\mathrm{{mm}}$ の"
-                f"{self.mat}（$E = {tex_num(self.e_gpa)}\\ \\mathrm{{GPa}}$）の丸棒に引張荷重 "
-                f"$P = {tex_num(self.p)}\\ \\mathrm{{kN}}$ を加える。棒の伸び $\\delta$ を求めよ。")
-
-    def misconceptions(self):
-        return {"diameter_as_radius": self.p * 1e3 * self.l / (math.pi * self.d ** 2 * self.e_gpa * 1e3)}
+        return ("直径 $d$，長さ $L$，縦弾性係数 $E$ の丸棒に引張荷重 $P$ を加える。"
+                "棒の伸び $\\delta$ を表す式はどれか。")
 
     def explanation(self):
-        a = _area_circle(self.d)
         return ["$\\sigma = E\\varepsilon$ に $\\sigma = P/A$，$\\varepsilon = \\delta/L$ を入れて "
-                "$\\delta = \\dfrac{PL}{AE}$。単位は N・mm・MPa（$=\\mathrm{N/mm^2}$）にそろえる。",
-                f"$A = \\dfrac{{\\pi d^2}}{{4}} = {tex_sci(a, 3, 'mm^2')}$，"
-                f"$E = {tex_num(self.e_gpa * 1e3)}\\ \\mathrm{{MPa}}$",
-                f"$\\delta = \\dfrac{{{tex_num(self.p * 1e3)} \\times {tex_num(self.l)}}}"
-                f"{{{tex_sci(a, 3)} \\times {tex_num(self.e_gpa * 1e3)}}} = {tex_sci(self.answer, unit='mm')}$"]
+                "$\\delta = \\dfrac{PL}{AE}$。",
+                "$A = \\dfrac{\\pi d^2}{4}$ を入れて $\\delta = \\dfrac{4PL}{\\pi d^2 E}$"]
 
 
 @register

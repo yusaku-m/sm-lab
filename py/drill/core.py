@@ -7,7 +7,8 @@
 **全部4択**（2026-12-04 ユーザー指示。ざっくり本質を分かっているかを見るため、数値は入力させない）。
 - 式・図を選ぶ問題は `generate()` で `self.choices`（正解1つ＋誤答3つ。誤答の `code` はよくある誤解の名前）を作る。
 - 数値を選ぶ問題は `generate()` で `self.answer` と `misconceptions()`（誤解 → そのときの値）を決めれば、
-  基底クラスが正答・誤解の値・10倍ずれ・符号違いから4つの選択肢を作る（有効数字2桁で表示。R9 の規則 C6）。
+  基底クラスが正答・誤解の値・10倍ずれ・符号違いから4つの選択肢を作る（有効数字2桁。R9 の規則 C6。
+  4つとも 0.01 以上1万未満なら 60 のように普通に書き、そうでなければ全部 ×10^n で書く）。
 """
 from __future__ import annotations
 
@@ -154,7 +155,7 @@ class Drill:
         cands = [("", a)] + list(self.misconceptions().items()) + [
             (ERR_POWER10, a * 10), (ERR_POWER10, a / 10), (ERR_SIGN, -a),
             (ERR_POWER10, a * 1e3), (ERR_POWER10, a / 1e3), (ERR_WRONG, a * 2), (ERR_WRONG, a / 2)]
-        out, seen = [], set()
+        picked, seen = [], set()
         for code, v in cands:
             if v is None or v == 0 or not math.isfinite(v):
                 continue
@@ -162,10 +163,14 @@ class Drill:
             if key in seen:
                 continue
             seen.add(key)
-            out.append(Choice("", f"${tex_sci(v, unit=self.unit)}$", code))
-            if len(out) == N_CHOICES:
+            picked.append((code, key))
+            if len(picked) == N_CHOICES:
                 break
-        return out
+        # 4つとも普通の書き方で短く書ける（0.01 以上 1万未満）なら 60 kN のように書く。1つでも書けなければ全部を
+        # 有効数字2桁の ×10^n にする（書き方の違いで正解が分からないように、1問の中ではそろえる）
+        plain = all(1e-2 <= abs(v) < 1e4 for _, v in picked)
+        unit = f"\ \mathrm{{{self.unit}}}" if self.unit else ""
+        return [Choice("", f"${tex_num(v) + unit if plain else tex_sci(v, unit=self.unit)}$", code) for code, v in picked]
 
     def _choices_ok(self) -> bool:
         if len(self.choices) != N_CHOICES:
