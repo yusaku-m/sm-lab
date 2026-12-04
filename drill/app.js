@@ -285,11 +285,20 @@ async function finish(summary) {
     if (token) li.insertAdjacentHTML("beforeend", levelPips(s.skill));
     ul.appendChild(li);
   }
-  $("map-link").href = "map.html#" + new URLSearchParams({
-    ...(params.get("c") && week ? { c: params.get("c"), w: week } : {}),
-    hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(","),
-    lv: Object.entries(levels).map(([k, v]) => `${k}.${v}`).join(",") });
+  $("map-link").href = mapUrl({
+    hl: weak.join(","), done: summary.filter((s) => s.last_ok).map((s) => s.skill).join(",") });
 }
+// 関連図へ: トークン・状態・科目と週も渡す（関連図の「練習する」から戻っても記録が続くように。2026-12-04）
+function mapUrl(extra) {
+  const q = {};
+  if (token) { q.t = token; if (latestSt) q.st = latestSt; }
+  if (params.get("c") && week) { q.c = params.get("c"); q.w = week; }
+  Object.assign(q, extra);
+  const lv = Object.entries(levels).map(([k, v]) => `${k}.${v}`).join(",");
+  if (lv) q.lv = lv;
+  return "map.html#" + new URLSearchParams(q);
+}
+$("pick-map").addEventListener("click", (ev) => { ev.currentTarget.href = mapUrl({}); });
 $("again").onclick = () => {
   seed += 1;
   if (token && !params.get("k")) targets = recommended;   // 今の結果でおすすめを選び直す

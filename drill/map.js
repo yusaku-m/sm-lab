@@ -1,7 +1,8 @@
 // スキルの関連図。../py/drill/skills.json（Grading の packages/drill/sync_sm_lab.py が書く）を読み、
 // 前提 → それを使うスキル の向きで上から下へ層に並べる（層 = 前提をたどった最長の段数）。
 // URL: map.html#c=<科目>&w=<通年の週>&hl=<スキル,…>&done=<スキル,…>&lv=<スキル.0〜4,…>
-//      （c・w は ../py/drill/weeks.json の科目・週。その週で使うスキルと土台だけを出す）（一問一答の結果から開くと色が付き、
+//      （c・w は ../py/drill/weeks.json の科目・週。その週で使うスキルと土台だけを出す。
+//       t・st があれば練習のリンクと「一問一答へ」に付ける＝記録が続く）（一問一答の結果から開くと色が付き、
 //      lv があれば項目の下に今のレベルを4つの四角で出す）
 
 const NODE_H = 46, GAP_X = 28, GAP_Y = 70, PAD = 40, FONT = 14;
@@ -9,6 +10,21 @@ const svg = document.getElementById("map");
 const view = document.getElementById("view");
 const NS = "http://www.w3.org/2000/svg";
 const hash = new URLSearchParams(location.hash.slice(1));
+// 一問一答から開いたときのトークン・状態（練習のリンクに付けて、記録が続くようにする）
+const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+const token = TOKEN_RE.test(hash.get("t") || "") ? hash.get("t") : "";
+const stParam = token ? hash.get("st") || "" : "";
+function practiceUrl(skills, withWeek) {
+  const q = {};
+  if (token) { q.t = token; if (stParam) q.st = stParam; }
+  if (withWeek && course && week) { q.c = course.id; q.w = String(week.w); }
+  q.k = skills.join(",");
+  return "index.html#" + new URLSearchParams(q).toString().replace(/%2C/g, ",");
+}
+{
+  const home = document.querySelector(".home-link");
+  if (home && token) home.href = "index.html#" + new URLSearchParams(stParam ? { t: token, st: stParam } : { t: token });
+}
 const weak = new Set((hash.get("hl") || "").split(",").filter(Boolean));
 const done = new Set((hash.get("done") || "").split(",").filter(Boolean));
 const levels = {};
@@ -157,7 +173,7 @@ function clearInfo() {
     const what = week ? `${course.name} ${week.label}` : `${course.name}（すべての週）`;
     const ks = [...focus].join(",");
     info.innerHTML = `<p class="sub">${what}の小テストで使う内容（太枠）と、その土台だけを出しています。項目を押すと説明が出ます。</p>`
-      + (ks ? `<p><a class="btn btn-accent" href="index.html#k=${ks}">${week ? "この週" : "この科目"}の内容を練習する</a></p>` : "");
+      + (ks ? `<p><a class="btn btn-accent" href="${practiceUrl([...focus], true)}">${week ? "この週" : "この科目"}の内容を練習する</a></p>` : "");
   } else {
     info.innerHTML = `<p class="sub">項目を押すと説明が出ます。</p>`;
   }
@@ -174,7 +190,7 @@ function select(id) {
   const names = (ids) => ids.map((x) => S.get(x).name).join("・") || "なし";
   document.getElementById("info").innerHTML =
     `<h2>${s.name}</h2><p class="sub">${id in levels ? `今のレベル: ${levels[id]} / 4（${LEVEL_WORDS[levels[id]]}）<br>` : ""}土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id) || [])}</p>`
-    + `<p><a class="btn btn-accent" href="index.html#k=${id}">この内容を練習する</a></p>`;
+    + `<p><a class="btn btn-accent" href="${practiceUrl([id], false)}">この内容を練習する</a></p>`;
 }
 function clearSel() {
   for (const g of nodes.values()) g.classList.remove("dim", "sel");
