@@ -351,31 +351,31 @@ class Compatibility(Drill):
                 Choice("", "$\\delta_1 = \\delta_2$", ""),
                 Choice("", "$\\delta_1 + \\delta_2 = 0$", "series_parallel"),
                 Choice("", "$N_1 = N_2$", "force_equal"),
-                Choice("", "$N_1 + N_2 = P$", "equilibrium"),
+                Choice("", "$N_1 + N_2 = -P$", "equilibrium"),
             ]
         else:
             self.choices = [
                 Choice("", "$\\delta_1 + \\delta_2 = 0$", ""),
                 Choice("", "$\\delta_1 = \\delta_2$", "series_parallel"),
                 Choice("", "$N_1 = N_2$", "force_equal"),
-                Choice("", "$R_A + R_B = P$", "equilibrium"),
+                Choice("", "$N_1 - N_2 = P$", "equilibrium"),
             ]
         self.figure = _fig_parallel() if self.case == "parallel" else _fig_series(stepped=True)
 
     def prompt(self):
         if self.case == "parallel":
             return ("長さの等しい丸棒（部材1）とそれを囲む円筒（部材2）を，両端の剛体板ではさんで圧縮荷重 $P$ を加える。"
-                    "部材 $i$ の伸び（縮みは負）を $\\delta_i$，軸力を $N_i$ とするとき，適合条件（変形の条件）はどれか。")
-        return ("両端 A・B を壁に固定した段付き棒の段の位置 C に，軸方向の荷重 $P$ を加える。"
-                "区間 AC（部材1）・CB（部材2）の伸びを $\\delta_1$・$\\delta_2$，軸力を $N_1$・$N_2$，"
-                "壁の反力を $R_A$・$R_B$ とするとき，適合条件（変形の条件）はどれか。")
+                    "部材 $i$ の伸び（縮みは負）を $\\delta_i$，軸力（引張を正）を $N_i$ とするとき，適合条件（変形の条件）はどれか。")
+        return ("両端 A・B を壁に固定した段付き棒の段の位置 C に，B 向きの荷重 $P$ を加える。"
+                "区間 AC（部材1）・CB（部材2）の伸び（縮みは負）を $\\delta_1$・$\\delta_2$，軸力（引張を正）を $N_1$・$N_2$ "
+                "とするとき，適合条件（変形の条件）はどれか。")
 
     def explanation(self):
         if self.case == "parallel":
             return ["両端が同じ剛体板に接しているので，2つの部材は同じだけ縮む: $\\delta_1 = \\delta_2$。",
-                    "$N_1 + N_2 = P$ はつり合いの式（適合条件と組み合わせて $N_1$・$N_2$ を求める）。"]
+                    "$N_1 + N_2 = -P$ はつり合いの式（圧縮なので負。適合条件と組み合わせて $N_1$・$N_2$ を求める）。"]
         return ["両端が壁で動かないので，棒全体の伸びは 0: $\\delta_1 + \\delta_2 = 0$（一方が伸びた分だけ他方が縮む）。",
-                "$R_A + R_B = P$ はつり合いの式（適合条件と組み合わせて反力を求める）。"]
+                "$N_1 - N_2 = P$ は点 C のつり合いの式（適合条件と組み合わせて $N_1$・$N_2$ を求める）。"]
 
 
 # ================================================================ 面積
@@ -692,11 +692,11 @@ class SolveEquation(Drill):
          ["両辺に $\\dfrac{A_1 E_1 A_2 E_2}{L}$ を掛けて分母を払う: $N_1 A_2 E_2 = N_2 A_1 E_1$。",
           "$N_2 = P - N_1$ を入れて $N_1 A_2 E_2 = (P - N_1) A_1 E_1$。$N_1$ の項を左辺に集めてくくる: "
           "$N_1 (A_1 E_1 + A_2 E_2) = A_1 E_1 P$。"]),
-        ("$\\dfrac{R_A a}{AE} = \\dfrac{(P - R_A) b}{AE}$ のとき，$R_A$ はどれか（両端固定の棒）。",
-         r"R_A = \dfrac{b}{a + b} P",
-         [("swapped", r"R_A = \dfrac{a}{a + b} P"), ("no_sum", r"R_A = \dfrac{b}{a} P"), ("equal_split", r"R_A = \dfrac{P}{2}")],
-         ["両辺に $AE$ を掛けて分母を払う: $R_A a = (P - R_A) b$。",
-          "$R_A$ の項を左辺に集めてくくる: $R_A (a + b) = P b$。"]),
+        ("$\\dfrac{N a}{AE} + \\dfrac{(N - P) b}{AE} = 0$ のとき，$N$ はどれか（両端固定の棒）。",
+         r"N = \dfrac{b}{a + b} P",
+         [("swapped", r"N = \dfrac{a}{a + b} P"), ("no_sum", r"N = \dfrac{b}{a} P"), ("equal_split", r"N = \dfrac{P}{2}")],
+         ["両辺に $AE$ を掛けて分母を払う: $N a + (N - P) b = 0$。",
+          "$N$ の項を左辺に集めてくくる: $N (a + b) = P b$。"]),
         ("$\\dfrac{N L}{A E} + \\alpha \\Delta T L = 0$ のとき，$N$ はどれか（両端固定の棒の温度変化）。",
          r"N = -\alpha \Delta T A E",
          [("sign", r"N = \alpha \Delta T A E"), ("inverted", r"N = -\dfrac{\alpha \Delta T}{A E}"),
@@ -731,22 +731,24 @@ class IndeterminateBar(Drill):
 
     CASES = {
         "parallel": ("長さ $L$ の丸棒（部材1：$A_1, E_1$）とそれを囲む円筒（部材2：$A_2, E_2$）を，両端の剛体板ではさんで"
-                     "圧縮荷重 $P$ を加える。軸力 $N_1$・$N_2$（圧縮を正）を求めるための式の組はどれか。",
-                     r"N_1 + N_2 = P,\quad \dfrac{N_1 L}{A_1 E_1} = \dfrac{N_2 L}{A_2 E_2}",
-                     [("force_equal", r"N_1 + N_2 = P,\quad N_1 = N_2"),
-                      ("series_parallel", r"N_1 + N_2 = P,\quad \dfrac{N_1 L}{A_1 E_1} + \dfrac{N_2 L}{A_2 E_2} = 0"),
-                      ("no_equilibrium", r"N_1 = N_2,\quad \dfrac{N_1 L}{A_1 E_1} = \dfrac{N_2 L}{A_2 E_2}")],
-                     ["つり合い: 剛体板に働く力 $N_1 + N_2 = P$。",
+                     "圧縮荷重 $P$ を加える。軸力 $N_1$・$N_2$（引張を正）を求めるための式の組はどれか。",
+                     r"N_1 + N_2 = -P,\quad \dfrac{N_1 L}{A_1 E_1} = \dfrac{N_2 L}{A_2 E_2}",
+                     [("sign", r"N_1 + N_2 = P,\quad \dfrac{N_1 L}{A_1 E_1} = \dfrac{N_2 L}{A_2 E_2}"),
+                      ("force_equal", r"N_1 + N_2 = -P,\quad N_1 = N_2"),
+                      ("series_parallel", r"N_1 + N_2 = -P,\quad \dfrac{N_1 L}{A_1 E_1} + \dfrac{N_2 L}{A_2 E_2} = 0")],
+                     ["つり合い: 剛体板に働く力。引張を正とすると，部材は圧縮されるので $N_1 + N_2 = -P$。",
                       r"適合条件: 2つの部材は同じだけ縮む $\delta_1 = \delta_2$，$\delta_i = \dfrac{N_i L}{A_i E_i}$。"]),
         "series": ("両端 A・B を壁に固定した断面積 $A$，縦弾性係数 $E$ の棒の点 C（AC $= a$，CB $= b$）に，B 向きの荷重 $P$ を加える。"
-                   "壁の反力 $R_A$・$R_B$（どちらも A から B へ向かう荷重に逆らう向きを正）を求めるための式の組はどれか。",
-                   r"R_A + R_B = P,\quad \dfrac{R_A a}{AE} = \dfrac{R_B b}{AE}",
-                   [("force_equal", r"R_A + R_B = P,\quad R_A = R_B"),
-                    ("sign", r"R_A + R_B = P,\quad \dfrac{R_A a}{AE} + \dfrac{R_B b}{AE} = 0"),
-                    ("no_equilibrium", r"R_A = R_B,\quad \dfrac{R_A a}{AE} = \dfrac{R_B b}{AE}")],
-                   ["つり合い: $R_A + R_B = P$。",
-                    r"適合条件: 棒全体の伸びは 0。AC は $R_A$ で伸び（$\dfrac{R_A a}{AE}$），CB は $R_B$ で縮む（$\dfrac{R_B b}{AE}$）ので，"
-                    "伸びと縮みが等しい。"]),
+                   "区間 AC・CB の軸力 $N_1$・$N_2$（引張を正）を求めるための式の組はどれか。",
+                   r"N_1 - N_2 = P,\quad \dfrac{N_1 a}{AE} + \dfrac{N_2 b}{AE} = 0",
+                   [("sign", r"N_1 + N_2 = P,\quad \dfrac{N_1 a}{AE} + \dfrac{N_2 b}{AE} = 0"),
+                    ("force_equal", r"N_1 - N_2 = P,\quad N_1 = N_2"),
+                    ("series_parallel", r"N_1 - N_2 = P,\quad \dfrac{N_1 a}{AE} = \dfrac{N_2 b}{AE}")],
+                   ["つり合い: 点 C を切り出すと，引張の軸力 $N_1$ は C を A 側へ，$N_2$ は B 側へ引く。"
+                    "B 向きを正として $-N_1 + N_2 + P = 0$，つまり $N_1 - N_2 = P$。",
+                    r"適合条件: 両端が壁で動かないので，棒全体の伸びは 0: $\dfrac{N_1 a}{AE} + \dfrac{N_2 b}{AE} = 0$。",
+                    r"解くと $N_1 = \dfrac{b}{a + b} P$（引張），$N_2 = -\dfrac{a}{a + b} P$（負なので圧縮）。"
+                    "壁の反力は軸力から決まる（A の壁は AC に引かれ，B の壁は CB に押される）。"]),
     }
 
     def generate(self, rng):
