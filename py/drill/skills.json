@@ -148,6 +148,151 @@
    "drills": [
     "IndeterminateBar"
    ]
+  },
+  {
+   "id": "trig_ratio",
+   "name": "三角比（sin・cos・tan と辺の長さ）",
+   "pre": [],
+   "drills": [
+    "TrigRatio"
+   ]
+  },
+  {
+   "id": "force_components",
+   "name": "力の分解（分力 F cosθ・F sinθ）",
+   "pre": [
+    "trig_ratio"
+   ],
+   "drills": [
+    "ForceComponents"
+   ]
+  },
+  {
+   "id": "joint_equilibrium",
+   "name": "節点のつり合い（トラスの部材の軸力）",
+   "pre": [
+    "force_components",
+    "force_balance"
+   ],
+   "drills": [
+    "JointEquilibrium"
+   ]
+  },
+  {
+   "id": "integral_poly",
+   "name": "多項式の定積分",
+   "pre": [
+    "fraction_add"
+   ],
+   "drills": [
+    "IntegralPoly"
+   ]
+  },
+  {
+   "id": "width_function",
+   "name": "直線的に変わる幅 b(y) の式",
+   "pre": [
+    "graph_poly"
+   ],
+   "drills": [
+    "WidthFunction"
+   ]
+  },
+  {
+   "id": "centroid_shape",
+   "name": "基本の図形の図心の位置",
+   "pre": [],
+   "drills": [
+    "CentroidShape"
+   ]
+  },
+  {
+   "id": "centroid_composite",
+   "name": "組み合わせた図形の図心 Σ(Ay)/ΣA",
+   "pre": [
+    "area",
+    "centroid_shape"
+   ],
+   "drills": [
+    "CentroidComposite"
+   ]
+  },
+  {
+   "id": "centroid_integral",
+   "name": "積分で図心を求める（横の帯 dA=b(y)dy）",
+   "pre": [
+    "integral_poly",
+    "width_function",
+    "centroid_composite"
+   ],
+   "drills": [
+    "CentroidIntegral"
+   ]
+  },
+  {
+   "id": "shear_stress_def",
+   "name": "せん断応力の定義 τ=P/A（せん断面）",
+   "pre": [
+    "unit_conv",
+    "rearrange",
+    "area"
+   ],
+   "drills": [
+    "ShearStressDefinition"
+   ]
+  },
+  {
+   "id": "shear_hooke",
+   "name": "せん断ひずみと横弾性係数 τ=Gγ・λ=γL",
+   "pre": [
+    "shear_stress_def",
+    "strain_def"
+   ],
+   "drills": [
+    "ShearHooke"
+   ]
+  },
+  {
+   "id": "strain_energy",
+   "name": "ひずみエネルギー U=Pδ/2（荷重と変形の線の下の面積）",
+   "pre": [
+    "area"
+   ],
+   "drills": [
+    "StrainEnergy"
+   ]
+  },
+  {
+   "id": "strain_energy_axial",
+   "name": "棒のひずみエネルギー U=P²L/(2AE)",
+   "pre": [
+    "strain_energy",
+    "axial_deformation"
+   ],
+   "drills": [
+    "StrainEnergyAxial"
+   ]
+  },
+  {
+   "id": "strain_energy_shear",
+   "name": "せん断のひずみエネルギー U=P²L/(2AG)",
+   "pre": [
+    "strain_energy",
+    "shear_hooke"
+   ],
+   "drills": [
+    "StrainEnergyShear"
+   ]
+  },
+  {
+   "id": "impact_energy",
+   "name": "衝撃のエネルギーの保存（落下・衝突）",
+   "pre": [
+    "strain_energy"
+   ],
+   "drills": [
+    "ImpactEnergy"
+   ]
   }
  ]
 }

@@ -13,7 +13,7 @@ import random
 from typing import Dict, List
 
 from . import svgfig as G
-from .core import Choice, Drill, register, tex_num, tex_sci
+from .core import Choice, Drill, register, round_sig, tex_num, tex_sci
 
 
 def _pick(rng: random.Random, lo: float, hi: float, step: float) -> float:
@@ -768,3 +768,573 @@ def drills_for(skill: str) -> List[type]:
     """そのスキルを確かめる問題のクラス（登録順）。"""
     from .core import REGISTRY
     return [c for c in REGISTRY.values() if c.skill == skill]
+
+
+# ================================================================ 三角比・力の分解・トラス（2026-12-04）
+
+def _signed(s: int, body: str) -> str:
+    return ("-" if s < 0 else "") + body
+
+
+def _arc(cx, cy, r, a0, a1, n=12):
+    """角度の円弧（度。画面の上向きを正の角度にとる）。"""
+    pts = []
+    for i in range(n + 1):
+        a = math.radians(a0 + (a1 - a0) * i / n)
+        pts.append(f"{cx + r * math.cos(a):.1f},{cy - r * math.sin(a):.1f}")
+    return f'<polyline points="{" ".join(pts)}" fill="none" stroke="{G.INK}" stroke-width="1"/>'
+
+
+@register
+class TrigRatio(Drill):
+    """直角三角形の辺と三角比。sin と cos の取り違え（sin_cos）・tan（tan）・割るか掛けるか（divided/multiplied）を見分ける。"""
+    skill = "trig_ratio"
+
+    # (与える辺, 求める辺, 正解, [(誤解, 式)])
+    KINDS = [
+        ("c", "a", r"c\cos\theta", [("sin_cos", r"c\sin\theta"), ("tan", r"c\tan\theta"), ("divided", r"\dfrac{c}{\cos\theta}")]),
+        ("c", "b", r"c\sin\theta", [("sin_cos", r"c\cos\theta"), ("tan", r"c\tan\theta"), ("divided", r"\dfrac{c}{\sin\theta}")]),
+        ("a", "c", r"\dfrac{a}{\cos\theta}", [("multiplied", r"a\cos\theta"), ("sin_cos", r"\dfrac{a}{\sin\theta}"), ("tan", r"a\tan\theta")]),
+        ("a", "b", r"a\tan\theta", [("inverted", r"\dfrac{a}{\tan\theta}"), ("sin_cos", r"a\sin\theta"), ("wrong", r"a\cos\theta")]),
+    ]
+    NAMES = {"a": "底辺 $a$", "b": "高さ $b$", "c": "斜辺 $c$"}
+
+    def generate(self, rng):
+        self.kind = rng.choice(self.KINDS)
+        given, target, right, wrongs = self.kind
+        self.choices = [Choice("", f"${target} = {right}$", "")] + [Choice("", f"${target} = {w}$", c) for c, w in wrongs]
+        body = G.polygon([(30, 120), (170, 120), (170, 40)])
+        body += G.line(160, 120, 160, 110, w=1) + G.line(160, 110, 170, 110, w=1)   # 直角の印
+        body += _arc(30, 120, 30, 0, 29.7) + G.text(68, 114, "θ", 13)
+        body += G.text(100, 138, "a") + G.text(182, 85, "b") + G.text(92, 72, "c")
+        self.figure = G.svg(200, 150, body)
+
+    def prompt(self):
+        given, target, *_ = self.kind
+        return f"図の直角三角形で，{self.NAMES[given]}と角 $\\theta$ から{self.NAMES[target]}を表す式はどれか。"
+
+    def explanation(self):
+        return ["$\\cos\\theta = \\dfrac{a}{c}$（底辺/斜辺），$\\sin\\theta = \\dfrac{b}{c}$（高さ/斜辺），"
+                "$\\tan\\theta = \\dfrac{b}{a}$（高さ/底辺）。",
+                f"よって ${self.kind[1]} = {self.kind[2]}$"]
+
+
+@register
+class ForceComponents(Drill):
+    """力を x・y の分力に分ける。sin と cos の取り違え（swapped）・向きの符号（sign）・分けずに F のまま（no_decompose）を見分ける。"""
+    skill = "force_components"
+
+    def generate(self, rng):
+        self.sx, self.sy = rng.choice([1, -1]), rng.choice([1, -1])
+        sx, sy = self.sx, self.sy
+        cos, sin = r"F\cos\theta", r"F\sin\theta"
+        line = lambda a, b: f"$F_x = {a},\\ F_y = {b}$"
+        self.choices = [
+            Choice("", line(_signed(sx, cos), _signed(sy, sin)), ""),
+            Choice("", line(_signed(sx, sin), _signed(sy, cos)), "swapped"),
+            Choice("", line(_signed(sx, cos), _signed(-sy, sin)), "sign"),
+            Choice("", line(_signed(sx, "F"), _signed(sy, "F")), "no_decompose"),
+        ]
+        cx, cy, L, ang = 110, 85, 70, 35
+        ex, ey = cx + sx * L * math.cos(math.radians(ang)), cy - sy * L * math.sin(math.radians(ang))
+        body = G.arrow(30, cy, 195, cy, G.MUTED, 1, 6) + G.arrow(cx, 160, cx, 12, G.MUTED, 1, 6)
+        body += G.text(192, cy + 16, "x", 12, color=G.MUTED) + G.text(cx + 10, 18, "y", 12, color=G.MUTED)
+        body += G.arrow(cx, cy, ex, ey, G.BLUE, 2.2, 9) + G.text(ex + sx * 10, ey - sy * 4 + 5, "F", 14, color=G.BLUE)
+        a0 = 0 if sx > 0 else 180
+        a1 = a0 + (ang if sx * sy > 0 else -ang)
+        body += _arc(cx, cy, 28, min(a0, a1), max(a0, a1))
+        tm = math.radians((a0 + a1) / 2)
+        body += G.text(cx + 40 * math.cos(tm), cy - 40 * math.sin(tm) + 5, "θ", 13)
+        self.figure = G.svg(220, 170, body)
+
+    def prompt(self):
+        return ("大きさ $F$ の力が図の向き（水平から角 $\\theta$）に働く。右向きを $x$，上向きを $y$ の正とするとき，"
+                "分力 $F_x$・$F_y$ はどれか。")
+
+    def explanation(self):
+        return ["角 $\\theta$ をはさむ側（ここでは水平）の分力が $F\\cos\\theta$，向かい側（鉛直）の分力が $F\\sin\\theta$。",
+                "左向き・下向きなら負の符号を付ける。"]
+
+
+@register
+class JointEquilibrium(Drill):
+    """壁から出た2本の部材の節点に荷重 P（トラスの節点のつり合い）。分けずに P のまま（no_decompose）・
+    sin と cos の取り違え（sin_cos）・割らずに掛ける（multiplied）を見分ける。"""
+    skill = "joint_equilibrium"
+
+    KINDS = {
+        "inclined": ("傾いた部材2", r"\dfrac{P}{\sin\theta}",
+                     [("multiplied", r"P\sin\theta"), ("sin_cos", r"\dfrac{P}{\cos\theta}"), ("no_decompose", "P")]),
+        "horizontal": ("水平な部材1", r"\dfrac{P}{\tan\theta}",
+                       [("inverted", r"P\tan\theta"), ("other_member", r"\dfrac{P}{\sin\theta}"), ("sin_cos", r"P\cos\theta")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        name, right, wrongs = self.KINDS[self.kind]
+        self.choices = [Choice("", f"$|N| = {right}$", "")] + [Choice("", f"$|N| = {w}$", c) for c, w in wrongs]
+        nx, ny, wx, low = 170, 45, 40, 125
+        body = G.wall(wx, 20, 150, "left")
+        body += G.line(wx, ny, nx, ny, w=3) + G.line(wx, low, nx, ny, w=3)
+        body += G.dot(wx, ny) + G.dot(wx, low) + G.dot(nx, ny)
+        body += G.arrow(nx, ny, nx, ny + 60, G.RED, 2, 8) + G.text(nx + 10, ny + 52, "P", 14, "start", G.RED)
+        ang = math.degrees(math.atan2(low - ny, nx - wx))
+        body += _arc(nx, ny, 26, 180, 180 + ang) + G.text(nx - 40, ny + 16, "θ", 13)
+        body += _name(100, ny - 8, "部材1") + _name(122, 108, "部材2")
+        self.figure = G.svg(220, 165, body)
+
+    def prompt(self):
+        return (f"壁にピンで留めた2本の部材の節点に，下向きの荷重 $P$ が働く。{self.KINDS[self.kind][0]}の"
+                "軸力の大きさ $|N|$ はどれか（部材の重さは考えない）。")
+
+    def explanation(self):
+        return ["節点で上下のつり合い: 部材2の軸力の鉛直の分力 $N_2\\sin\\theta$ だけが $P$ とつり合うので $|N_2| = \\dfrac{P}{\\sin\\theta}$。",
+                "左右のつり合い: $|N_1| = |N_2|\\cos\\theta = \\dfrac{P}{\\tan\\theta}$。"]
+
+
+# ================================================================ 積分・図心（2026-12-04。3ME 後期9週）
+
+@register
+class IntegralPoly(Drill):
+    """多項式の定積分。次数で割り忘れ（no_divide）・微分してしまう（derivative）を見分ける。"""
+    skill = "integral_poly"
+
+    def generate(self, rng):
+        for _ in range(100):
+            self.form = rng.choice(["mono", "binom"])
+            self.a = _digit(rng, 1, 6)
+            if self.form == "mono":
+                self.c, self.n = _digit(rng, 1, 9), rng.choice([1, 2])
+                ans = self.c * self.a ** (self.n + 1) / (self.n + 1)
+                self.mis = {"no_divide": self.c * self.a ** (self.n + 1), "derivative": self.n * self.c * self.a ** (self.n - 1)}
+            else:
+                self.p, self.q = _digit(rng, 1, 9), _digit(rng, 1, 9)
+                ans = self.p * self.a + self.q * self.a ** 2 / 2
+                self.mis = {"no_divide": self.p * self.a + self.q * self.a ** 2, "derivative": self.q}
+            if ans == int(ans) and ans >= 2 and round_sig(ans) == ans:
+                self.answer = ans
+                return
+
+    def misconceptions(self):
+        return self.mis
+
+    def integrand(self):
+        if self.form == "mono":
+            return f"{tex_num(self.c) if self.c != 1 else ''}y{'^2' if self.n == 2 else ''}"
+        return f"\\left({self.p} + {self.q if self.q != 1 else ''}y\\right)"
+
+    def prompt(self):
+        return f"$\\displaystyle\\int_0^{{{self.a}}} {self.integrand()}\\,\\mathrm{{d}}y$ を求めよ。"
+
+    def explanation(self):
+        if self.form == "mono":
+            k = self.n + 1
+            return [f"$\\displaystyle\\int y^{self.n}\\,\\mathrm{{d}}y = \\frac{{y^{k}}}{{{k}}}$（次数を1つ上げ，その数で割る）。",
+                    f"$= \\left[\\dfrac{{{self.c if self.c != 1 else ''}y^{k}}}{{{k}}}\\right]_0^{{{self.a}}} = {tex_num(self.answer)}$"]
+        return [f"$= \\left[{self.p}y + \\dfrac{{{self.q if self.q != 1 else ''}y^2}}{{2}}\\right]_0^{{{self.a}}} = "
+                f"{self.p}\\times{self.a} + \\dfrac{{{self.q}\\times{self.a}^2}}{{2}} = {tex_num(self.answer)}$"]
+
+
+def _section_svg(pts_mm, dims, scale, ox=40, oy=24, w=220, h=170):
+    """断面の図（mm の座標、y 下向き。上端に原点）と寸法 [(種類, a, b, 位置, ラベル)]。"""
+    P = lambda x, y: (ox + x * scale, oy + y * scale)
+    body = G.polygon([P(x, y) for x, y in pts_mm], fill="#e8eef4")
+    for kind, a, b, at, label in dims:
+        if kind == "h":
+            body += G.dim(P(a, 0)[0], P(b, 0)[0], P(0, at)[1], label)
+        else:
+            body += G.vdim(P(at, 0)[0], P(0, a)[1], P(0, b)[1], label)
+    return G.svg(w, h, body)
+
+
+@register
+class WidthFunction(Drill):
+    """上端から y の位置の幅 b(y)。上下を逆にする（flipped）・高さで割り忘れ（no_scale）を見分ける。"""
+    skill = "width_function"
+
+    KINDS = {
+        "tri_down": ("上の頂点から下へ広がる三角形（下の辺の幅 $B$，高さ $H$）", r"\dfrac{B}{H}y",
+                     [("flipped", r"\dfrac{B}{H}(H - y)"), ("inverted", r"\dfrac{H}{B}y"), ("no_scale", "By")]),
+        "tri_up": ("上の辺（幅 $B$）から下の頂点へ狭まる三角形（高さ $H$）", r"\dfrac{B}{H}(H - y)",
+                   [("flipped", r"\dfrac{B}{H}y"), ("sign", r"\dfrac{B}{H}(H + y)"), ("no_scale", "B - y")]),
+        "trap": ("上の辺の幅 $b_1$，下の辺の幅 $b_2$，高さ $H$ の台形", r"b_1 + \dfrac{b_2 - b_1}{H}y",
+                 [("flipped", r"b_2 + \dfrac{b_1 - b_2}{H}y"), ("no_scale", r"b_1 + (b_2 - b_1)y"), ("average", r"\dfrac{b_1 + b_2}{2}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        name, right, wrongs = self.KINDS[self.kind]
+        self.choices = [Choice("", f"$b(y) = {right}$", "")] + [Choice("", f"$b(y) = {w}$", c) for c, w in wrongs]
+        if self.kind == "tri_down":
+            pts, dims = [(0, 0), (40, 80), (-40, 80)], [("h", -40, 40, 92, "B"), ("v", 0, 80, -52, "H")]
+        elif self.kind == "tri_up":
+            pts, dims = [(-40, 0), (40, 0), (0, 80)], [("h", -40, 40, -10, "B"), ("v", 0, 80, -52, "H")]
+        else:
+            pts, dims = [(-20, 0), (20, 0), (45, 80), (-45, 80)], [("h", -20, 20, -10, "b₁"), ("h", -45, 45, 92, "b₂"),
+                                                                  ("v", 0, 80, -57, "H")]
+        self.figure = _section_svg(pts, dims, 1.4, ox=110, oy=26, w=230, h=175)
+
+    def prompt(self):
+        return f"{self.KINDS[self.kind][0]}で，上端から $y$ の位置の幅 $b(y)$ はどれか。"
+
+    def explanation(self):
+        return ["幅は $y$ について直線的に変わるので，$y=0$ と $y=H$ の幅を通る1次式にする。",
+                f"$b(y) = {self.KINDS[self.kind][1]}$（$y=0$・$y=H$ を代入して確かめる）"]
+
+
+@register
+class CentroidShape(Drill):
+    """基本の図形の図心の位置（上端から）。反対側から測る（from_other_side）・真ん中にする（half）を見分ける。"""
+    skill = "centroid_shape"
+
+    KINDS = {
+        "rect": ("幅 $b$，高さ $h$ の長方形", r"\dfrac{h}{2}", [("third", r"\dfrac{h}{3}"), ("two_thirds", r"\dfrac{2h}{3}"), ("quarter", r"\dfrac{h}{4}")]),
+        "tri_apex_top": ("頂点が上，底辺が下の三角形（高さ $h$）", r"\dfrac{2h}{3}",
+                         [("from_other_side", r"\dfrac{h}{3}"), ("half", r"\dfrac{h}{2}"), ("wrong", r"\dfrac{3h}{4}")]),
+        "tri_base_top": ("底辺が上，頂点が下の三角形（高さ $h$）", r"\dfrac{h}{3}",
+                         [("from_other_side", r"\dfrac{2h}{3}"), ("half", r"\dfrac{h}{2}"), ("wrong", r"\dfrac{h}{4}")]),
+        "semicircle": ("直線の辺が上にある半径 $r$ の半円", r"\dfrac{4r}{3\pi}",
+                       [("half", r"\dfrac{r}{2}"), ("from_other_side", r"r - \dfrac{4r}{3\pi}"), ("wrong", r"\dfrac{r}{\pi}")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        name, right, wrongs = self.KINDS[self.kind]
+        self.choices = [Choice("", f"$y_g = {right}$", "")] + [Choice("", f"$y_g = {w}$", c) for c, w in wrongs]
+        if self.kind == "rect":
+            pts, dims = [(-35, 0), (35, 0), (35, 70), (-35, 70)], [("v", 0, 70, -47, "h")]
+        elif self.kind == "tri_apex_top":
+            pts, dims = [(0, 0), (40, 70), (-40, 70)], [("v", 0, 70, -52, "h")]
+        elif self.kind == "tri_base_top":
+            pts, dims = [(-40, 0), (40, 0), (0, 70)], [("v", 0, 70, -52, "h")]
+        else:
+            pts = [(50 * math.cos(math.pi * i / 30), 50 * math.sin(math.pi * i / 30)) for i in range(31)]
+            dims = [("v", 0, 50, -62, "r")]
+        self.figure = _section_svg(pts, dims, 1.5, ox=115, oy=30, w=230, h=150)
+
+    def prompt(self):
+        return f"{self.KINDS[self.kind][0]}の図心の，上端からの距離 $y_g$ はどれか。"
+
+    def explanation(self):
+        notes = {"rect": "長方形の図心は真ん中。",
+                 "tri_apex_top": "三角形の図心は底辺から高さの $\\dfrac{1}{3}$（頂点から $\\dfrac{2}{3}$）。底辺が下なので上端（頂点）から $\\dfrac{2h}{3}$。",
+                 "tri_base_top": "三角形の図心は底辺から高さの $\\dfrac{1}{3}$。底辺が上なので上端から $\\dfrac{h}{3}$。",
+                 "semicircle": "半円の図心は直線の辺から $\\dfrac{4r}{3\\pi}$（$\\approx 0.42r$。半分より辺に近い）。"}
+        return [notes[self.kind]]
+
+
+@register
+class CentroidComposite(Drill):
+    """長方形を組み合わせた断面（T形・穴あき）の図心。面積で重みを付けずに平均（unweighted）・
+    穴の分を足してしまう（hole_added）を見分ける。"""
+    skill = "centroid_composite"
+    unit = "mm"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.kind = rng.choice(["T", "hole"])
+            if self.kind == "T":
+                B, t = rng.choice([40, 60, 80]), rng.choice([10, 20])
+                w, h = rng.choice([10, 20]), rng.choice([30, 40, 60])
+                parts = [(B * t, t / 2), (w * h, t + h / 2)]
+                self.dims = (B, t, w, h)
+                self.mis = {"unweighted": (parts[0][1] + parts[1][1]) / 2}
+            else:
+                B, H = rng.choice([40, 60]), rng.choice([60, 80])
+                b, d = rng.choice([20]), rng.choice([20, 30, 40])
+                parts = [(B * H, H / 2), (-b * b, d)]
+                self.dims = (B, H, b, d)
+                self.mis = {"hole_added": (B * H * H / 2 + b * b * d) / (B * H + b * b),
+                            "unweighted": (H / 2 + d) / 2}
+            A = sum(a for a, _ in parts)
+            ans = sum(a * y for a, y in parts) / A
+            if round_sig(ans) == ans and abs(ans - parts[0][1]) > 1e-9:
+                self.parts, self.answer = parts, ans
+                break
+        self.figure = self._figure()
+
+    def _figure(self):
+        if self.kind == "T":
+            B, t, w, h = self.dims
+            pts = [(-B / 2, 0), (B / 2, 0), (B / 2, t), (w / 2, t), (w / 2, t + h), (-w / 2, t + h), (-w / 2, t), (-B / 2, t)]
+            dims = [("h", -B / 2, B / 2, -10, f"{B}"), ("h", -w / 2, w / 2, t + h + 12, f"{w}"),
+                    ("v", 0, t, -B / 2 - 12, f"{t}"), ("v", t, t + h, -B / 2 - 12, f"{h}")]
+            sc = min(150 / B, 110 / (t + h + 14))
+            return _section_svg(pts, dims, sc, ox=120, oy=44, w=240, h=190)
+        B, H, b, d = self.dims
+        sc = 120 / max(B, H)
+        P = lambda x, y: (120 + x * sc, 26 + y * sc)
+        body = G.polygon([P(-B / 2, 0), P(B / 2, 0), P(B / 2, H), P(-B / 2, H)], fill="#e8eef4")
+        body += G.polygon([P(-b / 2, d - b / 2), P(b / 2, d - b / 2), P(b / 2, d + b / 2), P(-b / 2, d + b / 2)])
+        body += G.dim(P(-B / 2, 0)[0], P(B / 2, 0)[0], P(0, H)[1] + 14, f"{B}")
+        body += G.vdim(P(-B / 2, 0)[0] - 14, P(0, 0)[1], P(0, H)[1], f"{H}")
+        body += G.vdim(P(B / 2, 0)[0] + 30, P(0, 0)[1], P(0, d)[1], f"{d}")
+        body += G.line(P(b / 2, d)[0], P(0, d)[1], P(B / 2, 0)[0] + 36, P(0, d)[1], G.MUTED, 0.8, "3 2")
+        return G.svg(260, 180, body)
+
+    def prompt(self):
+        if self.kind == "T":
+            return "図のT形の断面（寸法は mm）の図心の，上端からの距離 $y_g$ はどれか。"
+        return (f"図の長方形から一辺 ${self.dims[2]}\\ \\mathrm{{mm}}$ の正方形の穴（中心は上端から図の距離）を抜いた断面"
+                "（寸法は mm）の図心の，上端からの距離 $y_g$ はどれか。")
+
+    def explanation(self):
+        terms_q = " + ".join(f"({tex_num(a)})\\times{tex_num(y)}" for a, y in self.parts)
+        terms_a = " + ".join(f"({tex_num(a)})" for a, _ in self.parts)
+        head = ("上のフランジと下のウェブの2つの長方形に分ける。" if self.kind == "T"
+                else "穴の無い長方形から，穴の分を負の面積として引く。")
+        return [head, "$y_g = \\dfrac{\\sum A_i y_i}{\\sum A_i}$（面積で重みを付けた平均）",
+                f"$y_g = \\dfrac{{{terms_q}}}{{{terms_a}}} = {tex_num(self.answer)}\\ \\mathrm{{mm}}$"]
+
+
+@register
+class CentroidIntegral(Drill):
+    """積分で図心を求める式。帯の面積（no_dy・y_as_width）・y の重み（no_weight）・割り忘れ（no_divide）を見分ける。"""
+    skill = "centroid_integral"
+
+    KINDS = {
+        "formula": ("上端から $y$ の位置の幅が $b(y)$ の断面（高さ $H$）の図心の，上端からの距離 $y_g$ を求める式はどれか。",
+                    r"y_g = \dfrac{\int_0^H y\,b(y)\,\mathrm{d}y}{\int_0^H b(y)\,\mathrm{d}y}",
+                    [("no_divide", r"y_g = \int_0^H y\,b(y)\,\mathrm{d}y"),
+                     ("inverted", r"y_g = \dfrac{\int_0^H b(y)\,\mathrm{d}y}{\int_0^H y\,b(y)\,\mathrm{d}y}"),
+                     ("no_weight", r"y_g = \dfrac{\int_0^H y\,\mathrm{d}y}{H}")]),
+        "strip": ("上端から $y$ の位置にある厚さ $\\mathrm{d}y$ の横の帯の面積 $\\mathrm{d}A$ はどれか（幅は $b(y)$）。",
+                  r"\mathrm{d}A = b(y)\,\mathrm{d}y",
+                  [("no_dy", r"\mathrm{d}A = b(y)"), ("y_as_width", r"\mathrm{d}A = y\,\mathrm{d}y"),
+                   ("moment", r"\mathrm{d}A = y\,b(y)\,\mathrm{d}y")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        q, right, wrongs = self.KINDS[self.kind]
+        self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+        sc = 1.4
+        P = lambda x, y: (115 + x * sc, 24 + y * sc)
+        body = G.polygon([P(0, 0), P(45, 85), P(-45, 85)], fill="#e8eef4")
+        yb = 50
+        body += G.polygon([P(-yb * 45 / 85, yb), P(yb * 45 / 85, yb), P((yb + 6) * 45 / 85, yb + 6), P(-(yb + 6) * 45 / 85, yb + 6)],
+                          fill=G.BLUE, stroke=G.BLUE, w=0.5)
+        body += G.vdim(P(-60, 0)[0], P(0, 0)[1], P(0, yb)[1], "y")
+        body += G.text(P(45, yb)[0] + 2, P(0, yb + 4)[1], "dy", 12, "start")
+        body += G.text(P(0, yb)[0], P(0, yb)[1] - 5, "b(y)", 12)
+        self.figure = G.svg(230, 160, body)
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+    def explanation(self):
+        return ["横の帯の面積は 幅×厚さ $= b(y)\\,\\mathrm{d}y$。全体の面積 $A = \\int_0^H b(y)\\,\\mathrm{d}y$。",
+                "図心は帯の位置 $y$ を面積で重みを付けて平均したもの: "
+                "$y_g = \\dfrac{\\int_0^H y\\,b(y)\\,\\mathrm{d}y}{\\int_0^H b(y)\\,\\mathrm{d}y}$"]
+
+
+# ================================================================ せん断・ひずみエネルギー・衝撃（2026-12-04。4ME 後期7〜8週）
+
+def _block_svg(label_force="P", show_a=True):
+    """床に固定したブロックの上面に水平な力。"""
+    body = G.hwall(130, 30, 200, "below")
+    body += G.rect(60, 60, 100, 70, "#e8eef4")
+    body += G.arrow(60, 60, 140, 60, G.RED, 2.2, 9) + G.text(100, 52, label_force, 14, color=G.RED)
+    body += (G.dim(60, 160, 148, "a") if show_a else "") + G.vdim(192, 60, 130, "L")
+    return G.svg(230, 165, body)
+
+
+@register
+class ShearStressDefinition(Drill):
+    """せん断応力 τ=P/A。せん断面ではなく側面の面積（wrong_face）・単位の換算（power10）を見分ける。"""
+    skill = "shear_stress_def"
+    unit = "MPa"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.a, self.b = rng.choice([20, 40, 50, 100]), rng.choice([20, 40, 50, 100])
+            self.L = rng.choice([10, 20, 30])
+            self.P = _digit(rng) * rng.choice([1, 10])
+            ans = self.P * 1e3 / (self.a * self.b)
+            if round_sig(ans) == ans and 0.1 <= ans < 1000:
+                self.answer = ans
+                break
+        self.figure = _block_svg()
+
+    def misconceptions(self):
+        return {"wrong_face": self.P * 1e3 / (self.a * self.L), "half": self.answer / 2}
+
+    def prompt(self):
+        return (f"床に固定したブロック（上面 $a\\times b = {self.a}\\ \\mathrm{{mm}}\\times{self.b}\\ \\mathrm{{mm}}$，"
+                f"厚さ $L = {self.L}\\ \\mathrm{{mm}}$）の上面に，水平な力 $P = {self.P}\\ \\mathrm{{kN}}$ が働く。"
+                "ブロックに生じるせん断応力 $\\tau$ はどれか。")
+
+    def explanation(self):
+        return ["せん断応力は力に平行な面（ここでは上面と平行な水平の断面）の面積で割る: $\\tau = \\dfrac{P}{ab}$。",
+                f"$\\tau = \\dfrac{{{self.P}\\times10^3\\ \\mathrm{{N}}}}{{{self.a}\\times{self.b}\\ \\mathrm{{mm^2}}}} = "
+                f"{tex_num(self.answer)}\\ \\mathrm{{MPa}}$（$\\mathrm{{N/mm^2 = MPa}}$）"]
+
+
+@register
+class ShearHooke(Drill):
+    """τ=Gγ と λ=γL。G の単位（power10）・掛けると割るの取り違え（multiplied/divided）を見分ける。"""
+    skill = "shear_hooke"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["gamma", "lambda"])
+        if self.kind == "gamma":
+            self.G = rng.choice([20, 40, 80])
+            self.tau = self.G * _digit(rng, 1, 5) / 10 * rng.choice([1, 10])   # γ = τ/G が1桁×10^n
+            self.answer = self.tau / (self.G * 1e3)
+            self.unit = ""
+        else:
+            self.gamma_m, self.gamma_e = _digit(rng, 1, 9), rng.choice([-3, -2])
+            self.L = rng.choice([10, 20, 50])
+            self.answer = self.gamma_m * 10 ** self.gamma_e * self.L
+            self.unit = "mm"
+
+    def misconceptions(self):
+        if self.kind == "gamma":
+            return {"multiplied": self.tau * self.G * 1e3}
+        return {"divided": self.gamma_m * 10 ** self.gamma_e / self.L}
+
+    def prompt(self):
+        if self.kind == "gamma":
+            return (f"横弾性係数 $G = {self.G}\\ \\mathrm{{GPa}}$ の材料にせん断応力 $\\tau = {tex_num(self.tau)}\\ \\mathrm{{MPa}}$ が生じた。"
+                    "せん断ひずみ $\\gamma$ はどれか。")
+        return (f"厚さ $L = {self.L}\\ \\mathrm{{mm}}$ のブロックにせん断ひずみ $\\gamma = {self.gamma_m}\\times10^{{{self.gamma_e}}}$ が生じた。"
+                "上面の横のずれ $\\lambda$ はどれか。")
+
+    def explanation(self):
+        if self.kind == "gamma":
+            return ["$\\tau = G\\gamma$ より $\\gamma = \\dfrac{\\tau}{G}$。単位をそろえる（$1\\ \\mathrm{GPa} = 10^3\\ \\mathrm{MPa}$）。",
+                    f"$\\gamma = \\dfrac{{{tex_num(self.tau)}}}{{{self.G}\\times10^3}} = {tex_sci(self.answer)}$"]
+        return ["せん断ひずみはずれの角度（小さい角）で，$\\gamma = \\dfrac{\\lambda}{L}$。よって $\\lambda = \\gamma L$。",
+                f"$\\lambda = {self.gamma_m}\\times10^{{{self.gamma_e}}}\\times{self.L} = {tex_num(self.answer)}\\ \\mathrm{{mm}}$"]
+
+
+@register
+class StrainEnergy(Drill):
+    """ひずみエネルギー U=Pδ/2（荷重と変形の線の下の三角形）。1/2 の付け忘れ（no_half）・単位（power10）を見分ける。"""
+    skill = "strain_energy"
+    unit = "J"
+
+    def generate(self, rng):
+        for _ in range(100):
+            self.P, self.d = _digit(rng, 1, 9) * rng.choice([1, 10]), _digit(rng, 1, 9) * rng.choice([0.1, 1])
+            self.d = round(self.d, 1)
+            ans = self.P * self.d / 2          # kN×mm = J
+            if round_sig(ans) == ans:
+                self.answer = ans
+                break
+        body = G.arrow(30, 140, 210, 140, G.MUTED, 1.2, 6) + G.arrow(30, 140, 30, 15, G.MUTED, 1.2, 6)
+        body += G.polygon([(30, 140), (170, 40), (170, 140)], fill="#cfe0ef", stroke="none")
+        body += G.line(30, 140, 170, 40, G.BLUE, 2.4) + G.line(170, 40, 170, 140, G.MUTED, 1, "4 3")
+        body += G.line(30, 40, 170, 40, G.MUTED, 1, "4 3")
+        body += G.text(205, 157, "δ", 13, color=G.MUTED) + G.text(18, 22, "P", 13, color=G.MUTED)
+        body += G.text(170, 157, f"{tex_num(self.d)} mm", 12, italic=False) + G.text(36, 34, f"{tex_num(self.P)} kN", 12, "start", italic=False)
+        self.figure = G.svg(240, 170, body)
+
+    def misconceptions(self):
+        return {"no_half": self.P * self.d}
+
+    def prompt(self):
+        return ("棒をゆっくり引っ張ると，荷重 $P$ と伸び $\\delta$ は図の直線のように比例して増え，"
+                f"$P = {tex_num(self.P)}\\ \\mathrm{{kN}}$ で $\\delta = {tex_num(self.d)}\\ \\mathrm{{mm}}$ になった。"
+                "棒に蓄えられたひずみエネルギー $U$ はどれか。")
+
+    def explanation(self):
+        return ["荷重がした仕事＝線の下の三角形の面積: $U = \\dfrac{1}{2}P\\delta$（荷重は0から $P$ まで増えるので半分）。",
+                f"$U = \\dfrac{{1}}{{2}}\\times{tex_num(self.P)}\\times10^3\\ \\mathrm{{N}}\\times{tex_num(self.d)}\\times10^{{-3}}\\ \\mathrm{{m}}"
+                f" = {tex_num(self.answer)}\\ \\mathrm{{J}}$"]
+
+
+@register
+class StrainEnergyAxial(Drill):
+    """棒のひずみエネルギーの式。2乗の付け忘れ（no_square）・1/2 の付け忘れ（no_half）を見分ける。"""
+    skill = "strain_energy_axial"
+
+    KINDS = {
+        "P": ("長さ $L$，断面積 $A$，縦弾性係数 $E$ の棒を荷重 $P$ で引っ張る。蓄えられるひずみエネルギー $U$ はどれか。",
+              r"U = \dfrac{P^2 L}{2AE}",
+              [("no_square", r"U = \dfrac{PL}{2AE}"), ("no_half", r"U = \dfrac{P^2 L}{AE}"), ("wrong_square", r"U = \dfrac{PL^2}{2AE}")]),
+        "sigma": ("体積 $V$ の棒に一様な垂直応力 $\\sigma$ が生じている（縦弾性係数 $E$）。蓄えられるひずみエネルギー $U$ はどれか。",
+                  r"U = \dfrac{\sigma^2}{2E}V",
+                  [("no_square", r"U = \dfrac{\sigma}{2E}V"), ("no_half", r"U = \dfrac{\sigma^2}{E}V"), ("inverted", r"U = \dfrac{E\sigma^2}{2}V")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        q, right, wrongs = self.KINDS[self.kind]
+        self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+    def explanation(self):
+        return ["$U = \\dfrac{1}{2}P\\delta$ に $\\delta = \\dfrac{PL}{AE}$ を入れると $U = \\dfrac{P^2L}{2AE}$。",
+                "$P = \\sigma A$，$V = AL$ とすると $U = \\dfrac{\\sigma^2}{2E}V$（単位体積あたり $\\dfrac{\\sigma^2}{2E}$）。"]
+
+
+@register
+class StrainEnergyShear(Drill):
+    """せん断のひずみエネルギーの式。G の代わりに E（e_for_g）・2乗や 1/2 の付け忘れを見分ける。"""
+    skill = "strain_energy_shear"
+
+    KINDS = {
+        "P": ("上面の面積 $A$，厚さ $L$，横弾性係数 $G$ のブロックの上面に水平な力 $P$ が働く。蓄えられるひずみエネルギー $U$ はどれか。",
+              r"U = \dfrac{P^2 L}{2AG}",
+              [("e_for_g", r"U = \dfrac{P^2 L}{2AE}"), ("no_half", r"U = \dfrac{P^2 L}{AG}"), ("no_square", r"U = \dfrac{PL}{2AG}")]),
+        "tau": ("体積 $V$ のブロックに一様なせん断応力 $\\tau$ が生じている（横弾性係数 $G$）。蓄えられるひずみエネルギー $U$ はどれか。",
+                r"U = \dfrac{\tau^2}{2G}V",
+                [("e_for_g", r"U = \dfrac{\tau^2}{2E}V"), ("no_half", r"U = \dfrac{\tau^2}{G}V"), ("no_square", r"U = \dfrac{\tau}{2G}V")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        q, right, wrongs = self.KINDS[self.kind]
+        self.choices = [Choice("", f"${right}$", "")] + [Choice("", f"${w}$", c) for c, w in wrongs]
+        self.figure = _block_svg(show_a=False) if self.kind == "P" else ""
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+    def explanation(self):
+        return ["上面のずれは $\\lambda = \\gamma L = \\dfrac{\\tau}{G}L = \\dfrac{PL}{AG}$。",
+                "$U = \\dfrac{1}{2}P\\lambda = \\dfrac{P^2L}{2AG}$。$\\tau = \\dfrac{P}{A}$，$V = AL$ とすると $U = \\dfrac{\\tau^2}{2G}V$"
+                "（引張の $\\dfrac{\\sigma^2}{2E}$ の $\\sigma\\to\\tau$，$E\\to G$）。"]
+
+
+@register
+class ImpactEnergy(Drill):
+    """衝撃のエネルギーの保存。落ちた後の変形の分の位置エネルギー（no_extra_drop）・1/2（no_half）・力とエネルギーの取り違え
+    （force_energy）・運動量（momentum）を見分ける。"""
+    skill = "impact_energy"
+
+    KINDS = {
+        "drop": ("質量 $m$ の物体が高さ $h$ から落ちて，ばね定数 $k$ の緩衝材を最大 $\\delta$ 縮めた。"
+                 "そのときのエネルギーの保存の式はどれか（重力加速度 $g$，緩衝材の質量は考えない）。",
+                 r"mg(h + \delta) = \dfrac{1}{2}k\delta^2",
+                 [("no_extra_drop", r"mgh = \dfrac{1}{2}k\delta^2"), ("no_half", r"mg(h + \delta) = k\delta^2"),
+                  ("force_energy", r"mg(h + \delta) = k\delta")]),
+        "cart": ("質量 $m$ の台車が速さ $v$ で，ばね定数 $k$ の緩衝ゴムに水平に衝突し，ゴムを最大 $\\lambda$ 変形させて止まった。"
+                 "そのときのエネルギーの保存の式はどれか。",
+                 r"\dfrac{1}{2}mv^2 = \dfrac{1}{2}k\lambda^2",
+                 [("momentum", r"mv = k\lambda"), ("force_energy", r"\dfrac{1}{2}mv^2 = k\lambda"),
+                  ("no_half", r"\dfrac{1}{2}mv^2 = k\lambda^2")]),
+        "sudden": ("重さ $W$ の物体を，高さ0から急に（手を放して）棒に載せた。最大の伸びは，静かに載せたときの伸びの何倍か。",
+                   "2 倍", [("static", "1 倍（同じ）"), ("wrong", r"$\sqrt{2}$ 倍"), ("squared", "4 倍")]),
+    }
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        q, right, wrongs = self.KINDS[self.kind]
+        wrap = (lambda s: s) if self.kind == "sudden" else (lambda s: f"${s}$")
+        self.choices = [Choice("", wrap(right), "")] + [Choice("", wrap(w), c) for c, w in wrongs]
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+    def explanation(self):
+        if self.kind == "drop":
+            return ["物体は $h$ 落ちた後さらに $\\delta$ 下がるので，失う位置エネルギーは $mg(h+\\delta)$。",
+                    "最も縮んだ瞬間は止まっているので，これが全部ひずみエネルギー $\\dfrac{1}{2}k\\delta^2$ になる。"]
+        if self.kind == "cart":
+            return ["運動エネルギー $\\dfrac{1}{2}mv^2$ が，止まった瞬間に全部ひずみエネルギー $\\dfrac{1}{2}k\\lambda^2$ になる。"]
+        return ["$h = 0$ のとき $W\\delta = \\dfrac{1}{2}k\\delta^2$ より $\\delta = \\dfrac{2W}{k} = 2\\delta_{st}$。"
+                "衝撃係数 $1 + \\sqrt{1 + 2h/\\delta_{st}}$ に $h = 0$ を入れても2。"]

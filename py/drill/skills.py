@@ -31,6 +31,22 @@ SKILLS: Dict[str, dict] = {
     "compatibility": {"name": "適合条件（変形のつながり）", "pre": []},
     "indeterminate_bar": {"name": "不静定の棒を解く（つり合い＋適合条件）",
                           "pre": ["compatibility", "axial_deformation", "solve_equation"]},
+    # 2026-12-04 追加（3ME 後期9週 図心・4ME 後期7〜8週 ひずみエネルギー・トラス）
+    "trig_ratio": {"name": "三角比（sin・cos・tan と辺の長さ）", "pre": []},
+    "force_components": {"name": "力の分解（分力 F cosθ・F sinθ）", "pre": ["trig_ratio"]},
+    "joint_equilibrium": {"name": "節点のつり合い（トラスの部材の軸力）", "pre": ["force_components", "force_balance"]},
+    "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
+    "width_function": {"name": "直線的に変わる幅 b(y) の式", "pre": ["graph_poly"]},
+    "centroid_shape": {"name": "基本の図形の図心の位置", "pre": []},
+    "centroid_composite": {"name": "組み合わせた図形の図心 Σ(Ay)/ΣA", "pre": ["area", "centroid_shape"]},
+    "centroid_integral": {"name": "積分で図心を求める（横の帯 dA=b(y)dy）",
+                          "pre": ["integral_poly", "width_function", "centroid_composite"]},
+    "shear_stress_def": {"name": "せん断応力の定義 τ=P/A（せん断面）", "pre": ["unit_conv", "rearrange", "area"]},
+    "shear_hooke": {"name": "せん断ひずみと横弾性係数 τ=Gγ・λ=γL", "pre": ["shear_stress_def", "strain_def"]},
+    "strain_energy": {"name": "ひずみエネルギー U=Pδ/2（荷重と変形の線の下の面積）", "pre": ["area"]},
+    "strain_energy_axial": {"name": "棒のひずみエネルギー U=P²L/(2AE)", "pre": ["strain_energy", "axial_deformation"]},
+    "strain_energy_shear": {"name": "せん断のひずみエネルギー U=P²L/(2AG)", "pre": ["strain_energy", "shear_hooke"]},
+    "impact_energy": {"name": "衝撃のエネルギーの保存（落下・衝突）", "pre": ["strain_energy"]},
 }
 
 
@@ -39,6 +55,10 @@ SKILL_CODES = (
     "unit_conv", "rearrange", "fraction_add", "linear_system", "solve_equation", "area", "graph_poly",
     "force_balance", "dist_load", "stress_def", "strain_def", "hooke", "axial_deformation",
     "compatibility", "indeterminate_bar",
+    # 2026-12-04
+    "trig_ratio", "force_components", "joint_equilibrium", "integral_poly", "width_function",
+    "centroid_shape", "centroid_composite", "centroid_integral", "shear_stress_def", "shear_hooke",
+    "strain_energy", "strain_energy_axial", "strain_energy_shear", "impact_energy",
 )
 
 
