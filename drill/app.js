@@ -3,7 +3,8 @@
 // URL: index.html#t=<トークン>[&st=<状態>][&k=<スキル,スキル>][&w=<週>][&s=<シード>][&lv=<スキル.レベル,…>]
 //   t  … 教員が学生ごとに発行するランダムなトークン（氏名・学籍番号は入らない）。無ければ練習モード（送らない）。
 //   st … これまでの結果（スキルごとの正解・不正解の数。py/drill/estimate.py の encode_state）。ここからレベルと確かめるスキルを決める。
-//        解き終わると新しい状態を結果と一緒にフローへ送り、フローが Teams（Flow bot）で新しいリンクを本人へ送る。
+//        解き終わった状態はこの端末（localStorage）に覚え、次に開いたときはリンクの st と新しい方を使う。結果はフローへ送り、先生側で記録する
+//        （2026-12-04 から Teams で次回用のリンクは送らない）。
 //   k  … 確かめるスキル（py/drill/skills.py の id）。無ければ、t があればおすすめ、無ければ選ぶ画面。
 //   lv … 練習モードで使うレベル（0〜4。例 lv=unit_conv.4,hooke.1）。t があれば st から決めるので使わない。
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
@@ -308,7 +309,7 @@ async function sendRecords() {
     const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: payload(true) });
     sentCount = records.length;
     $("send-status").textContent = resp.ok
-      ? "結果を記録しました。しばらくすると Teams に次回用のリンクが届きます（次はそのリンクから始めてください）。"
+      ? "結果を記録しました。この端末で次に開けば続きから始まります（ほかの端末では、次の成績まとめPDFのリンクから）。"
       : `記録できませんでした（${resp.status}）。`;
   } catch (e) {
     $("send-status").textContent = "記録できませんでした（通信エラー）。";
