@@ -15,6 +15,9 @@ for (const pair of (hash.get("lv") || "").split(",")) {
   const m = /^([a-z_0-9]+)\.([0-4])$/.exec(pair.trim());
   if (m) levels[m[1]] = Number(m[2]);
 }
+// 理解度の言葉（app.js と同じ）。lv があれば凡例を出す
+const LEVEL_WORDS = { 0: "まだ分からない", 1: "怪しい（苦手）", 2: "半々", 3: "だいたいできる", 4: "ほぼ確実" };
+if (Object.keys(levels).length) document.querySelectorAll(".lv-legend").forEach((e) => { e.hidden = false; });
 
 const data = await (await fetch("../py/drill/skills.json", { cache: "no-cache" })).json();
 const S = new Map(data.skills.map((s) => [s.id, s]));
@@ -103,7 +106,7 @@ function select(id) {
   const s = S.get(id);
   const names = (ids) => ids.map((x) => S.get(x).name).join("・") || "なし";
   document.getElementById("info").innerHTML =
-    `<h2>${s.name}</h2><p class="sub">${id in levels ? `今のレベル: ${levels[id]} / 4<br>` : ""}土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id))}</p>`
+    `<h2>${s.name}</h2><p class="sub">${id in levels ? `今のレベル: ${levels[id]} / 4（${LEVEL_WORDS[levels[id]]}）<br>` : ""}土台: ${names(s.pre)}<br>これを使う内容: ${names(users.get(id))}</p>`
     + `<p><a class="btn btn-accent" href="index.html#k=${id}">この内容を練習する</a></p>`;
 }
 function clearSel() {

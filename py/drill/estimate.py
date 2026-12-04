@@ -175,11 +175,22 @@ def _read_varints(data: bytes) -> List[int]:
     return out
 
 
+PRUNE_EVIDENCE = 0.05   # 最後の更新の時点で、根拠（薄めた正解＋不正解）がこれ未満のスキルはリンクに入れない
+
+
 def encode_state(state: dict) -> str:
+    """長さの目安: 1スキル約11字（番号が128以上なら約12字）。スキルが300あっても全部に根拠があって約3600字
+    （リンクの # 以降はサーバーへ送られないので、ブラウザ・Teams・PDF のリンクでは問題にならない長さ）。
+    根拠が薄れきったスキルは入れない（レベルは 0 のままで変わらない）。"""
     import base64
     rows = []
+    sk = state.get("skills") or {}
+    now = max((e["t"] for e in sk.values()), default=0.0)
     for skill in S.SKILLS:   # 並びを決める（同じ状態なら同じ文字列）
-        e = (state.get("skills") or {}).get(skill)
+        e = sk.get(skill)
+        if e and (e["a"] * _decay(now - e["t"], e.get("s", S_INIT))
+                  + e["b"] * _decay(now - e["t"], FAIL_HALF_LIFE_DAYS)) < PRUNE_EVIDENCE:
+            continue
         if e and skill in S.SKILL_CODES:
             a, b = round(e["a"] * 100), round(e["b"] * 100)
             if a + b > 0:
@@ -225,6 +236,6 @@ def _decode_packed(text: str) -> dict:
 
 def decode_state(text: str) -> dict:
     """encode_state の逆（古い形も読む）。形の合わない部分は捨てる。"""
-    text = (text or "")[:4000].strip()
+    text = (text or "")[:40000].strip()   # 約3000スキル分
     raw = _decode_old(text) if ("." in text or "," in text) else _decode_packed(text)
     return clean_state({"skills": raw})

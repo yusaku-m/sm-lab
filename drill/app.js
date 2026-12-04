@@ -115,10 +115,17 @@ if (ST_KEY) {
 }
 let recommended = [];      // 状態から決めたおすすめのスキル
 const nowSec = () => Date.now() / 1000;
+// 理解度の言葉（index.html・map.html の凡例と同じ）
+const LEVEL_WORDS = { 0: "まだ分からない", 1: "怪しい（苦手）", 2: "半々", 3: "だいたいできる", 4: "ほぼ確実" };
+function showLevelLegend() {
+  const on = Object.keys(levels).length > 0;
+  document.querySelectorAll(".lv-legend").forEach((e) => { e.hidden = !on; });
+}
 function levelPips(id) {
+  showLevelLegend();
   if (!(id in levels)) return "";
   const pips = [1, 2, 3, 4].map((k) => `<i class="${k <= levels[id] ? "on" : ""}"></i>`).join("");
-  return `<span class="levels" title="今のレベル ${levels[id]}/4">${pips}</span>`;
+  return `<span class="levels" title="今のレベル ${levels[id]}/4：${LEVEL_WORDS[levels[id]]}">${pips}</span>`;
 }
 
 const newSessionId = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
