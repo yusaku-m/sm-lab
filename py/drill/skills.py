@@ -31,6 +31,14 @@ SKILLS: Dict[str, dict] = {
 }
 
 
+# URL の状態（estimate.encode_state）でのスキルの番号＝この並びの位置。記録に残るので、足すときは末尾へ（並べ替え・削除しない）。
+SKILL_CODES = (
+    "unit_conv", "rearrange", "fraction_add", "linear_system", "solve_equation", "area", "graph_poly",
+    "force_balance", "dist_load", "stress_def", "strain_def", "hooke", "axial_deformation",
+    "compatibility", "indeterminate_bar",
+)
+
+
 def name(skill: str) -> str:
     return SKILLS[skill]["name"]
 
@@ -54,7 +62,9 @@ def ancestors(skill: str) -> List[str]:
 
 
 def _check_acyclic() -> None:
+    assert len(set(SKILL_CODES)) == len(SKILL_CODES), "SKILL_CODES が重複している"
     for s in SKILLS:
+        assert s in SKILL_CODES, f"{s} を SKILL_CODES の末尾に足す"
         assert s not in ancestors(s), f"スキルの前提が循環している: {s}"
         for p in SKILLS[s]["pre"]:
             assert p in SKILLS, f"{s} の前提 {p} が未定義"

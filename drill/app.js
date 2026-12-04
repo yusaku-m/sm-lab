@@ -65,13 +65,36 @@ let latestSt = params.get("st") || "";   // ここまでの回答を足した状
 // 端末に覚えておいた状態と、リンクの状態のうち新しい方を使う（まとめPDFの古いリンクから開いても、
 // 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた時刻（分。古いリンクは日）、同じなら回答の量（正解+不正解）。
 const ST_KEY = token ? "drill_st_" + token : "";
+function stAgePacked(st) {
+  // 新しい形（py/drill/estimate.py の encode_state）: base64url のバイト列。版 1・基準の分・[番号, 正解, 不正解, 基準からの分]…（varint）
+  let bytes;
+  try {
+    const b64 = st.replace(/-/g, "+").replace(/_/g, "/");
+    bytes = Array.from(atob(b64 + "=".repeat((4 - b64.length % 4) % 4)), (c) => c.charCodeAt(0));
+  } catch (e) { return [-1, 0]; }
+  const v = [];
+  let n = 0, mul = 1, open = false;
+  for (const b of bytes) {
+    n += (b & 0x7f) * mul; mul *= 128; open = true;
+    if (!(b & 0x80)) { v.push(n); n = 0; mul = 1; open = false; }
+  }
+  if (open || v.length < 2 || v[0] !== 1 || (v.length - 2) % 4) return [-1, 0];
+  let minute = -1, total = 0;
+  for (let i = 2; i < v.length; i += 4) {
+    minute = Math.max(minute, v[1] + v[i + 3]);
+    total += v[i + 1] + v[i + 2];
+  }
+  return [minute, total];
+}
 function stAge(st) {
+  st = (st || "").trim();
+  if (st && !/[.,]/.test(st)) return stAgePacked(st);
   let day = -1, n = 0;
-  for (const part of (st || "").split(",")) {
+  for (const part of st.split(",")) {
     const p = part.split(".");
     if (p.length !== 4 || !p.slice(1).every((x) => /^\d+$/.test(x))) continue;
     const t = Number(p[3]);
-    day = Math.max(day, t < 1000000 ? t * 1440 : t);   // 時刻は UNIX 分（2026-12-04 までのリンクは UNIX 日）
+    day = Math.max(day, t < 1000000 ? t * 1440 : t);   // 古い形の時刻は UNIX 分（2026-12-04 の昼までのリンクは UNIX 日）
     n += Number(p[1]) + Number(p[2]);
   }
   return [day, n];

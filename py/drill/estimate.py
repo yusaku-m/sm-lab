@@ -115,31 +115,91 @@ def choose_targets(lv: Dict[str, int], n: int = N_TARGETS, only: Optional[List[s
 
 # ---------------------------------------------------------------- URL に入れる形
 # 状態はリンク（#st=…）に入れて受け渡す（フローが解き終わるたびに Teams で新しいリンクを送る）。
-# 形: スキル.正解×100.不正解×100.時刻（UNIX 分）をカンマでつなぐ（整数だけ。使う文字は [a-z_0-9.,]）。
-# 時刻は 2026-12-04 まで UNIX 日だった（古いリンク）。100万未満なら日とみなして読む（分なら約2900万）。
+# 形（2026-12-04〜）: バイト列を base64url（英数字と - _ だけ）にしたもの。一見して中身が分からず、短い。
+#   版 1 / 基準の時刻（UNIX 分）/ スキルごとに [番号, 正解×100, 不正解×100, 基準からの分]。数はすべて varint。
+#   スキルの番号は skills.SKILL_CODES の位置（足すときは末尾へ。並べ替え・削除はしない）。
+# 古い形（スキル.正解×100.不正解×100.時刻 をカンマでつなぐ。時刻は UNIX 分、2026-12-04 の昼までは UNIX 日）も読む。
+#   古い形の時刻は 100万未満なら日とみなす（分なら約2900万）。
 # ページ（app.js の newerSt）は、端末に覚えた状態とリンクの状態のうち最後の時刻が新しい方を使う。
 
 OLD_DAY_LIMIT = 1_000_000   # これ未満の時刻は古いリンクの UNIX 日
+PACK_VERSION = 1
+
+
+def _varint(n: int) -> bytes:
+    out = bytearray()
+    n = max(0, int(n))
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | (0x80 if n else 0))
+        if not n:
+            return bytes(out)
+
+
+def _read_varints(data: bytes) -> List[int]:
+    out, n, shift = [], 0, 0
+    for b in data:
+        n |= (b & 0x7F) << shift
+        shift += 7
+        if not b & 0x80:
+            out.append(n)
+            n, shift = 0, 0
+        elif shift > 63:
+            raise ValueError("varint")
+    if shift:
+        raise ValueError("varint")
+    return out
 
 
 def encode_state(state: dict) -> str:
-    out = []
+    import base64
+    rows = []
     for skill in S.SKILLS:   # 並びを決める（同じ状態なら同じ文字列）
         e = (state.get("skills") or {}).get(skill)
-        if e:
+        if e and skill in S.SKILL_CODES:
             a, b = round(e["a"] * 100), round(e["b"] * 100)
             if a + b > 0:
-                out.append(f"{skill}.{a}.{b}.{int(e['t'] // 60)}")
-    return ",".join(out)
+                rows.append((S.SKILL_CODES.index(skill), a, b, int(e["t"] // 60)))
+    if not rows:
+        return ""
+    base = min(r[3] for r in rows)
+    data = _varint(PACK_VERSION) + _varint(base)
+    for code, a, b, t in rows:
+        data += _varint(code) + _varint(a) + _varint(b) + _varint(t - base)
+    return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 
-def decode_state(text: str) -> dict:
-    """encode_state の逆。形の合わない部分は捨てる。"""
+def _decode_old(text: str) -> dict:
     raw = {}
-    for part in (text or "")[:4000].split(","):
+    for part in text.split(","):
         p = part.strip().split(".")
         if len(p) != 4 or not all(x.isdigit() for x in p[1:]):
             continue
         t = int(p[3])
         raw[p[0]] = {"a": int(p[1]) / 100, "b": int(p[2]) / 100, "t": t * (86400.0 if t < OLD_DAY_LIMIT else 60.0)}
+    return raw
+
+
+def _decode_packed(text: str) -> dict:
+    import base64
+    try:
+        data = base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
+        v = _read_varints(data)
+    except (ValueError, TypeError):
+        return {}
+    if len(v) < 2 or v[0] != PACK_VERSION or (len(v) - 2) % 4:
+        return {}
+    raw = {}
+    for i in range(2, len(v), 4):
+        code, a, b, dt = v[i:i + 4]
+        if code < len(S.SKILL_CODES):
+            raw[S.SKILL_CODES[code]] = {"a": a / 100, "b": b / 100, "t": (v[1] + dt) * 60.0}
+    return raw
+
+
+def decode_state(text: str) -> dict:
+    """encode_state の逆（古い形も読む）。形の合わない部分は捨てる。"""
+    text = (text or "")[:4000].strip()
+    raw = _decode_old(text) if ("." in text or "," in text) else _decode_packed(text)
     return clean_state({"skills": raw})
