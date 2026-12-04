@@ -66,7 +66,8 @@ let latestSt = params.get("st") || "";   // ここまでの回答を足した状
 // 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた時刻（分。古いリンクは日）、同じなら回答の量（正解+不正解）。
 const ST_KEY = token ? "drill_st_" + token : "";
 function stAgePacked(st) {
-  // 新しい形（py/drill/estimate.py の encode_state）: base64url のバイト列。版 1・基準の分・[番号, 正解, 不正解, 基準からの分]…（varint）
+  // 新しい形（py/drill/estimate.py の encode_state）: base64url のバイト列。版・基準の分・[番号, 正解, 不正解, 基準からの分(, 安定度)]…（varint）
+  // 版 1 はスキルごとに4つ、版 2（2026-12-04〜、安定度つき）は5つ。
   let bytes;
   try {
     const b64 = st.replace(/-/g, "+").replace(/_/g, "/");
@@ -78,9 +79,10 @@ function stAgePacked(st) {
     n += (b & 0x7f) * mul; mul *= 128; open = true;
     if (!(b & 0x80)) { v.push(n); n = 0; mul = 1; open = false; }
   }
-  if (open || v.length < 2 || v[0] !== 1 || (v.length - 2) % 4) return [-1, 0];
+  const k = { 1: 4, 2: 5 }[v[0]];
+  if (open || v.length < 2 || !k || (v.length - 2) % k) return [-1, 0];
   let minute = -1, total = 0;
-  for (let i = 2; i < v.length; i += 4) {
+  for (let i = 2; i < v.length; i += k) {
     minute = Math.max(minute, v[1] + v[i + 3]);
     total += v[i + 1] + v[i + 2];
   }

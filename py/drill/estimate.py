@@ -1,8 +1,15 @@
 """スキルごとの実力（根拠）の更新・レベル・出題するスキルの選び方。標準ライブラリだけ（sm-lab のページでも同じ計算をする）。
 
-状態（state）は JSON にそのまま書ける dict: {"v": 1, "skills": {スキル: {"a": 正解, "b": 不正解, "t": 最後の更新の UNIX 秒}}}
-- 正解数 a・不正解数 b は、日がたつと半減期 `HALF_LIFE_DAYS` で薄める（忘れる・根拠が古くなる）。
+状態（state）は JSON にそのまま書ける dict:
+  {"v": 1, "skills": {スキル: {"a": 正解, "b": 不正解, "t": 最後の更新の UNIX 秒, "s": 安定度（日）}}}
+- 正解数 a は、日がたつとスキルごとの半減期＝安定度 s で薄める（忘れる）。不正解数 b は一定の半減期
+  `FAIL_HALF_LIFE_DAYS` で薄める（できなかったことは、できたと分かるまで覚えておく。安定度で薄めると苦手が数日で消える）。
+- 安定度は忘却曲線と分散学習に合わせて変える（2026-12-04）: 初めは `S_INIT` 日。前回から s の `SPACING` 倍以上
+  あけて正解したら `S_GROW` 倍に延ばす（同じ回に続けて正解しても延ばさない）。間違えたら `S_FAIL` 倍に縮める。
+  一度できても数日でまた聞かれ、できるたびに次に聞かれるまでの間が 1週 → 3週 → 2か月… と伸びる。
+  値は推測なので、記録がたまったら（前回の正解からの日数と次の正答率で）合わせ直す。
 - 上のスキルに正解したら、その土台（前提をたどった全部）にも `SOFT_CREDIT` 問ぶんの正解を足す（できているはずなので）。
+  間をあけて使えていれば土台の安定度も少し延ばす（1 + (S_GROW-1)×SOFT_CREDIT 倍）。
 - レベル: 根拠（a+b）が 1 未満なら 0（まだ分からない）。正答率の推定 (a+1)/(a+b+2) が 0.4 未満 1・0.6 未満 2・0.8 未満 3・
   それ以上 4（ただし 4 は根拠 3 以上のときだけ。少ない根拠で「確実」にしない）。
 
@@ -15,7 +22,12 @@ from typing import Dict, Iterable, List, Optional
 
 from . import skills as S
 
-HALF_LIFE_DAYS = 42.0
+FAIL_HALF_LIFE_DAYS = 42.0
+S_INIT = 3.0      # 初めの安定度（日）
+S_GROW = 2.5      # 間をあけて正解したときの倍率
+S_FAIL = 0.5      # 間違えたときの倍率
+S_MIN, S_MAX = 1.0, 365.0
+SPACING = 0.5     # 前回から 安定度×これ 以上あいていれば「間をあけた」
 SOFT_CREDIT = 0.3
 N_TARGETS = 3
 
@@ -35,22 +47,31 @@ def clean_state(state) -> dict:
             continue
         try:
             a, b, t = float(e["a"]), float(e["b"]), float(e["t"])
+            s = float(e.get("s", S_INIT))
         except (KeyError, TypeError, ValueError):
             continue
         if 0 <= a <= 1e4 and 0 <= b <= 1e4:
-            out["skills"][name] = {"a": a, "b": b, "t": t}
+            s = min(S_MAX, max(S_MIN, s)) if s == s else S_INIT
+            out["skills"][name] = {"a": a, "b": b, "t": t, "s": s}
     return out
 
 
-def _decay(dt_s: float) -> float:
-    return 0.5 ** (max(0.0, dt_s) / 86400 / HALF_LIFE_DAYS)
+def _decay(dt_s: float, s_days: float) -> float:
+    return 0.5 ** (max(0.0, dt_s) / 86400 / s_days)
 
 
 def _add(sk: dict, skill: str, ok: float, weight: float, when: float) -> None:
-    e = sk.setdefault(skill, {"a": 0.0, "b": 0.0, "t": when})
-    d = _decay(when - e["t"])
+    e = sk.setdefault(skill, {"a": 0.0, "b": 0.0, "t": when, "s": S_INIT})
+    s = e.get("s", S_INIT)
+    dt = when - e["t"]
+    d, df = _decay(dt, s), _decay(dt, FAIL_HALF_LIFE_DAYS)
+    if ok >= 1 and dt >= SPACING * s * 86400:
+        s *= 1 + (S_GROW - 1) * weight
+    elif ok < 1 and weight >= 1:
+        s *= S_FAIL
+    e["s"] = round(min(S_MAX, max(S_MIN, s)), 1)
     e["a"] = round(e["a"] * d + weight * ok, 4)
-    e["b"] = round(e["b"] * d + weight * (1 - ok), 4)
+    e["b"] = round(e["b"] * df + weight * (1 - ok), 4)
     e["t"] = max(e["t"], when)
 
 
@@ -89,8 +110,8 @@ def levels(state: dict, now: float) -> Dict[str, int]:
     out = {}
     for skill, e in (state.get("skills") or {}).items():
         if skill in S.SKILLS:
-            d = _decay(now - e["t"])
-            lv = level_of(e["a"] * d, e["b"] * d)
+            dt = now - e["t"]
+            lv = level_of(e["a"] * _decay(dt, e.get("s", S_INIT)), e["b"] * _decay(dt, FAIL_HALF_LIFE_DAYS))
             if lv:
                 out[skill] = lv
     return out
@@ -116,14 +137,16 @@ def choose_targets(lv: Dict[str, int], n: int = N_TARGETS, only: Optional[List[s
 # ---------------------------------------------------------------- URL に入れる形
 # 状態はリンク（#st=…）に入れて受け渡す（フローが解き終わるたびに Teams で新しいリンクを送る）。
 # 形（2026-12-04〜）: バイト列を base64url（英数字と - _ だけ）にしたもの。一見して中身が分からず、短い。
-#   版 1 / 基準の時刻（UNIX 分）/ スキルごとに [番号, 正解×100, 不正解×100, 基準からの分]。数はすべて varint。
+#   版 2 / 基準の時刻（UNIX 分）/ スキルごとに [番号, 正解×100, 不正解×100, 基準からの分, 安定度×10（日）]。数はすべて varint。
+#   版 1（2026-12-04 の安定度より前）は安定度が無く、読むと S_INIT にする。
 #   スキルの番号は skills.SKILL_CODES の位置（足すときは末尾へ。並べ替え・削除はしない）。
 # 古い形（スキル.正解×100.不正解×100.時刻 をカンマでつなぐ。時刻は UNIX 分、2026-12-04 の昼までは UNIX 日）も読む。
 #   古い形の時刻は 100万未満なら日とみなす（分なら約2900万）。
 # ページ（app.js の newerSt）は、端末に覚えた状態とリンクの状態のうち最後の時刻が新しい方を使う。
 
 OLD_DAY_LIMIT = 1_000_000   # これ未満の時刻は古いリンクの UNIX 日
-PACK_VERSION = 1
+PACK_VERSION = 2
+_STRIDE = {1: 4, 2: 5}
 
 
 def _varint(n: int) -> bytes:
@@ -160,13 +183,13 @@ def encode_state(state: dict) -> str:
         if e and skill in S.SKILL_CODES:
             a, b = round(e["a"] * 100), round(e["b"] * 100)
             if a + b > 0:
-                rows.append((S.SKILL_CODES.index(skill), a, b, int(e["t"] // 60)))
+                rows.append((S.SKILL_CODES.index(skill), a, b, int(e["t"] // 60), round(e.get("s", S_INIT) * 10)))
     if not rows:
         return ""
     base = min(r[3] for r in rows)
     data = _varint(PACK_VERSION) + _varint(base)
-    for code, a, b, t in rows:
-        data += _varint(code) + _varint(a) + _varint(b) + _varint(t - base)
+    for code, a, b, t, s in rows:
+        data += _varint(code) + _varint(a) + _varint(b) + _varint(t - base) + _varint(s)
     return base64.urlsafe_b64encode(data).decode("ascii").rstrip("=")
 
 
@@ -188,13 +211,15 @@ def _decode_packed(text: str) -> dict:
         v = _read_varints(data)
     except (ValueError, TypeError):
         return {}
-    if len(v) < 2 or v[0] != PACK_VERSION or (len(v) - 2) % 4:
+    k = _STRIDE.get(v[0] if v else -1)
+    if len(v) < 2 or not k or (len(v) - 2) % k:
         return {}
     raw = {}
-    for i in range(2, len(v), 4):
+    for i in range(2, len(v), k):
         code, a, b, dt = v[i:i + 4]
         if code < len(S.SKILL_CODES):
-            raw[S.SKILL_CODES[code]] = {"a": a / 100, "b": b / 100, "t": (v[1] + dt) * 60.0}
+            raw[S.SKILL_CODES[code]] = {"a": a / 100, "b": b / 100, "t": (v[1] + dt) * 60.0,
+                                        "s": v[i + 4] / 10 if k == 5 else S_INIT}
     return raw
 
 
