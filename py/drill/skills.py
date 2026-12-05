@@ -10,6 +10,9 @@ import re
 from typing import Dict, List
 
 SKILLS: Dict[str, dict] = {
+    # スキル名に書く式は、小テストで参考資料として配る式（REFERENCE_FORMULAS）だけ（2026-12-05 ユーザー指示。
+    # 覚える・導く式を名前に書くとトレーニングにならない）。selftest が確かめる。
+    # "any": 前提のうち、問題ごとにどれか1つを使うもの（形・次数）。問題は使ったものを `uses` に持ち、間違えたらそこへ下りる。
     # 数学
     "unit_conv": {"name": "単位の換算（mm↔m・kN↔N・MPa=N/mm²・GPa）", "pre": []},
     "rearrange": {"name": "式の変形（移項・分数式）", "pre": []},
@@ -17,7 +20,8 @@ SKILLS: Dict[str, dict] = {
     "linear_system": {"name": "連立一次方程式", "pre": ["rearrange"]},
     "solve_equation": {"name": "式を整理して解く（両辺に掛けて分母を払う・くくる）",
                        "pre": ["rearrange", "fraction_add", "linear_system"]},
-    "area": {"name": "面積（円・長方形・三角形）", "pre": []},
+    # 面積・断面二次モーメントは、見た目は1つのスキルのまま、形ごとの項目（FACETS）を内部に持つ（2026-12-05 ユーザー指示）
+    "area": {"name": "図形の面積", "pre": []},
     # 関数のグラフは次数ごと（2026-12-04 ユーザー指示。旧 graph_poly を分けた。記録の graph_poly は teacher が問題のクラスで振り分ける）
     "graph_linear": {"name": "1次関数のグラフ", "pre": []},
     "graph_quadratic": {"name": "2次関数のグラフ（平方完成・因数分解）", "pre": ["graph_linear"]},
@@ -25,61 +29,76 @@ SKILLS: Dict[str, dict] = {
     # 力学
     "force_balance": {"name": "力のつり合い（軸力）", "pre": ["rearrange"]},
     "dist_load": {"name": "分布荷重の大きさ $w(x)$", "pre": ["graph_linear"]},
+    # 2026-12-05 グラフの次数ごとの上の問題（荷重を積分するたびに次数が上がる）
+    "moment_shape": {"name": "荷重の種類と曲げモーメントの分布の形（1次・2次・3次）",
+                     "pre": ["dist_load", "graph_linear", "graph_quadratic", "graph_cubic"],
+                     "any": ["graph_linear", "graph_quadratic", "graph_cubic"]},
     # 材料力学（引張・圧縮）
     "stress_def": {"name": r"応力の定義 $\sigma=\frac{P}{A}$", "pre": ["unit_conv", "rearrange", "area"]},
     "strain_def": {"name": r"ひずみの定義 $\varepsilon=\frac{\delta}{L}$", "pre": ["unit_conv", "rearrange"]},
+    "poisson_ratio": {"name": r"ポアソン比 $\nu=-\frac{\varepsilon'}{\varepsilon}$", "pre": ["strain_def"]},
     "hooke": {"name": r"フックの法則 $\sigma=E\varepsilon$", "pre": ["stress_def", "strain_def"]},
-    "axial_deformation": {"name": r"棒の伸び $\delta=\frac{PL}{AE}$", "pre": ["hooke", "force_balance"]},
+    "axial_deformation": {"name": "棒の伸び", "pre": ["hooke", "force_balance"]},
     # 適合条件は部材のつながり（一方が伸びた分だけ他方が縮む・同じだけ縮む）だけで決まり、伸びの式は要らない（2026-12-04 ユーザー指摘）。
-    # 伸びの式 δ=PL/(AE) は、適合条件に入れて解く不静定の棒の前提にする。
+    # 伸びの式は、適合条件に入れて解く不静定の棒の前提にする。
     "compatibility": {"name": "適合条件（変形のつながり）", "pre": []},
     "indeterminate_bar": {"name": "不静定の棒を解く（つり合い＋適合条件）",
                           "pre": ["compatibility", "axial_deformation", "solve_equation"]},
     # 2026-12-04 追加（3ME 後期9週 図心・4ME 後期7〜8週 ひずみエネルギー・トラス）
     "trig_ratio": {"name": "三角比（sin・cos・tan と辺の長さ）", "pre": []},
-    "force_components": {"name": r"力の分解（分力 $F\cos\theta$・$F\sin\theta$）", "pre": ["trig_ratio"]},
-    "joint_equilibrium": {"name": "節点のつり合い（トラスの部材の軸力）", "pre": ["force_components", "force_balance"]},
+    "force_components": {"name": "力の分解（分力）", "pre": ["trig_ratio"]},
+    "joint_equilibrium": {"name": "節点のつり合い（トラスの部材の軸力）", "pre": ["force_components", "linear_system"]},
     "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
     "width_function": {"name": "直線的に変わる幅 $b(y)$ の式", "pre": ["graph_linear"]},
     "centroid_shape": {"name": "基本の図形の図心の位置", "pre": []},
-    "centroid_composite": {"name": r"組み合わせた図形の図心 $\frac{\Sigma Ay}{\Sigma A}$", "pre": ["area", "centroid_shape"]},
-    "centroid_integral": {"name": r"積分で図心を求める（横の帯 $\mathrm{d}A=b(y)\,\mathrm{d}y$）",
+    "centroid_composite": {"name": "組み合わせた図形の図心", "pre": ["area", "centroid_shape"]},
+    "centroid_integral": {"name": "積分で図心を求める（横の帯に分ける）",
                           "pre": ["integral_poly", "width_function", "centroid_composite"]},
-    "shear_stress_def": {"name": r"せん断応力の定義 $\tau=\frac{P}{A}$（せん断面）", "pre": ["unit_conv", "rearrange", "area"]},
-    "shear_hooke": {"name": r"せん断ひずみと横弾性係数 $\tau=G\gamma$・$\lambda=\gamma L$", "pre": ["shear_stress_def", "strain_def"]},
-    "strain_energy": {"name": r"ひずみエネルギー $U=\frac{1}{2}P\delta$（荷重と変形の線の下の面積）", "pre": ["area"]},
+    "shear_stress_def": {"name": r"せん断応力の定義 $\tau=\frac{P}{A}$（せん断面）",
+                         "pre": ["unit_conv", "rearrange", "area"]},
+    "shear_hooke": {"name": r"せん断ひずみと横弾性係数 $\tau=G\gamma$", "pre": ["shear_stress_def", "strain_def"]},
+    "strain_energy": {"name": "ひずみエネルギー（荷重と変形の線図）", "pre": ["area"]},
     "strain_energy_axial": {"name": r"棒のひずみエネルギー $U=\frac{P^2L}{2AE}$", "pre": ["strain_energy", "axial_deformation"]},
     "strain_energy_shear": {"name": r"せん断のひずみエネルギー $U=\frac{P^2L}{2AG}$", "pre": ["strain_energy", "shear_hooke"]},
     "impact_energy": {"name": "衝撃のエネルギーの保存（落下・衝突）",
                       "pre": ["strain_energy", "potential_energy", "kinetic_energy"]},
     # 2026-12-04 夜に追加（衝撃荷重に要るエネルギー・回転、モーメント・曲げ・ねじり）
-    "potential_energy": {"name": "位置エネルギー $mgh$", "pre": ["unit_conv"]},
-    "kinetic_energy": {"name": r"運動エネルギー $\frac{1}{2}mv^2$", "pre": ["unit_conv"]},
-    "angular_velocity": {"name": r"回転数と角速度 $\omega=\frac{2\pi n}{60}$", "pre": ["unit_conv"]},
-    "rotational_energy": {"name": r"回転体の運動エネルギー $\frac{1}{2}I\omega^2$", "pre": ["kinetic_energy", "angular_velocity"]},
-    "power_torque": {"name": r"動力 $P=T\omega$", "pre": ["angular_velocity"]},
-    "spring_constant_bar": {"name": r"棒のばね定数 $k=\frac{AE}{L}$", "pre": ["axial_deformation"]},
-    "impact_factor": {"name": r"落下による最大の伸び $\delta=\delta_{st}(1+\sqrt{1+2h/\delta_{st}})$", "pre": ["impact_energy", "solve_equation"]},
-    "moment_of_force": {"name": "力のモーメント $M=Fd$（向きと符号）", "pre": ["unit_conv"]},
+    "potential_energy": {"name": "位置エネルギー", "pre": ["unit_conv"]},
+    "kinetic_energy": {"name": "運動エネルギー", "pre": ["unit_conv"]},
+    "angular_velocity": {"name": "回転数と角速度", "pre": ["unit_conv"]},
+    "rotational_energy": {"name": "回転体の運動エネルギー", "pre": ["kinetic_energy", "angular_velocity"]},
+    "power_torque": {"name": r"動力 $H=T\omega$", "pre": ["angular_velocity"]},
+    "spring_constant_bar": {"name": "棒のばね定数", "pre": ["axial_deformation"]},
+    "impact_factor": {"name": "落下による最大の伸び（衝撃係数）", "pre": ["impact_energy", "solve_equation"]},
+    "moment_of_force": {"name": "力のモーメント（向きと符号）", "pre": ["unit_conv"]},
     "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance"]},
-    # 断面二次モーメントは形で分けた（2026-12-05 ユーザー指示。旧 moment_of_inertia は RETIRED）
-    "moi_rect": {"name": r"長方形の断面二次モーメント $\frac{bh^3}{12}$", "pre": ["area"]},
-    "moi_circle": {"name": r"円の断面二次モーメント $\frac{\pi d^4}{64}$", "pre": ["area"]},
-    "moi_triangle": {"name": r"三角形の断面二次モーメント $\frac{bh^3}{36}$（図心）・$\frac{bh^3}{12}$（底辺）", "pre": ["moi_rect"]},
-    "moi_hollow": {"name": "中空円・箱形の断面二次モーメント（外側−内側）", "pre": ["moi_rect", "moi_circle"]},
-    "moi_h": {"name": "H形・I形の断面二次モーメント（外形−切り欠き）", "pre": ["moi_hollow"]},
-    "moi_t": {"name": "T形の断面二次モーメント（図心へ平行軸の定理で移して足す）", "pre": ["parallel_axis", "centroid_composite"]},
-    "parallel_axis": {"name": "平行軸の定理 $I=I_G+Ae^2$", "pre": ["moi_rect"]},
-    "section_modulus": {"name": r"断面係数 $Z=\frac{I}{e}$（$\frac{bh^2}{6}$・$\frac{\pi d^3}{32}$）", "pre": ["moi_rect", "moi_circle"]},
+    # 断面二次モーメント: 形ごとの項目は FACETS。T形だけは平行軸の定理・組み合わせた図形の図心も使う（facet_pre。
+    # 平行軸の定理の土台が断面二次モーメントなので、関連図の前提には入れない＝循環しない）
+    "moment_of_inertia": {"name": r"断面二次モーメント $I=\int_A y^2\,\mathrm{d}A$", "pre": ["area"],
+                          "facet_pre": {"t": ["parallel_axis", "centroid_composite"]}},
+    "parallel_axis": {"name": "平行軸の定理", "pre": ["moment_of_inertia"]},
+    "section_modulus": {"name": r"断面係数 $Z=\frac{I}{y_c}$", "pre": ["moment_of_inertia"]},
     "bending_stress": {"name": r"曲げ応力 $\sigma=\frac{M}{Z}$", "pre": ["section_modulus", "unit_conv"]},
-    "polar_moment": {"name": r"断面二次極モーメント $I_p=\frac{\pi d^4}{32}$・極断面係数 $Z_p=\frac{\pi d^3}{16}$", "pre": ["area"]},
+    "polar_moment": {"name": "断面二次極モーメント・極断面係数", "pre": ["area"]},
     "torsion_stress": {"name": r"ねじりのせん断応力 $\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}$", "pre": ["polar_moment"]},
     # 2026-12-05 衝撃荷重を引張・せん断・ねじり・曲げに分けたときに足した（各変形のばね定数・ひずみエネルギー）
-    "spring_constant_shear": {"name": r"せん断のブロックのばね定数 $k=\frac{AG}{L}$", "pre": ["shear_hooke"]},
+    "spring_constant_shear": {"name": "せん断のブロックのばね定数", "pre": ["shear_hooke"]},
     "torsion_angle": {"name": r"ねじれ角 $\varphi=\frac{TL}{GI_p}$", "pre": ["polar_moment", "shear_hooke"]},
-    "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=\frac{1}{2}T\varphi=\frac{T^2L}{2GI_p}$", "pre": ["strain_energy", "torsion_angle"]},
-    "cantilever_deflection": {"name": r"はりのたわみの公式 $\frac{PL^3}{3EI}$・$\frac{PL^3}{48EI}$", "pre": ["moi_rect"]},
-    "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=\frac{1}{2}P\delta$・$\frac{M^2L}{2EI}$", "pre": ["strain_energy", "cantilever_deflection"]},
+    "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=\frac{T^2L}{2GI_p}$", "pre": ["strain_energy", "torsion_angle"]},
+    "cantilever_deflection": {"name": r"はりのたわみの公式 $\delta=\frac{PL^3}{3EI}$・$\delta=\frac{PL^3}{48EI}$", "pre": ["moment_of_inertia"]},
+    "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=\int\frac{M^2}{2EI}\,\mathrm{d}x$", "pre": ["strain_energy", "cantilever_deflection"]},
+}
+
+# スキル名に書いてよい式（小テストの参考資料にあるもの。2026-12-05 ユーザー指示）。資料: 材料定数抜粋（3ME・4ME）・
+# 平面応力参考資料・各種静定梁のたわみ（4ME）。記号は問題と同じものに読み替える（資料の J → I_p、D → EI、y_c はそのまま）。
+# 式でない記号（$w(x)$・$b(y)$・$x$）はこの表に無くてよい。資料にある式は増やしてよいが、無い式を足さない。
+REFERENCE_FORMULAS = {
+    r"\sigma=\frac{P}{A}", r"\tau=\frac{P}{A}", r"\varepsilon=\frac{\delta}{L}", r"\gamma=\frac{\delta}{L}",
+    r"\sigma=E\varepsilon", r"\tau=G\gamma", r"\nu=-\frac{\varepsilon'}{\varepsilon}", r"G=\frac{E}{2(1+\nu)}",
+    r"\sigma_a=\frac{\sigma_s}{n}", r"\varphi=\frac{TL}{GI_p}", r"\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}", r"Z_p=\frac{I_p}{R}",
+    r"U=\frac{P^2L}{2AE}", r"U=\frac{P^2L}{2AG}", r"U=\frac{T^2L}{2GI_p}", r"U=\int\frac{M^2}{2EI}\,\mathrm{d}x",
+    r"\sigma=\frac{M}{Z}", r"Z=\frac{I}{y_c}", r"I_p=2I", r"H=T\omega",
+    r"\delta=\frac{PL^3}{3EI}", r"\delta=\frac{PL^3}{48EI}", r"I=\int_A y^2\,\mathrm{d}A", r"I_p=\int_A r^2\,\mathrm{d}A",
 }
 
 
@@ -101,10 +120,25 @@ SKILL_CODES = (
     "spring_constant_shear", "torsion_angle", "strain_energy_torsion", "cantilever_deflection", "strain_energy_bending",
     # 2026-12-05 断面二次モーメントを形で分けた
     "moi_rect", "moi_circle", "moi_triangle", "moi_hollow", "moi_h", "moi_t",
+    # 2026-12-05 ポアソン比・曲げモーメントの分布の形。面積・断面二次モーメントの形ごとの項目（FACETS）
+    "poisson_ratio", "moment_shape",
+    "area/circle", "area/rect", "area/triangle", "moment_of_inertia/rect", "moment_of_inertia/circle",
+    "moment_of_inertia/triangle", "moment_of_inertia/hollow", "moment_of_inertia/h", "moment_of_inertia/t",
 )
 
 # もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）
-RETIRED = {"graph_poly", "moment_of_inertia"}
+RETIRED = {"graph_poly", "moi_rect", "moi_circle", "moi_triangle", "moi_hollow", "moi_h", "moi_t"}
+# 2026-12-05 に一度 moi_* に分けたが、見た目は1つに戻して形は FACETS にした（moi_* の記録は teacher が問題のクラスで戻す）
+
+# 見た目は1つのスキルの中の、形ごとの項目（2026-12-05 ユーザー指示「内部にこっそり図形別パラメータ」）。id は「スキル/項目」。
+# 問題の種類（Drill.VARIANTS）が使う項目を持ち、実力は項目ごとにも数える。画面のレベルは、根拠のある項目のレベルの最小
+# （怪しい形が1つでもあれば低く出す。まだ解いていない形は数えない。estimate.levels）。回は項目のレベルの低い形を選んで出す。
+FACETS: Dict[str, Dict[str, str]] = {
+    "area": {"circle": "円", "rect": "長方形・正方形", "triangle": "三角形"},
+    "moment_of_inertia": {"rect": "長方形", "circle": "円", "triangle": "三角形", "hollow": "中空円・箱形",
+                          "h": "H形・I形", "t": "T形"},
+}
+FACET_IDS = [f"{k}/{f}" for k, fs in FACETS.items() for f in fs]
 
 
 def name(skill: str) -> str:
@@ -118,7 +152,7 @@ def name(skill: str) -> str:
 # √ の中は斜線のまま（√ に分数を入れると高すぎる）
 _TEX_SYMBOLS = {r"\varepsilon": "ε", r"\varphi": "φ", r"\sigma": "σ", r"\delta": "δ", r"\tau": "τ", r"\gamma": "γ",
                 r"\lambda": "λ", r"\omega": "ω", r"\theta": "θ", r"\Sigma": "Σ", r"\pi": "π",
-                r"\cos": " cos", r"\sin": " sin", r"\tan": " tan", r"\,": ""}
+                r"\cos": " cos", r"\sin": " sin", r"\tan": " tan", r"\,": "", r"\nu": "ν", r"\int_A": "∫", r"\int": "∫"}
 _SUPERSCRIPTS = {"2": "²", "3": "³", "4": "⁴"}
 
 
@@ -159,16 +193,33 @@ def prerequisites(skill: str) -> List[str]:
     return list(SKILLS[skill]["pre"])
 
 
-def ancestors(skill: str) -> List[str]:
-    """前提をたどれるところまで（近い順・重複なし）。"""
+def prerequisites_for(skill: str, uses=None) -> List[str]:
+    """その問題で実際に使った前提。"any"（次数のどれか1つ）のうち uses に入っているものだけを残す
+    （uses にどれも無ければ全部。種類の無い問題・古い記録）。uses に入っている項目の facet_pre を足す（T形 → 平行軸の定理）。"""
+    pre, alts = SKILLS[skill]["pre"], SKILLS[skill].get("any", [])
+    picked = [a for a in alts if uses and a in uses]
+    out = [p for p in pre if p not in alts or not picked or p in picked]
+    for f, extra in SKILLS[skill].get("facet_pre", {}).items():
+        if uses and f"{skill}/{f}" in uses:
+            out += [e for e in extra if e not in out]
+    return out
+
+
+def facet_name(fid: str) -> str:
+    skill, f = fid.split("/", 1)
+    return f"{plain_name(skill).split(' ')[0]}（{FACETS[skill][f]}）"
+
+
+def ancestors(skill: str, uses=None) -> List[str]:
+    """前提をたどれるところまで（近い順・重複なし）。uses を渡すと、形・次数はその問題で使ったものだけをたどる。"""
     out: List[str] = []
-    frontier = prerequisites(skill)
+    frontier = prerequisites_for(skill, uses)
     while frontier:
         nxt = []
         for s in frontier:
-            if s not in out:
+            if s not in out and s != skill:
                 out.append(s)
-                nxt += prerequisites(s)
+                nxt += prerequisites_for(s, uses)
         frontier = nxt
     return out
 
@@ -180,6 +231,12 @@ def _check_acyclic() -> None:
         assert s not in ancestors(s), f"スキルの前提が循環している: {s}"
         for p in SKILLS[s]["pre"]:
             assert p in SKILLS, f"{s} の前提 {p} が未定義"
+        for p in SKILLS[s].get("any", []):
+            assert p in SKILLS[s]["pre"], f"{s} の any の {p} が pre に無い"
+        for f, extra in SKILLS[s].get("facet_pre", {}).items():
+            assert f in FACETS.get(s, {}) and all(e in SKILLS for e in extra), f"{s} の facet_pre {f}"
+    for fid in FACET_IDS:
+        assert fid in SKILL_CODES, f"{fid} を SKILL_CODES の末尾に足す"
 
 
 _check_acyclic()

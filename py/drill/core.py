@@ -114,9 +114,15 @@ class Drill:
     skill: str = ""
     unit: str = ""                   # 数値の選択肢の単位（TeX の \\mathrm に入れる）
     max_tries: int = 50
+    # 形・次数で分けた問題（2026-12-05）: 種類 → その種類で使う下のスキル（skills の "any" のどれか）。
+    # generate() で pick_variant(rng) を呼ぶと self.variant・self.uses が決まる。回（session）は uses のレベルが低い種類を
+    # 選んで出し（seed を変えて探す。seed だけで同じ問題を作り直せるように）、間違えたら uses のスキルへ下りる。
+    VARIANTS: Dict[str, List[str]] = {}
 
     def __init__(self, seed: int = 0):
         self.seed = seed
+        self.variant = ""
+        self.uses: List[str] = []
         rng = random.Random(seed)
         for _ in range(self.max_tries):
             self.answer: Optional[float] = None
@@ -134,6 +140,11 @@ class Drill:
         rng.shuffle(self.choices)
         for i, c in enumerate(self.choices):
             c.key = "abcd"[i]
+
+    def pick_variant(self, rng: random.Random) -> str:
+        self.variant = rng.choice(sorted(self.VARIANTS))
+        self.uses = list(self.VARIANTS[self.variant])
+        return self.variant
 
     # --- サブクラスが書くもの
     def generate(self, rng: random.Random) -> None:

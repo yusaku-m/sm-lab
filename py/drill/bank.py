@@ -228,22 +228,43 @@ class AxialForceBalance(Drill):
 @register
 class StressDefinition(Drill):
     """丸棒の垂直応力の式（数値は π が入って計算がややこしいので文字式で答える。2026-12-04 ユーザー指示）。
-    断面積を πd²（diameter_as_radius）・πd²/2（area_half）にする誤り・逆数（inverted）を見分ける。"""
+    断面積を πd²（diameter_as_radius）・πd²/2（area_half）にする誤り・逆数（inverted）を見分ける。
+    断面は丸棒（円の面積）と角棒（長方形の面積）（2026-12-05。苦手な形の方を出す）。"""
     skill = "stress_def"
+    VARIANTS = {'circle': ['area/circle'], 'rect': ['area/rect']}
 
     def generate(self, rng):
-        self.choices = [Choice("", r"$\sigma = \dfrac{4P}{\pi d^2}$", ""),
-                        Choice("", r"$\sigma = \dfrac{P}{\pi d^2}$", "diameter_as_radius"),
-                        Choice("", r"$\sigma = \dfrac{2P}{\pi d^2}$", "area_half"),
-                        Choice("", r"$\sigma = \dfrac{\pi d^2}{4P}$", "inverted")]
-        self.figure = G.svg(400, 125, _round_bar(70, 225, 52))
+        if self.pick_variant(rng) == "circle":
+            self.choices = [Choice("", r"$\sigma = \dfrac{4P}{\pi d^2}$", ""),
+                            Choice("", r"$\sigma = \dfrac{P}{\pi d^2}$", "diameter_as_radius"),
+                            Choice("", r"$\sigma = \dfrac{2P}{\pi d^2}$", "area_half"),
+                            Choice("", r"$\sigma = \dfrac{\pi d^2}{4P}$", "inverted")]
+            self.figure = G.svg(400, 125, _round_bar(70, 225, 52))
+            return
+        self.choices = [Choice("", r"$\sigma = \dfrac{P}{bh}$", ""),
+                        Choice("", r"$\sigma = \dfrac{2P}{bh}$", "area_half"),
+                        Choice("", r"$\sigma = \dfrac{P}{2(b + h)}$", "perimeter"),
+                        Choice("", r"$\sigma = \dfrac{bh}{P}$", "inverted")]
+        x1, x2, yc = 70, 225, 52
+        body = G.rect(x1, yc - 17, x2 - x1, 34, "#fff")
+        body += G.arrow(x1, yc, x1 - 42, yc, G.BLUE, 1.8) + G.arrow(x2, yc, x2 + 42, yc, G.BLUE, 1.8)
+        body += _lab(x1 - 22, yc - 10, "P", color=G.BLUE, size=14) + _lab(x2 + 22, yc - 10, "P", color=G.BLUE, size=14)
+        cx = 332
+        body += G.rect(cx - 22, yc - 15, 44, 30, "#dfe5e8")
+        body += G.dim(cx - 22, cx + 22, yc + 30, "") + _lab(cx, yc + 48, "b") + G.vdim(cx + 34, yc - 15, yc + 15, "")
+        body += _lab(cx + 44, yc + 5, "h", anchor="start") + G.text(cx, yc - 26, "断面", 11, color=G.MUTED, italic=False)
+        self.figure = G.svg(400, 125, body)
 
     def prompt(self):
-        return "直径 $d$ の丸棒に引張荷重 $P$ を加える。断面に生じる垂直応力 $\\sigma$ を表す式はどれか。"
+        if self.variant == "circle":
+            return "直径 $d$ の丸棒に引張荷重 $P$ を加える。断面に生じる垂直応力 $\\sigma$ を表す式はどれか。"
+        return "断面が幅 $b$，高さ $h$ の長方形の角棒に引張荷重 $P$ を加える。断面に生じる垂直応力 $\\sigma$ を表す式はどれか。"
 
     def explanation(self):
-        return ["断面積は半径 $d/2$ の円: $A = \\pi\\left(\\dfrac{d}{2}\\right)^2 = \\dfrac{\\pi d^2}{4}$。",
-                "$\\sigma = \\dfrac{P}{A} = \\dfrac{4P}{\\pi d^2}$"]
+        if self.variant == "circle":
+            return ["断面積は半径 $d/2$ の円: $A = \\pi\\left(\\dfrac{d}{2}\\right)^2 = \\dfrac{\\pi d^2}{4}$。",
+                    "$\\sigma = \\dfrac{P}{A} = \\dfrac{4P}{\\pi d^2}$"]
+        return ["断面積は長方形: $A = bh$（$2(b+h)$ は周の長さ）。", "$\\sigma = \\dfrac{P}{A} = \\dfrac{P}{bh}$"]
 
 
 @register
@@ -382,8 +403,11 @@ class Compatibility(Drill):
 
 @register
 class Area(Drill):
-    """円・長方形・三角形の面積の式。周の長さ（perimeter）・1/2 の付け忘れ（no_half）・直径を半径に（diameter_as_radius）を見分ける。"""
+    """円・長方形・三角形の面積の式。周の長さ（perimeter）・1/2 の付け忘れ（no_half）・直径を半径に（diameter_as_radius）を見分ける。
+    形は種類（VARIANTS）で、実力は形ごとにも数える（2026-12-05 ユーザー指示。見た目は1つのスキル）。"""
     skill = "area"
+    VARIANTS = {"circle": ["area/circle"], "rect": ["area/rect"], "triangle": ["area/triangle"]}
+    SHAPE_KEYS = {"circle": ("circle_d", "circle_r"), "rect": ("rect", "square"), "triangle": ("tri",)}
 
     SHAPES = {
         "circle_d": ("直径 $d$ の円", r"\dfrac{\pi d^2}{4}",
@@ -392,12 +416,14 @@ class Area(Drill):
                      [("perimeter", r"2\pi r"), ("radius_as_diameter", r"\dfrac{\pi r^2}{4}"), ("wrong", r"2\pi r^2")]),
         "rect": ("幅 $b$，高さ $h$ の長方形", "bh",
                  [("perimeter", "2(b + h)"), ("half", r"\dfrac{bh}{2}"), ("added", "b + h")]),
+        "square": ("一辺 $a$ の正方形", "a^2",
+                   [("perimeter", "4a"), ("doubled", "2a"), ("half", r"\dfrac{a^2}{2}")]),
         "tri": ("底辺 $b$，高さ $h$ の三角形", r"\dfrac{bh}{2}",
                 [("no_half", "bh"), ("third", r"\dfrac{bh}{3}"), ("added", r"\dfrac{b + h}{2}")]),
     }
 
     def generate(self, rng):
-        self.shape = rng.choice(sorted(self.SHAPES))
+        self.shape = rng.choice(self.SHAPE_KEYS[self.pick_variant(rng)])
         name, right, wrongs = self.SHAPES[self.shape]
         self.choices = [Choice("", f"$A = {right}$", "")] + [Choice("", f"$A = {w}$", c) for c, w in wrongs]
         self.figure = self._figure(rng)
@@ -415,7 +441,11 @@ class Area(Drill):
             body = G.polygon([(30, 30), (150, 30), (150, 110), (30, 110)])
             body += G.dim(30, 150, 132, "b") + G.vdim(18, 30, 110, "h")
             return G.svg(180, 150, body)
-        top = rng.choice([50, 90, 130])
+        if self.shape == "square":
+            body = G.polygon([(50, 30), (130, 30), (130, 110), (50, 110)])
+            body += G.dim(50, 130, 132, "a") + G.vdim(38, 30, 110, "a")
+            return G.svg(180, 150, body)
+        top = rng.choice([30, 50, 90, 130])
         body = G.polygon([(30, 110), (150, 110), (top, 30)])
         body += G.line(top, 30, top, 110, dash="4 3", w=1) + G.dim(30, 150, 132, "b") + G.text(top + 10, 76, "h", anchor="start")
         return G.svg(180, 150, body)
@@ -428,6 +458,7 @@ class Area(Drill):
         notes = {"circle_d": "半径は $d/2$ なので $A = \\pi (d/2)^2 = \\dfrac{\\pi d^2}{4}$。$\\pi d$ は円周の長さ。",
                  "circle_r": "$A = \\pi r^2$。$2\\pi r$ は円周の長さ。",
                  "rect": "$A = bh$。$2(b+h)$ は周の長さ。",
+                 "square": "$A = a\\times a = a^2$。$4a$ は周の長さ。",
                  "tri": "同じ底辺・高さの長方形の半分なので $A = \\dfrac{bh}{2}$。"}
         return [notes[self.shape]]
 
@@ -1122,9 +1153,11 @@ class CentroidComposite(Drill):
     """長方形を組み合わせた断面（T形・穴あき）の図心。面積で重みを付けずに平均（unweighted）・
     穴の分を足してしまう（hole_added）を見分ける。"""
     skill = "centroid_composite"
+    VARIANTS = {'rect': ['area/rect']}
     unit = "mm"
 
     def generate(self, rng):
+        self.pick_variant(rng)
         for _ in range(200):
             self.kind = rng.choice(["T", "hole"])
             if self.kind == "T":
@@ -1235,11 +1268,26 @@ def _block_svg(label_force="P", show_a=True):
 
 @register
 class ShearStressDefinition(Drill):
-    """せん断応力 τ=P/A。せん断面ではなく側面の面積（wrong_face）・単位の換算（power10）を見分ける。"""
+    """せん断応力 τ=P/A。せん断面ではなく側面の面積（wrong_face）・単位の換算（power10）を見分ける。
+    ブロック（長方形の面積）とピン（円の面積）（2026-12-05。苦手な形の方を出す）。"""
     skill = "shear_stress_def"
+    VARIANTS = {'block': ['area/rect'], 'pin': ['area/circle']}
     unit = "MPa"
 
     def generate(self, rng):
+        if self.pick_variant(rng) == "pin":
+            # π が入るので丸棒の応力と同じく文字式で答える
+            self.choices = [Choice("", r"$\tau = \dfrac{4P}{\pi d^2}$", ""),
+                            Choice("", r"$\tau = \dfrac{P}{\pi d^2}$", "diameter_as_radius"),
+                            Choice("", r"$\tau = \dfrac{P}{\pi d}$", "perimeter"),
+                            Choice("", r"$\tau = \dfrac{\pi d^2}{4P}$", "inverted")]
+            body = G.rect(20, 50, 150, 22, "#e8eef4") + G.rect(110, 72, 150, 22, "#e8eef4")
+            body += G.rect(132, 40, 16, 64, "#c9d2d8")
+            body += G.arrow(60, 61, 10, 61, G.RED, 2.2, 9) + G.arrow(220, 83, 270, 83, G.RED, 2.2, 9)
+            body += G.text(34, 50, "P", 14, color=G.RED) + G.text(250, 74, "P", 14, color=G.RED)
+            body += G.dim(132, 148, 122, "") + _lab(140, 140, "d")
+            self.figure = G.svg(280, 150, body)
+            return
         for _ in range(200):
             self.a, self.b = rng.choice([20, 40, 50, 100]), rng.choice([20, 40, 50, 100])
             self.L = rng.choice([10, 20, 30])
@@ -1254,11 +1302,17 @@ class ShearStressDefinition(Drill):
         return {"wrong_face": self.P * 1e3 / (self.a * self.L), "half": self.answer / 2}
 
     def prompt(self):
+        if self.variant == "pin":
+            return ("重ねた2枚の板を直径 $d$ のピン1本でつなぎ，荷重 $P$ で引っ張る。"
+                    "ピンの断面に生じるせん断応力 $\\tau$ を表す式はどれか。")
         return (f"床に固定したブロック（上面 $a\\times b = {self.a}\\ \\mathrm{{mm}}\\times{self.b}\\ \\mathrm{{mm}}$，"
                 f"厚さ $L = {self.L}\\ \\mathrm{{mm}}$）の上面に，水平な力 $P = {self.P}\\ \\mathrm{{kN}}$ が働く。"
                 "ブロックに生じるせん断応力 $\\tau$ はどれか。")
 
     def explanation(self):
+        if self.variant == "pin":
+            return ["ピンは2枚の板の境目の1つの断面（直径 $d$ の円）でせん断される: $A = \\dfrac{\\pi d^2}{4}$（$\\pi d$ は円周の長さ）。",
+                    "$\\tau = \\dfrac{P}{A} = \\dfrac{4P}{\\pi d^2}$"]
         return ["せん断応力は力に平行な面（ここでは上面と平行な水平の断面）の面積で割る: $\\tau = \\dfrac{P}{ab}$。",
                 f"$\\tau = \\dfrac{{{self.P}\\times10^3\\ \\mathrm{{N}}}}{{{self.a}\\times{self.b}\\ \\mathrm{{mm^2}}}} = "
                 f"{tex_num(self.answer)}\\ \\mathrm{{MPa}}$（$\\mathrm{{N/mm^2 = MPa}}$）"]
@@ -1306,9 +1360,11 @@ class ShearHooke(Drill):
 class StrainEnergy(Drill):
     """ひずみエネルギー U=Pδ/2（荷重と変形の線の下の三角形）。1/2 の付け忘れ（no_half）・単位（power10）を見分ける。"""
     skill = "strain_energy"
+    VARIANTS = {'triangle': ['area/triangle']}
     unit = "J"
 
     def generate(self, rng):
+        self.pick_variant(rng)
         for _ in range(100):
             self.P, self.d = _digit(rng, 1, 9) * rng.choice([1, 10]), _digit(rng, 1, 9) * rng.choice([0.1, 1])
             self.d = round(self.d, 1)
@@ -1561,7 +1617,7 @@ class RotationalEnergy(Drill):
 
 @register
 class PowerTorque(Drill):
-    """動力 P=Tω。割る（divided）・W と kW（power10）を見分ける。"""
+    """動力 H=Tω（参考資料の記号）。割る（divided）・W と kW（power10）を見分ける。"""
     skill = "power_torque"
     unit = "kW"
 
@@ -1579,11 +1635,11 @@ class PowerTorque(Drill):
 
     def prompt(self):
         return (f"トルク $T = {self.T}\\ \\mathrm{{N\\cdot m}}$ を伝える軸が角速度 $\\omega = {self.w}\\ \\mathrm{{rad/s}}$ で回っている。"
-                "伝える動力 $P$ はどれか。")
+                "伝える動力 $H$ はどれか。")
 
     def explanation(self):
-        return ["動力は 仕事/時間。トルク×回転角/時間 なので $P = T\\omega$（$\\mathrm{N\\cdot m \\times rad/s = W}$）。",
-                f"$P = {self.T}\\times{self.w} = {tex_num(self.T * self.w)}\\ \\mathrm{{W}} = {tex_num(self.answer)}\\ \\mathrm{{kW}}$"]
+        return ["動力は 仕事/時間。トルク×回転角/時間 なので $H = T\\omega$（$\\mathrm{N\\cdot m \\times rad/s = W}$）。",
+                f"$H = {self.T}\\times{self.w} = {tex_num(self.T * self.w)}\\ \\mathrm{{W}} = {tex_num(self.answer)}\\ \\mathrm{{kW}}$"]
 
 
 @register
@@ -1758,9 +1814,11 @@ def _neutral_axis(y, x1, x2):
 @register
 class MoiRect(Drill):
     """長方形の中立軸まわり bh³/12。軸の取り違え（axis_swapped）・底辺まわり（base_axis）・断面係数（section_modulus）を見分ける。"""
-    skill = "moi_rect"
+    skill = "moment_of_inertia"
+    VARIANTS = {'rect': ['moment_of_inertia/rect', 'area/rect']}
 
     def generate(self, rng):
+        self.pick_variant(rng)
         self.choices = _choices_from(r"I = \dfrac{bh^3}{12}", [("axis_swapped", r"I = \dfrac{b^3h}{12}"), ("base_axis", r"I = \dfrac{bh^3}{3}"),
                                                               ("section_modulus", r"I = \dfrac{bh^2}{6}")])
         self.figure = _section_rect_svg()
@@ -1776,9 +1834,11 @@ class MoiRect(Drill):
 @register
 class MoiCircle(Drill):
     """円の中立軸まわり πd⁴/64。断面二次極モーメント（polar）・断面係数（section_modulus）・係数の誤り（wrong）を見分ける。"""
-    skill = "moi_circle"
+    skill = "moment_of_inertia"
+    VARIANTS = {'circle': ['moment_of_inertia/circle', 'area/circle']}
 
     def generate(self, rng):
+        self.pick_variant(rng)
         self.choices = _choices_from(r"I = \dfrac{\pi d^4}{64}", [("polar", r"I = \dfrac{\pi d^4}{32}"), ("section_modulus", r"I = \dfrac{\pi d^3}{32}"),
                                                                   ("wrong", r"I = \dfrac{\pi d^4}{16}")])
         self.figure = _section_circle_svg()
@@ -1794,7 +1854,8 @@ class MoiCircle(Drill):
 @register
 class MoiTriangle(Drill):
     """三角形の図心まわり bh³/36・底辺まわり bh³/12。長方形と同じにする（rect）・軸の取り違え（other_axis）を見分ける。"""
-    skill = "moi_triangle"
+    skill = "moment_of_inertia"
+    VARIANTS = {'triangle': ['moment_of_inertia/triangle', 'area/triangle']}
 
     KINDS = {
         "G": ("図心を通る（底辺に平行な）軸", r"I = \dfrac{bh^3}{36}",
@@ -1804,6 +1865,7 @@ class MoiTriangle(Drill):
     }
 
     def generate(self, rng):
+        self.pick_variant(rng)
         self.kind = rng.choice(sorted(self.KINDS))
         self.choices = _choices_from(*self.KINDS[self.kind][1:])
         y = 100 if self.kind == "G" else 130
@@ -1822,7 +1884,8 @@ class MoiTriangle(Drill):
 @register
 class MoiHollow(Drill):
     """中空円・箱形は外側から内側を引く。寸法を先に引く（diff_first）・極（polar）・足す（plus）・外側だけ（outer_only）を見分ける。"""
-    skill = "moi_hollow"
+    skill = "moment_of_inertia"
+    VARIANTS = {'box': ['moment_of_inertia/hollow', 'area/rect'], 'pipe': ['moment_of_inertia/hollow', 'area/circle']}
 
     KINDS = {
         "pipe": ("外径 $d_2$，内径 $d_1$ の中空円の断面", r"I = \dfrac{\pi(d_2^4 - d_1^4)}{64}",
@@ -1834,7 +1897,7 @@ class MoiHollow(Drill):
     }
 
     def generate(self, rng):
-        self.kind = rng.choice(sorted(self.KINDS))
+        self.kind = self.pick_variant(rng)
         self.choices = _choices_from(*self.KINDS[self.kind][1:])
         if self.kind == "pipe":
             body = ('<circle cx="100" cy="80" r="52" fill="#e8eef4" stroke="#1d2932" stroke-width="1.6"/>'
@@ -1858,9 +1921,11 @@ class MoiHollow(Drill):
 @register
 class MoiH(Drill):
     """H形（I形）断面は外形の長方形から左右の切り欠きを引く。片側だけ引く（one_side）・足す（plus）・ウェブだけ（web_only）を見分ける。"""
-    skill = "moi_h"
+    skill = "moment_of_inertia"
+    VARIANTS = {'h': ['moment_of_inertia/h']}
 
     def generate(self, rng):
+        self.pick_variant(rng)
         self.choices = _choices_from(r"I = \dfrac{BH^3 - 2bh^3}{12}",
                                      [("one_side", r"I = \dfrac{BH^3 - bh^3}{12}"), ("plus", r"I = \dfrac{BH^3 + 2bh^3}{12}"),
                                       ("web_only", r"I = \dfrac{(B - 2b)H^3}{12}")])
@@ -1883,9 +1948,11 @@ class MoiH(Drill):
 class MoiT(Drill):
     """T形断面は図心 G を求め，長方形ごとに平行軸の定理で G の軸へ移して足す。移し忘れ（no_transfer）・引く（minus）・
     自分の I を忘れる（no_own）を見分ける。"""
-    skill = "moi_t"
+    skill = "moment_of_inertia"
+    VARIANTS = {'t': ['moment_of_inertia/t']}
 
     def generate(self, rng):
+        self.pick_variant(rng)
         self.choices = _choices_from(
             r"I = \dfrac{b_1h_1^3}{12} + b_1h_1e_1^2 + \dfrac{b_2h_2^3}{12} + b_2h_2e_2^2",
             [("no_transfer", r"I = \dfrac{b_1h_1^3}{12} + \dfrac{b_2h_2^3}{12}"),
@@ -1941,6 +2008,7 @@ class ParallelAxis(Drill):
 class SectionModulus(Drill):
     """断面係数 Z=I/e。I そのもの（moment_of_inertia）・軸の取り違え（axis_swapped）・極断面係数（polar）を見分ける。"""
     skill = "section_modulus"
+    VARIANTS = {'circle': ['moment_of_inertia/circle'], 'rect': ['moment_of_inertia/rect']}
 
     KINDS = {
         "rect": ("幅 $b$，高さ $h$ の長方形断面", r"Z = \dfrac{bh^2}{6}",
@@ -1950,7 +2018,7 @@ class SectionModulus(Drill):
     }
 
     def generate(self, rng):
-        self.kind = rng.choice(sorted(self.KINDS))
+        self.kind = self.pick_variant(rng)
         self.choices = _choices_from(*self.KINDS[self.kind][1:])
         self.figure = _section_rect_svg() if self.kind == "rect" else _section_circle_svg()
 
@@ -1959,8 +2027,8 @@ class SectionModulus(Drill):
 
     def explanation(self):
         if self.kind == "rect":
-            return ["$Z = \\dfrac{I}{e}$（$e$ は中立軸から縁までの距離）。$I = \\dfrac{bh^3}{12}$，$e = \\dfrac{h}{2}$ より $Z = \\dfrac{bh^2}{6}$。"]
-        return ["$Z = \\dfrac{I}{e}$。$I = \\dfrac{\\pi d^4}{64}$，$e = \\dfrac{d}{2}$ より $Z = \\dfrac{\\pi d^3}{32}$。",
+            return ["$Z = \\dfrac{I}{y_c}$（$y_c$ は中立軸から縁までの距離）。$I = \\dfrac{bh^3}{12}$，$y_c = \\dfrac{h}{2}$ より $Z = \\dfrac{bh^2}{6}$。"]
+        return ["$Z = \\dfrac{I}{y_c}$。$I = \\dfrac{\\pi d^4}{64}$，$y_c = \\dfrac{d}{2}$ より $Z = \\dfrac{\\pi d^3}{32}$。",
                 "ねじりの極断面係数 $Z_p = \\dfrac{\\pi d^3}{16}$ はその2倍。"]
 
 
@@ -1995,6 +2063,7 @@ class BendingStress(Drill):
 class PolarMoment(Drill):
     """丸軸の断面二次極モーメント Ip と極断面係数 Zp。曲げの I・Z との取り違え（moment_of_inertia/section_modulus）を見分ける。"""
     skill = "polar_moment"
+    VARIANTS = {'Ip': ['area/circle'], 'Zp': ['area/circle']}
 
     KINDS = {
         "Ip": ("断面二次極モーメント $I_p$", r"I_p = \dfrac{\pi d^4}{32}",
@@ -2004,7 +2073,7 @@ class PolarMoment(Drill):
     }
 
     def generate(self, rng):
-        self.kind = rng.choice(sorted(self.KINDS))
+        self.kind = self.pick_variant(rng)
         self.choices = _choices_from(*self.KINDS[self.kind][1:])
         self.figure = _section_circle_svg(axis=False)
 
@@ -2153,3 +2222,95 @@ class StrainEnergyBending(_FormulaDrill):
     def explanation(self):
         return ["荷重とたわみは比例するので $U = \\dfrac{1}{2}P\\delta = \\dfrac{1}{2}P\\cdot\\dfrac{PL^3}{3EI} = \\dfrac{P^2L^3}{6EI}$。",
                 "一般には $U = \\displaystyle\\int_0^L \\dfrac{M^2}{2EI}\\,\\mathrm{d}x$（$M$ が一定なら $\\dfrac{M^2L}{2EI}$。引張の $\\dfrac{P^2L}{2AE}$ と同じ形）。"]
+
+
+# ================================================================ 2026-12-05 ポアソン比・曲げモーメントの分布の形
+
+@register
+class PoissonRatio(Drill):
+    """ポアソン比 ν=−ε'/ε（参考資料の式）。逆数（inverted）・ひずみにせず変形量で割る（no_strain）を見分ける。"""
+    skill = "poisson_ratio"
+
+    def generate(self, rng):
+        self.L, self.d = rng.choice([100, 200, 250, 500]), rng.choice([10, 20, 25, 40])
+        self.eps = _digit(rng, 2, 9) * 1e-4
+        self.nu = rng.choice([0.25, 0.3])
+        self.delta = round(self.eps * self.L, 6)
+        self.dd = round(self.nu * self.eps * self.d, 7)
+        self.answer = round_sig((self.dd / self.d) / (self.delta / self.L))
+        self.figure = G.svg(400, 140, _round_bar(70, 225, 52, with_l=True))
+
+    def misconceptions(self):
+        return {"inverted": 1 / self.answer, "no_strain": self.dd / self.delta}
+
+    def prompt(self):
+        return (f"長さ $L = {self.L}\\ \\mathrm{{mm}}$，直径 $d = {self.d}\\ \\mathrm{{mm}}$ の丸棒を引っ張ると，"
+                f"長さが ${tex_num(self.delta)}\\ \\mathrm{{mm}}$ 伸び，直径が ${tex_num(self.dd)}\\ \\mathrm{{mm}}$ 細くなった。"
+                "この材料のポアソン比 $\\nu$ はどれか。")
+
+    def explanation(self):
+        return [f"荷重方向のひずみ $\\varepsilon = \\dfrac{{{tex_num(self.delta)}}}{{{self.L}}} = {tex_sci(self.eps)}$，"
+                f"直径方向のひずみ $\\varepsilon' = -\\dfrac{{{tex_num(self.dd)}}}{{{self.d}}} = -{tex_sci(self.nu * self.eps)}$（細くなるので負）。",
+                f"$\\nu = -\\dfrac{{\\varepsilon'}}{{\\varepsilon}} = {tex_num(self.answer)}$（変形量どうしではなく，ひずみどうしの比）。"]
+
+
+def _moment_curve_svg(n):
+    """片持ちばり（左が固定端）の曲げモーメントの大きさ |M| の分布。n 次（0 は一定）。自由端で 0。"""
+    x0, x1, yb, hgt = 22, 150, 74, 52
+    pts = []
+    for i in range(41):
+        t = i / 40
+        v = 1.0 if n == 0 else (1 - t) ** n
+        pts.append((x0 + (x1 - x0) * t, yb - hgt * v))
+    path = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    body = G.line(x0, yb, x1 + 8, yb, G.MUTED, 1.2) + G.line(x0, yb + 4, x0, yb - hgt - 10, G.MUTED, 1.2)
+    body += f'<polygon points="{x0},{yb} {path} {x1},{yb}" fill="#245b8d22" stroke="none"/>'
+    body += f'<polyline points="{path}" fill="none" stroke="{G.BLUE}" stroke-width="2.2"/>'
+    body += G.text(x0 - 6, yb - hgt - 12, "|M|", 11, "start", G.MUTED, italic=False)
+    body += G.text(x0, yb + 15, "固定端", 10, color=G.MUTED, italic=False) + G.text(x1, yb + 15, "自由端", 10, color=G.MUTED, italic=False)
+    return G.svg(172, 96, body)
+
+
+@register
+class MomentShape(Drill):
+    """片持ちばりの荷重の種類 → 曲げモーメントの分布の次数（荷重を積分するたびに次数が1つ上がる）。
+    種類ごとに使う関数の次数が違う（集中荷重=1次・等分布=2次・三角形分布=3次）ので、苦手な次数の方を出し、間違えたらその次数のグラフへ下りる。
+    次数を1つ低く（one_lower）・高く（one_higher）読む誤りを見分ける。"""
+    skill = "moment_shape"
+    VARIANTS = {"point": ["graph_linear"], "uniform": ["graph_quadratic"], "triangle": ["graph_cubic"]}
+    ORDER = {"point": 1, "uniform": 2, "triangle": 3}
+    NAMES = {0: "一定", 1: "1次関数（直線）", 2: "2次関数（放物線）", 3: "3次関数"}
+    LOADS = {"point": "自由端に集中荷重 $P$", "uniform": "全長に等分布荷重 $w$",
+             "triangle": "固定端で $w_0$，自由端で 0 の三角形分布荷重"}
+
+    def generate(self, rng):
+        n = self.ORDER[self.pick_variant(rng)]
+        codes = {n: "", n - 1: "one_lower", n + 1: "one_higher"}
+        self.choices = [Choice("", self.NAMES[k], codes.get(k, "wrong"), _moment_curve_svg(k)) for k in range(4)]
+        self.figure = self._figure()
+
+    def _figure(self):
+        x0, x1, yb = 40, 250, 92
+        body = G.wall(x0, yb - 34, yb + 26) + G.rect(x0, yb, x1 - x0, 12, "#fff")
+        if self.variant == "point":
+            body += G.arrow(x1, yb - 50, x1, yb - 1, G.BLUE, 2, 8) + _lab(x1 + 8, yb - 34, "P", anchor="start", color=G.BLUE)
+        else:
+            top = lambda x: yb - 8 - (44 if self.variant == "uniform" else 44 * (x1 - x) / (x1 - x0))  # noqa: E731
+            body += G.polygon([(x0, yb - 8), (x0, top(x0)), (x1, top(x1)), (x1, yb - 8)], fill="#245b8d1c", stroke=G.BLUE, w=1.4)
+            for i in range(9):
+                x = x0 + (x1 - x0) * i / 8
+                if top(x) < yb - 14:
+                    body += G.arrow(x, top(x), x, yb - 1, G.BLUE, 1.1, 6)
+            body += _lab(x0 + 12, top(x0) - 6, "w" if self.variant == "uniform" else "w₀", anchor="start", color=G.BLUE)
+        return G.svg(290, 130, body)
+
+    def prompt(self):
+        return f"片持ちばりの{self.LOADS[self.variant]}が働く。曲げモーメントの大きさ $|M|$ の分布の形はどれか。"
+
+    def explanation(self):
+        n = self.ORDER[self.variant]
+        steps = {1: "集中荷重 → せん断力は一定（0次）→ 曲げモーメントは1次（直線）",
+                 2: "等分布荷重（0次）→ せん断力は1次 → 曲げモーメントは2次",
+                 3: "三角形分布荷重（1次）→ せん断力は2次 → 曲げモーメントは3次"}
+        return [f"荷重を積分するとせん断力、せん断力を積分すると曲げモーメントになり、積分するたびに次数が1つ上がる: {steps[n]}。",
+                "自由端では曲げモーメントもせん断力も 0 なので、自由端で傾きが 0 の曲線になる（2次・3次のとき）。"]

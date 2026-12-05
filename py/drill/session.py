@@ -7,6 +7,10 @@
 - 合っていたスキルは「この回で確かめた」とし、前提として二度は出さない。
 - `max_items` 問で終える。
 - 教員側が推定した今のレベル（`levels`。0〜4、URL の `lv=`）が `STRONG` 以上の前提には下りない（確実なので）。
+- 形・次数で分けた問題（`Drill.VARIANTS`。2026-12-05 ユーザー指示）は、使う下のスキル（円・長方形・三角形の面積、
+  1・2・3次関数など）のレベルが低い種類を選んで出す（この回で間違えたものは 0、合っていたものは 4 とみる）。
+  間違えたら、その問題で使った形・次数のスキルへだけ下り（`skills.prerequisites_for`）、再挑戦は同じ種類で出す。
+  種類は seed を変えて探す（seed だけで同じ問題を作り直せるので、記録・報告に種類を足さなくてよい）。
 
 記録（`records`）は公開ページから Power Automate へ送るもので、ここに氏名・学籍番号は入らない。
 """
@@ -30,6 +34,9 @@ class _Pending:
     skill: str
     retry: bool = False      # 間違えた後の再挑戦
     via: str = ""            # どのスキルを間違えて下りてきたか
+    variant: str = ""        # 再挑戦のとき、間違えた問題の種類
+    prefer: tuple = ()       # 下りてきたとき、上の問題で使った形の項目（"area/circle"）。その形の問題を出す
+    cls: Optional[type] = None   # 再挑戦のとき、間違えた問題のクラス
 
 
 @dataclass
@@ -61,14 +68,17 @@ class Session:
             return None
         while self.queue:
             p = self.queue.pop(0)
-            if p.skill in self.passed:
+            if p.skill in self.passed and all(f in self.passed for f in p.prefer):
                 continue
             classes = drills_for(p.skill)
             if not classes:
                 continue
             self._counter += 1
-            cls = classes[self._rng.randrange(len(classes))]
-            self.current = cls(seed=self.seed * 1000 + self._counter)
+            if p.retry:
+                cls, variant = p.cls, p.variant
+            else:
+                cls, variant = self._choose(classes, p.prefer)
+            self.current = self._make(cls, variant)
             self._current_meta = p
             item = self.current.public()
             item.update({"index": len(self.records) + 1, "skill_name": S.name(p.skill), "seed": self.current.seed,
@@ -77,6 +87,34 @@ class Session:
         self.current = None
         return None
 
+    def _level(self, skill: str) -> int:
+        if skill in self.failed:
+            return 0
+        if skill in self.passed:
+            return LEVEL_MAX
+        return self.levels.get(skill, 0)
+
+    def _choose(self, classes, prefer=()):
+        """問題のクラスと種類。下りてきたときは上の問題で使った形の種類、それ以外は使う形・次数のレベルが一番低い種類
+        （同じなら乱数で）。種類の無いクラスは種類 ""。"""
+        cands = [(c, v) for c in classes for v in (sorted(c.VARIANTS) or [""])]
+        if prefer:
+            hit = [(c, v) for c, v in cands if v and set(c.VARIANTS[v]) & set(prefer)]
+            cands = hit or cands
+        score = [min((self._level(s) for s in (c.VARIANTS[v] if v else [])), default=LEVEL_MAX) for c, v in cands]
+        low = min(score)
+        pool = [cv for cv, x in zip(cands, score) if x == low]
+        return pool[self._rng.randrange(len(pool))]
+
+    def _make(self, cls, variant: str) -> Drill:
+        base = self.seed * 1000 + self._counter
+        d = cls(seed=base)
+        k = 1
+        while variant and d.variant != variant and k < 60:   # 種類は seed で決まるので、望みの種類になる seed を探す
+            d = cls(seed=base + 1_000_000 * k)
+            k += 1
+        return d
+
     def answer(self, response) -> dict:
         """答え合わせして次の出題を決める。"""
         if self.current is None:
@@ -84,15 +122,24 @@ class Session:
         d, p = self.current, self._current_meta
         r = d.check(response)
         self.records.append({"skill": d.skill, "drill": d.id, "seed": d.seed,
-                             "ok": r.score, "err": r.err, "retry": p.retry})
+                             "ok": r.score, "err": r.err, "retry": p.retry, "uses": list(d.uses)})
+        facets = [u for u in d.uses if u.startswith(d.skill + "/")]   # この問題の形の項目
         if r.score >= 1:
             self.passed.add(d.skill)
+            self.passed.update(facets)
         else:
             self.failed.add(d.skill)
-            down = [_Pending(pre, via=d.skill) for pre in S.prerequisites(d.skill)
-                    if pre not in self.passed and pre not in self.failed
-                    and self.levels.get(pre, 0) < STRONG]
-            again = [] if p.retry else [_Pending(d.skill, retry=True)]
+            self.failed.update(facets)
+            down = []
+            for pre in S.prerequisites_for(d.skill, d.uses):
+                prefer = tuple(u for u in d.uses if u.startswith(pre + "/"))
+                keys = prefer or (pre,)            # 形の項目があればその形で確かめたか・レベルを見る
+                done = pre in self.passed and all(f in self.passed for f in prefer)
+                tried = any(k in self.failed for k in keys)
+                strong = all(self.levels.get(k, 0) >= STRONG for k in keys)
+                if not done and not tried and not strong:
+                    down.append(_Pending(pre, via=d.skill, prefer=prefer))
+            again = [] if p.retry else [_Pending(d.skill, retry=True, variant=d.variant, cls=type(d))]
             self.queue = down + again + self.queue
         nxt = self.next_item()
         out = {"ok": r.score >= 1, "err": r.err, "correct": r.correct, "correct_key": r.correct_key,

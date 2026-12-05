@@ -8,7 +8,8 @@
   あけて正解したら `S_GROW` 倍に延ばす（同じ回に続けて正解しても延ばさない）。間違えたら `S_FAIL` 倍に縮める。
   一度できても数日でまた聞かれ、できるたびに次に聞かれるまでの間が 1週 → 3週 → 2か月… と伸びる。
   値は推測なので、記録がたまったら（前回の正解からの日数と次の正答率で）合わせ直す。
-- 上のスキルに正解したら、その土台（前提をたどった全部）にも `SOFT_CREDIT` 問ぶんの正解を足す（できているはずなので）。
+- 面積・断面二次モーメントは形ごとの項目（skills.FACETS、"area/circle" 等）も数える。レベルは根拠のある項目の最小。
+- 上のスキルに正解したら、その土台（前提をたどった全部。形・次数はその問題で使ったものだけ）にも `SOFT_CREDIT` 問ぶんの正解を足す（できているはずなので）。
   間をあけて使えていれば土台の安定度も少し延ばす（1 + (S_GROW-1)×SOFT_CREDIT 倍）。
 - レベル: 根拠（薄めた a+b）が `EVIDENCE_MIN`（0.5）未満なら 0（まだ分からない）。正答率の推定 (a+1)/(a+b+2) が 0.4 未満 1・0.6 未満 2・0.8 未満 3・
   それ以上 4（ただし 4 は根拠 3 以上のときだけ。少ない根拠で「確実」にしない）。
@@ -43,7 +44,7 @@ def clean_state(state) -> dict:
     if not isinstance(sk, dict):
         return out
     for name, e in sk.items():
-        if name not in S.SKILLS or not isinstance(e, dict):
+        if (name not in S.SKILLS and name not in S.FACET_IDS) or not isinstance(e, dict):
             continue
         try:
             a, b, t = float(e["a"]), float(e["b"]), float(e["t"])
@@ -75,12 +76,21 @@ def _add(sk: dict, skill: str, ok: float, weight: float, when: float) -> None:
     e["t"] = max(e["t"], when)
 
 
-def observe(state: dict, skill: str, ok: float, when: float) -> None:
+def observe(state: dict, skill: str, ok: float, when: float, uses=None) -> None:
+    """uses: その問題で使った形・次数（Drill.uses）。土台への加点はその形・次数の側だけにする（円の応力に正解しても
+    三角形の面積はできると分からない）。"""
     sk = state.setdefault("skills", {})
     _add(sk, skill, ok, 1.0, when)
+    facets = [u for u in (uses or []) if u in S.FACET_IDS]
+    for f in facets:                       # そのスキルの形の項目（面積なら「円」）は同じだけ数える
+        if f.startswith(skill + "/"):
+            _add(sk, f, ok, 1.0, when)
     if ok >= 1:
-        for pre in S.ancestors(skill):
+        for pre in S.ancestors(skill, uses):
             _add(sk, pre, 1.0, SOFT_CREDIT, when)
+            for f in facets:               # 土台の形の項目（円の応力に正解 → 面積の「円」）
+                if f.startswith(pre + "/"):
+                    _add(sk, f, 1.0, SOFT_CREDIT, when)
 
 
 def apply_items(state: dict, items: Iterable[dict], when: float) -> dict:
@@ -88,7 +98,9 @@ def apply_items(state: dict, items: Iterable[dict], when: float) -> dict:
     new = clean_state(state)
     for it in items:
         if it.get("skill") in S.SKILLS:
-            observe(new, it["skill"], float(it.get("ok", 0)), when)
+            uses = it.get("uses")
+            observe(new, it["skill"], float(it.get("ok", 0)), when,
+                    [u for u in uses if isinstance(u, str)] if isinstance(uses, list) else None)
     return new
 
 
@@ -112,13 +124,19 @@ def level_of(a: float, b: float) -> int:
 
 
 def levels(state: dict, now: float) -> Dict[str, int]:
+    """スキルと形の項目（"area/circle" 等）のレベル。形の項目を持つスキルは、根拠のある項目のレベルの最小にする
+    （2026-12-05 ユーザーと決定。平均だと苦手な形が隠れる。まだ解いていない形は数えない）。"""
     out = {}
     for skill, e in (state.get("skills") or {}).items():
-        if skill in S.SKILLS:
+        if skill in S.SKILLS or skill in S.FACET_IDS:
             dt = now - e["t"]
             lv = level_of(e["a"] * _decay(dt, e.get("s", S_INIT)), e["b"] * _decay(dt, FAIL_HALF_LIFE_DAYS))
             if lv:
                 out[skill] = lv
+    for skill in S.FACETS:
+        fl = [out[f"{skill}/{f}"] for f in S.FACETS[skill] if f"{skill}/{f}" in out]
+        if fl:
+            out[skill] = min(fl)
     return out
 
 
@@ -219,7 +237,7 @@ def encode_state(state: dict) -> str:
     rows = []
     sk = state.get("skills") or {}
     now = max((e["t"] for e in sk.values()), default=0.0)
-    for skill in S.SKILLS:   # 並びを決める（同じ状態なら同じ文字列）
+    for skill in list(S.SKILLS) + S.FACET_IDS:   # 並びを決める（同じ状態なら同じ文字列）
         e = sk.get(skill)
         if e and (e["a"] * _decay(now - e["t"], e.get("s", S_INIT))
                   + e["b"] * _decay(now - e["t"], FAIL_HALF_LIFE_DAYS)) < PRUNE_EVIDENCE:

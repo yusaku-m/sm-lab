@@ -48,7 +48,7 @@
   },
   {
    "id": "area",
-   "name": "面積（円・長方形・三角形）",
+   "name": "図形の面積",
    "pre": [],
    "drills": [
     "Area"
@@ -104,6 +104,19 @@
    ]
   },
   {
+   "id": "moment_shape",
+   "name": "荷重の種類と曲げモーメントの分布の形（1次・2次・3次）",
+   "pre": [
+    "dist_load",
+    "graph_linear",
+    "graph_quadratic",
+    "graph_cubic"
+   ],
+   "drills": [
+    "MomentShape"
+   ]
+  },
+  {
    "id": "stress_def",
    "name": "応力の定義 $\\sigma=\\frac{P}{A}$",
    "pre": [
@@ -127,6 +140,16 @@
    ]
   },
   {
+   "id": "poisson_ratio",
+   "name": "ポアソン比 $\\nu=-\\frac{\\varepsilon'}{\\varepsilon}$",
+   "pre": [
+    "strain_def"
+   ],
+   "drills": [
+    "PoissonRatio"
+   ]
+  },
+  {
    "id": "hooke",
    "name": "フックの法則 $\\sigma=E\\varepsilon$",
    "pre": [
@@ -139,7 +162,7 @@
   },
   {
    "id": "axial_deformation",
-   "name": "棒の伸び $\\delta=\\frac{PL}{AE}$",
+   "name": "棒の伸び",
    "pre": [
     "hooke",
     "force_balance"
@@ -178,7 +201,7 @@
   },
   {
    "id": "force_components",
-   "name": "力の分解（分力 $F\\cos\\theta$・$F\\sin\\theta$）",
+   "name": "力の分解（分力）",
    "pre": [
     "trig_ratio"
    ],
@@ -191,7 +214,7 @@
    "name": "節点のつり合い（トラスの部材の軸力）",
    "pre": [
     "force_components",
-    "force_balance"
+    "linear_system"
    ],
    "drills": [
     "JointEquilibrium"
@@ -227,7 +250,7 @@
   },
   {
    "id": "centroid_composite",
-   "name": "組み合わせた図形の図心 $\\frac{\\Sigma Ay}{\\Sigma A}$",
+   "name": "組み合わせた図形の図心",
    "pre": [
     "area",
     "centroid_shape"
@@ -238,7 +261,7 @@
   },
   {
    "id": "centroid_integral",
-   "name": "積分で図心を求める（横の帯 $\\mathrm{d}A=b(y)\\,\\mathrm{d}y$）",
+   "name": "積分で図心を求める（横の帯に分ける）",
    "pre": [
     "integral_poly",
     "width_function",
@@ -262,7 +285,7 @@
   },
   {
    "id": "shear_hooke",
-   "name": "せん断ひずみと横弾性係数 $\\tau=G\\gamma$・$\\lambda=\\gamma L$",
+   "name": "せん断ひずみと横弾性係数 $\\tau=G\\gamma$",
    "pre": [
     "shear_stress_def",
     "strain_def"
@@ -273,7 +296,7 @@
   },
   {
    "id": "strain_energy",
-   "name": "ひずみエネルギー $U=\\frac{1}{2}P\\delta$（荷重と変形の線の下の面積）",
+   "name": "ひずみエネルギー（荷重と変形の線図）",
    "pre": [
     "area"
    ],
@@ -317,7 +340,7 @@
   },
   {
    "id": "potential_energy",
-   "name": "位置エネルギー $mgh$",
+   "name": "位置エネルギー",
    "pre": [
     "unit_conv"
    ],
@@ -327,7 +350,7 @@
   },
   {
    "id": "kinetic_energy",
-   "name": "運動エネルギー $\\frac{1}{2}mv^2$",
+   "name": "運動エネルギー",
    "pre": [
     "unit_conv"
    ],
@@ -337,7 +360,7 @@
   },
   {
    "id": "angular_velocity",
-   "name": "回転数と角速度 $\\omega=\\frac{2\\pi n}{60}$",
+   "name": "回転数と角速度",
    "pre": [
     "unit_conv"
    ],
@@ -347,7 +370,7 @@
   },
   {
    "id": "rotational_energy",
-   "name": "回転体の運動エネルギー $\\frac{1}{2}I\\omega^2$",
+   "name": "回転体の運動エネルギー",
    "pre": [
     "kinetic_energy",
     "angular_velocity"
@@ -358,7 +381,7 @@
   },
   {
    "id": "power_torque",
-   "name": "動力 $P=T\\omega$",
+   "name": "動力 $H=T\\omega$",
    "pre": [
     "angular_velocity"
    ],
@@ -368,7 +391,7 @@
   },
   {
    "id": "spring_constant_bar",
-   "name": "棒のばね定数 $k=\\frac{AE}{L}$",
+   "name": "棒のばね定数",
    "pre": [
     "axial_deformation"
    ],
@@ -378,7 +401,7 @@
   },
   {
    "id": "impact_factor",
-   "name": "落下による最大の伸び $\\delta=\\delta_{st}(1+\\sqrt{1+2h/\\delta_{st}})$",
+   "name": "落下による最大の伸び（衝撃係数）",
    "pre": [
     "impact_energy",
     "solve_equation"
@@ -389,7 +412,7 @@
   },
   {
    "id": "moment_of_force",
-   "name": "力のモーメント $M=Fd$（向きと符号）",
+   "name": "力のモーメント（向きと符号）",
    "pre": [
     "unit_conv"
    ],
@@ -409,72 +432,25 @@
    ]
   },
   {
-   "id": "moi_rect",
-   "name": "長方形の断面二次モーメント $\\frac{bh^3}{12}$",
+   "id": "moment_of_inertia",
+   "name": "断面二次モーメント $I=\\int_A y^2\\,\\mathrm{d}A$",
    "pre": [
     "area"
    ],
    "drills": [
-    "MoiRect"
-   ]
-  },
-  {
-   "id": "moi_circle",
-   "name": "円の断面二次モーメント $\\frac{\\pi d^4}{64}$",
-   "pre": [
-    "area"
-   ],
-   "drills": [
-    "MoiCircle"
-   ]
-  },
-  {
-   "id": "moi_triangle",
-   "name": "三角形の断面二次モーメント $\\frac{bh^3}{36}$（図心）・$\\frac{bh^3}{12}$（底辺）",
-   "pre": [
-    "moi_rect"
-   ],
-   "drills": [
-    "MoiTriangle"
-   ]
-  },
-  {
-   "id": "moi_hollow",
-   "name": "中空円・箱形の断面二次モーメント（外側−内側）",
-   "pre": [
-    "moi_rect",
-    "moi_circle"
-   ],
-   "drills": [
-    "MoiHollow"
-   ]
-  },
-  {
-   "id": "moi_h",
-   "name": "H形・I形の断面二次モーメント（外形−切り欠き）",
-   "pre": [
-    "moi_hollow"
-   ],
-   "drills": [
-    "MoiH"
-   ]
-  },
-  {
-   "id": "moi_t",
-   "name": "T形の断面二次モーメント（図心へ平行軸の定理で移して足す）",
-   "pre": [
-    "parallel_axis",
-    "centroid_composite"
-   ],
-   "drills": [
+    "MoiRect",
+    "MoiCircle",
+    "MoiTriangle",
+    "MoiHollow",
+    "MoiH",
     "MoiT"
    ]
   },
   {
    "id": "parallel_axis",
-   "name": "平行軸の定理 $I=I_G+Ae^2$",
+   "name": "平行軸の定理",
    "pre": [
-    "moi_rect"
+    "moment_of_inertia"
    ],
    "drills": [
     "ParallelAxis"
@@ -482,10 +458,9 @@
   },
   {
    "id": "section_modulus",
-   "name": "断面係数 $Z=\\frac{I}{e}$（$\\frac{bh^2}{6}$・$\\frac{\\pi d^3}{32}$）",
+   "name": "断面係数 $Z=\\frac{I}{y_c}$",
    "pre": [
-    "moi_rect",
-    "moi_circle"
+    "moment_of_inertia"
    ],
    "drills": [
     "SectionModulus"
@@ -504,7 +479,7 @@
   },
   {
    "id": "polar_moment",
-   "name": "断面二次極モーメント $I_p=\\frac{\\pi d^4}{32}$・極断面係数 $Z_p=\\frac{\\pi d^3}{16}$",
+   "name": "断面二次極モーメント・極断面係数",
    "pre": [
     "area"
    ],
@@ -524,7 +499,7 @@
   },
   {
    "id": "spring_constant_shear",
-   "name": "せん断のブロックのばね定数 $k=\\frac{AG}{L}$",
+   "name": "せん断のブロックのばね定数",
    "pre": [
     "shear_hooke"
    ],
@@ -545,7 +520,7 @@
   },
   {
    "id": "strain_energy_torsion",
-   "name": "ねじりのひずみエネルギー $U=\\frac{1}{2}T\\varphi=\\frac{T^2L}{2GI_p}$",
+   "name": "ねじりのひずみエネルギー $U=\\frac{T^2L}{2GI_p}$",
    "pre": [
     "strain_energy",
     "torsion_angle"
@@ -556,9 +531,9 @@
   },
   {
    "id": "cantilever_deflection",
-   "name": "はりのたわみの公式 $\\frac{PL^3}{3EI}$・$\\frac{PL^3}{48EI}$",
+   "name": "はりのたわみの公式 $\\delta=\\frac{PL^3}{3EI}$・$\\delta=\\frac{PL^3}{48EI}$",
    "pre": [
-    "moi_rect"
+    "moment_of_inertia"
    ],
    "drills": [
     "CantileverDeflection"
@@ -566,7 +541,7 @@
   },
   {
    "id": "strain_energy_bending",
-   "name": "曲げのひずみエネルギー $U=\\frac{1}{2}P\\delta$・$\\frac{M^2L}{2EI}$",
+   "name": "曲げのひずみエネルギー $U=\\int\\frac{M^2}{2EI}\\,\\mathrm{d}x$",
    "pre": [
     "strain_energy",
     "cantilever_deflection"
