@@ -8,9 +8,13 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <style>
-  .map-wrap { max-width: 1440px; margin: 0 auto; }
-  .map-card { padding: 0; overflow: hidden; position: relative; }
-  #map { width: 100%; height: min(72vh, 760px); display: block; touch-action: none; cursor: grab; background: var(--paper); }
+  /* 図は画面の端から端まで（2026-12-05 ユーザー指示「左右の余白いらん」）。body の左右の余白を打ち消す */
+  .map-wrap { max-width: none; margin: 0; }
+  .map-wrap > .card:not(.map-card) { max-width: 1440px; margin-left: auto; margin-right: auto; }
+  .filters { max-width: 1440px; margin-left: auto; margin-right: auto; }
+  .map-card { padding: 0; overflow: hidden; position: relative; margin: 0 calc(-1 * clamp(12px, 3vw, 32px));
+              border-radius: 0; border-left: 0; border-right: 0; }
+  #map { width: 100%; height: max(420px, calc(100vh - 140px)); display: block; touch-action: none; cursor: grab; background: var(--paper); }
   #map.dragging { cursor: grabbing; }
   .zoom-bar { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; }
   .zoom-bar .btn { min-width: 2.4em; }
@@ -69,6 +73,6 @@
   </section>
 </main>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script type="module" src="map.js?v=20261205"></script>
+<script type="module" src="map.js?v=20261205c"></script>
 </body>
 </html>

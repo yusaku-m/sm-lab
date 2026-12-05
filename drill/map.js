@@ -1,9 +1,12 @@
 // スキルの関連図。../py/drill/skills.json（Grading の packages/drill/sync_sm_lab.py が書く）を読み、
-// 前提 → それを使うスキル の向きで上から下へ層に並べる（層 = 前提をたどった最長の段数）。
+// 前提 → それを使うスキル の向きで上から下へ段に並べる（段の数・1段の幅は表示領域の縦横比に合わせて決める）。
 // URL: map.html#c=<科目>&w=<通年の週>&hl=<スキル,…>&done=<スキル,…>&lv=<スキル.0〜4,…>
 //      （c・w は ../py/drill/weeks.json の科目・週。その週で使うスキルと土台だけを出す。
 //       t・st があれば練習のリンクと「一問一答へ」に付ける＝記録が続く）（一問一答の結果から開くと色が付き、
-//      lv があれば項目の下に今のレベルを4つの四角で出す）
+//      lv があれば項目の下に今のレベルを4つの四角で出す。lv が無くても t があれば、st とこの端末に覚えた状態の新しい方から
+//      一問一答と同じ計算（worker.js の Pyodide）でレベルを出す）
+
+import { newerSt } from "./st.js?v=20261205";
 
 const NODE_H = 46, GAP_X = 28, GAP_Y = 70, PAD = 40, FONT = 14;
 const svg = document.getElementById("map");
@@ -119,35 +122,32 @@ function render() {
   const list = data.skills.filter((s) => vis.has(s.id));
   users = new Map(list.map((s) => [s.id, []]));
   for (const s of list) for (const p of s.pre) if (users.has(p)) users.get(p).push(s.id);
-  // ---- 層（前提をたどった最長の段数）
-  const level = new Map();
-  const lv = (id) => {
-    if (level.has(id)) return level.get(id);
-    const pre = S.get(id).pre.filter((p) => vis.has(p));
-    const v = pre.length ? 1 + Math.max(...pre.map(lv)) : 0;
-    level.set(id, v);
-    return v;
-  };
-  list.forEach((s) => lv(s.id));
-  const layers = [];
-  for (const s of list) (layers[level.get(s.id)] ||= []).push(s.id);
-  // 交差を減らす: 前提の位置の平均で並べ替え（上から数回）
+  // ---- 段の割り振り（2026-12-05 ユーザー指示「表示領域の縦横を無駄にしない配置に」）
+  // 1段の幅の上限を変えながら段に詰め（前提より下の段に置く・下の段を長く使うものを先に）、表示領域にいちばん大きく
+  // 収まる上限を選ぶ。横長の画面なら段を少なく横に広く、縦長なら段を多く。
+  const layers = bestLayers(list.map((s) => s.id), vis);
+  // 交差を減らす: 前提（下へ）・使う内容（上へ）の位置の平均で並べ替え
   const pos = new Map();
-  layers.forEach((L) => L.forEach((id, i) => pos.set(id, i)));
-  for (let it = 0; it < 4; it++) {
-    for (let k = 1; k < layers.length; k++) {
-      const key = (id) => { const p = S.get(id).pre.filter((q) => vis.has(q)); return p.length ? p.reduce((a, q) => a + pos.get(q), 0) / p.length : pos.get(id); };
-      layers[k].sort((a, b) => key(a) - key(b));
-      layers[k].forEach((id, i) => pos.set(id, i));
+  layers.forEach((L) => L.forEach((id, i) => pos.set(id, i / Math.max(1, L.length - 1))));
+  const bary = (ids, fallback) => (ids.length ? ids.reduce((a, q) => a + pos.get(q), 0) / ids.length : fallback);
+  for (let it = 0; it < 6; it++) {
+    const down = it % 2 === 0;
+    const order = down ? layers.map((_, k) => k).slice(1) : layers.map((_, k) => k).reverse().slice(1);
+    for (const k of order) {
+      const L = layers[k];
+      const key = new Map(L.map((id) => [id, bary(down ? S.get(id).pre.filter((q) => vis.has(q)) : users.get(id) || [], pos.get(id))]));
+      L.sort((a, b) => key.get(a) - key.get(b));
+      L.forEach((id, i) => pos.set(id, i / Math.max(1, L.length - 1)));
     }
   }
-  // ---- 配置
+  // ---- 配置: どの段も全体の幅に広げる（余りを項目の間に均等に）
   const box = new Map();
   const rowW = layers.map((L) => L.reduce((w, id) => w + width(id), 0) + GAP_X * (L.length - 1));
   const maxW = Math.max(120, ...rowW);
   layers.forEach((L, k) => {
-    let x = PAD + (maxW - rowW[k]) / 2;
-    for (const id of L) { const w = width(id); box.set(id, { x, y: PAD + k * (NODE_H + GAP_Y), w, h: NODE_H }); x += w + GAP_X; }
+    const gap = (maxW - rowW[k]) / (L.length + 1);
+    let x = PAD + gap;
+    for (const id of L) { const w = width(id); box.set(id, { x, y: PAD + k * (NODE_H + GAP_Y), w, h: NODE_H }); x += w + GAP_X + gap; }
   });
   total = { w: maxW + PAD * 2, h: PAD * 2 + layers.length * NODE_H + Math.max(0, layers.length - 1) * GAP_Y };
   // ---- 描画
@@ -183,6 +183,63 @@ function render() {
   }
 }
 
+// 段に詰める: 前提がすべて上の段にある項目のうち、下に長く続くもの（使う内容をたどった最長の段数）から順に、
+// 段の幅が limit を超えない分だけ置く。最後に、使う内容の直前の段へ空きがあれば下ろす（矢印を短く）。
+function schedule(ids, vis, limit, below) {
+  const pre = (id) => S.get(id).pre.filter((p) => vis.has(p));
+  const layerOf = new Map(), layers = [], rowW = [], left = new Set(ids);
+  for (let k = 0; left.size; k++) {
+    const ready = [...left].filter((id) => pre(id).every((p) => layerOf.has(p) && layerOf.get(p) < k));
+    ready.sort((a, b) => below.get(b) - below.get(a));
+    const row = [];
+    let w = 0;
+    for (const id of ready) {
+      const add = width(id) + (row.length ? GAP_X : 0);
+      if (row.length && w + add > limit) continue;
+      row.push(id); w += add;
+    }
+    row.forEach((id) => { layerOf.set(id, k); left.delete(id); });
+    layers.push(row); rowW.push(w);
+  }
+  for (let k = layers.length - 2; k >= 0; k--) {
+    for (const id of [...layers[k]]) {
+      const us = users.get(id) || [];
+      if (!us.length) continue;
+      const latest = Math.min(...us.map((u) => layerOf.get(u))) - 1;
+      for (let t = latest; t > k; t--) {
+        if (rowW[t] + GAP_X + width(id) <= limit) {
+          layers[k].splice(layers[k].indexOf(id), 1); rowW[k] -= width(id) + GAP_X;
+          layers[t].push(id); rowW[t] += width(id) + GAP_X; layerOf.set(id, t);
+          break;
+        }
+      }
+    }
+  }
+  return layers.filter((L) => L.length);
+}
+function bestLayers(ids, vis) {
+  const below = new Map();
+  const h = (id) => {
+    if (!below.has(id)) { const u = users.get(id) || []; below.set(id, u.length ? 1 + Math.max(...u.map(h)) : 0); }
+    return below.get(id);
+  };
+  ids.forEach(h);
+  const r = svg.getBoundingClientRect();
+  const rw = r.width || 1000, rh = r.height || 600;
+  const widest = Math.max(120, ...ids.map(width));
+  const sum = ids.reduce((a, id) => a + width(id) + GAP_X, 0);
+  let best = null;
+  for (let i = 0; i <= 60; i++) {
+    const limit = widest + (sum - widest) * (i / 60) ** 2;
+    const layers = schedule(ids, vis, limit, below);
+    const W = PAD * 2 + Math.max(...layers.map((L) => L.reduce((w, id) => w + width(id), 0) + GAP_X * (L.length - 1)));
+    const H = PAD * 2 + layers.length * NODE_H + (layers.length - 1) * GAP_Y;
+    const k = Math.min(rw / W, rh / H);
+    if (!best || k > best.k * 1.0001) best = { k, layers };
+  }
+  return best.layers;
+}
+
 function clearInfo() {
   const info = document.getElementById("info");
   if (week || course) {
@@ -194,7 +251,9 @@ function clearInfo() {
     info.innerHTML = `<p class="sub">項目を押すと説明が出ます。</p>`;
   }
 }
+let selected = null;
 function select(id) {
+  selected = id;
   const up = closure(id, (x) => S.get(x).pre.filter((p) => nodes.has(p))), down = closure(id, (x) => users.get(x) || []);
   const on = new Set([...up, ...down]);
   for (const [k, g] of nodes) { g.classList.toggle("dim", !on.has(k)); g.classList.toggle("sel", k === id); }
@@ -209,6 +268,7 @@ function select(id) {
     + `<p><a class="btn btn-accent" href="${practiceUrl([id], false)}">この内容を練習する</a></p>`;
 }
 function clearSel() {
+  selected = null;
   for (const g of nodes.values()) g.classList.remove("dim", "sel");
   for (const e of edges) e.e.classList.remove("dim", "on");
   clearInfo();
@@ -265,7 +325,12 @@ svg.addEventListener("click", () => { if (!moved) clearSel(); });
 document.getElementById("zin").onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 1.25); };
 document.getElementById("zout").onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, 0.8); };
 document.getElementById("zfit").onclick = fit;
-addEventListener("resize", fit);
+// 画面の縦横が変わったら並べ直す（縦横比に合わせた配置のため）
+let resizeTimer = 0;
+addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { const keep = selected; render(); fit(); if (keep && nodes.has(keep)) select(keep); }, 150);
+});
 // 同じページのまま #c=…&w=… が変わったとき（リンクを押し直した等）
 addEventListener("hashchange", () => {
   const h = new URLSearchParams(location.hash.slice(1));
@@ -279,3 +344,28 @@ render();
 fit();
 const first = [...weak][0];
 if (first && nodes.has(first)) select(first);
+
+// 個人のリンク（t）で開いて lv が無いとき（先生用の週ごとの一覧・まとめPDFのリンクなど）: 今のレベルを計算して四角を足す
+// （2026-12-05 ユーザー指示）。状態はリンクの st と、この端末で一問一答を解いて覚えた状態（app.js の drill_st_{t}）の新しい方。
+// Pyodide の読み込みに数秒かかるので、図は先に出しておき、計算できたら描き直す（拡大・移動・選択はそのまま）。
+if (token && !Object.keys(levels).length) {
+  let st = stParam;
+  try { st = newerSt(st, localStorage.getItem("drill_st_" + token) || ""); } catch (e) { /* 使えない端末ではリンクの st だけ */ }
+  if (st) {
+    const w = new Worker("worker.js?v=20261205", { type: "module" });
+    w.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.type === "ready") w.postMessage({ id: 1, cmd: "set_state", arg: { st, now: Date.now() / 1000 } });
+      else if (m.type === "init_error" || m.type === "result") {
+        w.terminate();
+        if (m.type !== "result" || !m.ok) return;
+        for (const [k, v] of Object.entries(m.levels || {})) if (S.has(k)) levels[k] = v;
+        if (!Object.keys(levels).length) return;
+        document.querySelectorAll(".lv-legend").forEach((e) => { e.hidden = false; });
+        const keep = selected;
+        render();
+        if (keep && nodes.has(keep)) select(keep);
+      }
+    };
+  }
+}

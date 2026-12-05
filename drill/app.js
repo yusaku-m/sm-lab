@@ -14,6 +14,7 @@
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
+import { newerSt } from "./st.js?v=20261205";
 const FLOW_URL =
   "https://default72fe835d5e9545128ae0a7b38af25f.c8.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/6927966a6d95406987b4ecc7655b15eb/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=qMtX3_WWPd6rc_A4u1fgQ9ly1JDJVEoB8kD5DjJIE0M";
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
@@ -71,46 +72,6 @@ let latestSt = params.get("st") || "";   // ここまでの回答を足した状
 // 同じ端末なら解いた直後の状態から始まる）。新しさ = 最後に解いた時刻（分。古いリンクは日）、同じなら回答の量（正解+不正解）。
 // 練習モード（トークンなし）でもこの端末に覚える（準備の目安のバーが続きから出るように。送りはしない）
 const ST_KEY = token ? "drill_st_" + token : "drill_st_practice";
-function stAgePacked(st) {
-  // 新しい形（py/drill/estimate.py の encode_state）: base64url のバイト列。版・基準の分・[番号, 正解, 不正解, 基準からの分(, 安定度)]…（varint）
-  // 版 1 はスキルごとに4つ、版 2（2026-12-04〜、安定度つき）は5つ。
-  let bytes;
-  try {
-    const b64 = st.replace(/-/g, "+").replace(/_/g, "/");
-    bytes = Array.from(atob(b64 + "=".repeat((4 - b64.length % 4) % 4)), (c) => c.charCodeAt(0));
-  } catch (e) { return [-1, 0]; }
-  const v = [];
-  let n = 0, mul = 1, open = false;
-  for (const b of bytes) {
-    n += (b & 0x7f) * mul; mul *= 128; open = true;
-    if (!(b & 0x80)) { v.push(n); n = 0; mul = 1; open = false; }
-  }
-  const k = { 1: 4, 2: 5 }[v[0]];
-  if (open || v.length < 2 || !k || (v.length - 2) % k) return [-1, 0];
-  let minute = -1, total = 0;
-  for (let i = 2; i < v.length; i += k) {
-    minute = Math.max(minute, v[1] + v[i + 3]);
-    total += v[i + 1] + v[i + 2];
-  }
-  return [minute, total];
-}
-function stAge(st) {
-  st = (st || "").trim();
-  if (st && !/[.,]/.test(st)) return stAgePacked(st);
-  let day = -1, n = 0;
-  for (const part of st.split(",")) {
-    const p = part.split(".");
-    if (p.length !== 4 || !p.slice(1).every((x) => /^\d+$/.test(x))) continue;
-    const t = Number(p[3]);
-    day = Math.max(day, t < 1000000 ? t * 1440 : t);   // 古い形の時刻は UNIX 分（2026-12-04 の昼までのリンクは UNIX 日）
-    n += Number(p[1]) + Number(p[2]);
-  }
-  return [day, n];
-}
-function newerSt(a, b) {
-  const [da, na] = stAge(a), [db, nb] = stAge(b);
-  return (db > da || (db === da && nb > na)) ? b : a;
-}
 function rememberSt(st) {
   try { if (ST_KEY && st) localStorage.setItem(ST_KEY, st); } catch (e) { /* 使えない端末では覚えない */ }
 }
