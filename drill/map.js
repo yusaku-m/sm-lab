@@ -224,8 +224,7 @@ function bestLayers(ids, vis) {
     return below.get(id);
   };
   ids.forEach(h);
-  const r = svg.getBoundingClientRect();
-  const rw = r.width || 1000, rh = r.height || 600;
+  const { w: rw, h: rh } = area();
   const widest = Math.max(120, ...ids.map(width));
   const sum = ids.reduce((a, id) => a + width(id) + GAP_X, 0);
   let best = null;
@@ -277,10 +276,18 @@ function clearSel() {
 // ---- 拡大縮小・移動（ホイール・ドラッグ・ピンチ）
 let tf = { k: 1, x: 0, y: 0 };
 const apply = () => view.setAttribute("transform", `translate(${tf.x},${tf.y}) scale(${tf.k})`);
-function fit() {
+// 図を収める範囲: 画面全体から、上に浮かせた見出し（科目・週）と下の説明の欄の分を除く（項目が隠れないように）
+function area() {
   const r = svg.getBoundingClientRect();
-  const k = Math.min(r.width / total.w, r.height / total.h, 1.6);
-  tf = { k, x: (r.width - total.w * k) / 2, y: (r.height - total.h * k) / 2 };
+  const head = document.querySelector(".float-head"), info = document.querySelector(".float-info");
+  const top = head ? head.getBoundingClientRect().bottom - r.top + 8 : 0;
+  const bottom = info ? r.bottom - info.getBoundingClientRect().top + 8 : 0;
+  return { x: 0, y: top, w: r.width || 1000, h: Math.max(200, (r.height || 600) - top - bottom) };
+}
+function fit() {
+  const a = area();
+  const k = Math.min(a.w / total.w, a.h / total.h, 1.6);
+  tf = { k, x: a.x + (a.w - total.w * k) / 2, y: a.y + (a.h - total.h * k) / 2 };
   apply();
 }
 function zoomAt(px, py, f) {
