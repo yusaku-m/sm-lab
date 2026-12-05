@@ -2314,3 +2314,987 @@ class MomentShape(Drill):
                  3: "三角形分布荷重（1次）→ せん断力は2次 → 曲げモーメントは3次"}
         return [f"荷重を積分するとせん断力、せん断力を積分すると曲げモーメントになり、積分するたびに次数が1つ上がる: {steps[n]}。",
                 "自由端では曲げモーメントもせん断力も 0 なので、自由端で傾きが 0 の曲線になる（2次・3次のとき）。"]
+
+
+# ================================================================ 2026-12-05 未作成だったスキル（KeywordSkills.MISSING）を全部足した
+
+def _exact(v) -> bool:
+    """有効数字2桁で割り切れる（九九で解ける）値か。"""
+    return v != 0 and abs(round_sig(v) - v) <= 1e-9 * abs(v)
+
+
+class _ConceptDrill(Drill):
+    """KINDS = {種類: (問題文, 正しい選択肢, [(誤りの種類, 誤った選択肢), …])}。選択肢は文（式は $…$ で書く）。"""
+    KINDS: dict = {}
+    EXPLAIN: dict = {}
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.KINDS))
+        self.choices = _choices_from(*self.KINDS[self.kind][1:], wrap=lambda s: s)
+        self.figure = self.make_figure()
+
+    def make_figure(self):
+        return ""
+
+    def prompt(self):
+        return self.KINDS[self.kind][0]
+
+    def explanation(self):
+        return list(self.EXPLAIN.get(self.kind, self.EXPLAIN.get("", [])))
+
+
+def _ratio(t: str) -> str:
+    """"1/8" → $\\frac{1}{8}$ 倍、"8" → $8$ 倍"""
+    if "/" in t:
+        a, b = t.split("/")
+        return f"$\\frac{{{a}}}{{{b}}}$ 倍"
+    return f"${t}$ 倍"
+
+
+# ---------------------------------------------------------------- 許容応力・熱応力・応力集中・遠心力
+
+@register
+class AllowableStress(Drill):
+    """許容応力 σa=σs/n と、それで決める断面積。安全率を掛ける（times）・安全率を使わない（no_factor）を見分ける。"""
+    skill = "allowable_stress"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["sa", "A"])
+        self.sa = rng.choice([40, 50, 60, 80, 90, 100, 120])
+        self.n = rng.choice([2, 3, 4, 5])
+        self.ss = self.sa * self.n
+        if self.kind == "sa":
+            self.unit = "MPa"
+            self.answer = self.sa
+        else:
+            self.unit = "mm^2"
+            for _ in range(100):
+                self.A = rng.choice([50, 100, 150, 200, 250, 300, 400, 500])
+                self.P = self.A * self.sa / 1e3
+                if _exact(self.P) and self.P >= 1:
+                    break
+            self.answer = self.A
+
+    def misconceptions(self):
+        if self.kind == "sa":
+            return {"times": self.ss * self.n, "minus": self.ss - self.n}
+        return {"no_factor": self.P * 1e3 / self.ss, "times": self.P * 1e3 / (self.ss * self.n)}
+
+    def prompt(self):
+        base = f"基準強さ $\\sigma_s = {self.ss}\\ \\mathrm{{MPa}}$，安全率 $n = {self.n}$ の材料がある。"
+        if self.kind == "sa":
+            return base + "許容応力 $\\sigma_a$ はどれか。"
+        return base + f"引張荷重 $P = {tex_num(self.P)}\\ \\mathrm{{kN}}$ を支えるのに要る最小の断面積 $A$ はどれか。"
+
+    def explanation(self):
+        out = [f"許容応力 $\\sigma_a = \\dfrac{{\\sigma_s}}{{n}} = \\dfrac{{{self.ss}}}{{{self.n}}} = {self.sa}\\ \\mathrm{{MPa}}$"
+               "（基準強さを安全率で割って，使ってよい応力を小さくする）。"]
+        if self.kind == "A":
+            out.append(f"$\\sigma = \\dfrac{{P}}{{A}} \\le \\sigma_a$ より $A \\ge \\dfrac{{P}}{{\\sigma_a}} = "
+                       f"\\dfrac{{{tex_num(self.P * 1e3)}\\ \\mathrm{{N}}}}{{{self.sa}\\ \\mathrm{{N/mm^2}}}} = {tex_num(self.A)}\\ \\mathrm{{mm^2}}$。")
+        return out
+
+
+@register
+class ThermalStrain(Drill):
+    """温度が上がったときの棒の伸び δ=αΔTL。L を掛け忘れる（no_length）・ΔT で割る（divided）を見分ける。"""
+    skill = "thermal_strain"
+    unit = "mm"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.a = rng.choice([1.0, 1.2, 1.5, 2.0, 2.5]) * 1e-5
+            self.dT = rng.choice([10, 20, 25, 30, 40, 50])
+            self.L = rng.choice([200, 400, 500, 1000, 2000])
+            v = self.a * self.dT * self.L
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        return {"no_length": round_sig(self.a * self.dT), "divided": self.a * self.L / self.dT}
+
+    def prompt(self):
+        return (f"長さ $L = {self.L}\\ \\mathrm{{mm}}$，線膨張係数 $\\alpha = {tex_sci(self.a)}\\ \\mathrm{{1/K}}$ の棒の温度が "
+                f"$\\Delta T = {self.dT}\\ \\mathrm{{K}}$ 上がった。自由に伸びられるとき，棒の伸び $\\delta$ はどれか。")
+
+    def explanation(self):
+        return ["温度による（熱）ひずみは $\\varepsilon = \\alpha\\Delta T$。伸びはひずみ × 長さ: $\\delta = \\alpha\\Delta T L$。",
+                f"$\\delta = {tex_sci(self.a)} \\times {self.dT} \\times {self.L} = {tex_num(self.answer)}\\ \\mathrm{{mm}}$"]
+
+
+@register
+class ThermalStress(Drill):
+    """両端を固定した棒の熱応力 σ=EαΔT。弾性係数を掛け忘れる（no_modulus）・L を掛ける（length）を見分ける。"""
+    skill = "thermal_stress"
+    unit = "MPa"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.E = rng.choice([70, 100, 200])
+            self.a = rng.choice([1.0, 1.2, 1.5, 2.0, 2.5]) * 1e-5
+            self.dT = rng.choice([10, 20, 25, 30, 40, 50])
+            v = self.E * 1e3 * self.a * self.dT
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+        self.figure = self._figure()
+
+    def _figure(self):
+        x0, x1, yc = 50, 270, 50
+        body = G.wall(x0, yc - 30, yc + 30) + G.wall(x1, yc - 30, yc + 30, side="right") + G.rod(x0, x1, yc, 20, "#f3dcd5")
+        body += G.text((x0 + x1) / 2, yc + 46, "温度が ΔT 上がる", 12, color=G.MUTED, italic=False)
+        return G.svg(320, 110, body)
+
+    def misconceptions(self):
+        return {"no_modulus": round_sig(self.a * self.dT), "length": self.answer * 1e3}
+
+    def prompt(self):
+        return (f"両端を壁に固定した棒（縦弾性係数 $E = {self.E}\\ \\mathrm{{GPa}}$，線膨張係数 $\\alpha = {tex_sci(self.a)}\\ \\mathrm{{1/K}}$）"
+                f"の温度が $\\Delta T = {self.dT}\\ \\mathrm{{K}}$ 上がった。棒に生じる応力の大きさ $|\\sigma|$ はどれか。")
+
+    def explanation(self):
+        return ["自由なら $\\alpha\\Delta T L$ 伸びるが，両端が固定されているので伸びは 0（適合条件）。"
+                "熱による伸びと同じだけ壁に押し縮められる: ひずみの大きさ $\\alpha\\Delta T$。",
+                f"$|\\sigma| = E\\alpha\\Delta T = {self.E}\\times10^3 \\times {tex_sci(self.a)} \\times {self.dT} = {tex_num(self.answer)}\\ \\mathrm{{MPa}}$"
+                "（圧縮。棒の長さによらない）"]
+
+
+@register
+class StressConcentration(Drill):
+    """穴のある板の最大応力 σmax=ασn（σn は穴の断面の平均）。穴を引かない断面積（gross_area）・係数で割る（divided）・
+    係数を掛け忘れる（no_factor）を見分ける。"""
+    skill = "stress_concentration"
+    unit = "MPa"
+
+    def generate(self, rng):
+        for _ in range(300):
+            self.b, self.d = rng.choice([40, 50, 60, 80]), rng.choice([10, 20])
+            self.t = rng.choice([5, 10])
+            self.sn = rng.choice([20, 30, 40, 50, 60])
+            self.al = rng.choice([2.0, 2.2, 2.5, 3.0])
+            self.P = self.sn * (self.b - self.d) * self.t / 1e3
+            v = self.al * self.sn
+            if _exact(v) and _exact(self.P):
+                self.answer = round_sig(v)
+                break
+        self.figure = self._figure()
+
+    def _figure(self):
+        x0, x1, y0, y1 = 70, 250, 30, 100
+        body = G.rect(x0, y0, x1 - x0, y1 - y0, "#fff")
+        body += f'<circle cx="{(x0 + x1) / 2}" cy="{(y0 + y1) / 2}" r="13" fill="#fff" stroke="{G.INK}" stroke-width="1.6"/>'
+        body += G.arrow(x0, 65, x0 - 44, 65, G.BLUE, 1.8) + G.arrow(x1, 65, x1 + 44, 65, G.BLUE, 1.8)
+        body += _lab(x0 - 24, 55, "P", color=G.BLUE) + _lab(x1 + 24, 55, "P", color=G.BLUE)
+        return G.svg(320, 120, body)
+
+    def misconceptions(self):
+        return {"gross_area": self.al * self.P * 1e3 / (self.b * self.t), "divided": self.sn / self.al, "no_factor": self.sn}
+
+    def prompt(self):
+        return (f"幅 $b = {self.b}\\ \\mathrm{{mm}}$，厚さ $t = {self.t}\\ \\mathrm{{mm}}$ の板の中央に直径 $d = {self.d}\\ \\mathrm{{mm}}$ の穴がある。"
+                f"引張荷重 $P = {tex_num(self.P)}\\ \\mathrm{{kN}}$ のとき，穴の縁の最大応力 $\\sigma_{{max}}$ はどれか"
+                f"（応力集中係数 $\\alpha = {tex_num(self.al)}$）。")
+
+    def explanation(self):
+        return [f"基準の応力（公称応力）は穴の断面の平均: $\\sigma_n = \\dfrac{{P}}{{(b-d)t}} = "
+                f"\\dfrac{{{tex_num(self.P * 1e3)}}}{{{self.b - self.d}\\times{self.t}}} = {self.sn}\\ \\mathrm{{MPa}}$。",
+                f"$\\sigma_{{max}} = \\alpha\\sigma_n = {tex_num(self.al)}\\times{self.sn} = {tex_num(self.answer)}\\ \\mathrm{{MPa}}$"
+                "（穴の縁では平均の何倍もの応力になる）。"]
+
+
+@register
+class CentrifugalForce(Drill):
+    """回転する質量の遠心力 F=mrω²。2乗の付け忘れ（no_square）・r を2乗する（r_square）を見分ける。"""
+    skill = "centrifugal_force"
+    unit = "N"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.m = rng.choice([0.5, 1, 2, 3, 4])
+            self.r = rng.choice([0.1, 0.2, 0.3, 0.5])
+            self.w = rng.choice([10, 20, 30, 40])
+            v = self.m * self.r * self.w ** 2
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        return {"no_square": self.m * self.r * self.w, "r_square": self.m * self.r ** 2 * self.w ** 2}
+
+    def prompt(self):
+        return (f"質量 $m = {tex_num(self.m)}\\ \\mathrm{{kg}}$ のおもりが，半径 $r = {tex_num(self.r)}\\ \\mathrm{{m}}$ の円周上を"
+                f"角速度 $\\omega = {self.w}\\ \\mathrm{{rad/s}}$ で回っている。おもりに働く遠心力 $F$ はどれか。")
+
+    def explanation(self):
+        return ["遠心力（円運動に要る向心力の大きさ）は $F = mr\\omega^2$（$v = r\\omega$ なら $F = \\dfrac{mv^2}{r}$）。",
+                f"$F = {tex_num(self.m)}\\times{tex_num(self.r)}\\times{self.w}^2 = {tex_num(self.answer)}\\ \\mathrm{{N}}$"]
+
+
+# ---------------------------------------------------------------- はり: 支点・仮想断面・せん断力と曲げモーメント
+
+def _pin_svg(x, y):
+    return G.polygon([(x, y), (x - 10, y + 18), (x + 10, y + 18)]) + G.hwall(y + 18, x - 18, x + 18)
+
+
+def _roller_svg(x, y):
+    return (G.polygon([(x, y), (x - 10, y + 14), (x + 10, y + 14)]) +
+            f'<circle cx="{x - 5}" cy="{y + 18}" r="4" fill="#fff" stroke="{G.INK}" stroke-width="1.4"/>'
+            f'<circle cx="{x + 5}" cy="{y + 18}" r="4" fill="#fff" stroke="{G.INK}" stroke-width="1.4"/>' +
+            G.hwall(y + 22, x - 18, x + 18))
+
+
+SUPPORT_CHOICES = {"roller": "鉛直方向の力だけ", "pin": "鉛直方向と水平方向の力",
+                   "fixed": "鉛直方向・水平方向の力とモーメント", "moment": "モーメントだけ"}
+
+
+@register
+class SupportTypes(Drill):
+    """支点の種類と反力の種類（移動・回転・固定）。ほかの支点の反力と取り違える誤りを、その支点の名前で記録する。"""
+    skill = "support_types"
+    NAMES = {"roller": "移動支点（ローラー）", "pin": "回転支点（ピン）", "fixed": "固定支点（壁に固定した端）"}
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.NAMES))
+        self.choices = [Choice("", t, "" if k == self.kind else f"{k}_like") for k, t in SUPPORT_CHOICES.items()]
+        x, y = 160, 46
+        body = G.rect(60, y - 12, 200, 12, "#fff")
+        if self.kind == "roller":
+            body += _roller_svg(x, y)
+        elif self.kind == "pin":
+            body += _pin_svg(x, y)
+        else:
+            body = G.wall(100, y - 40, y + 30) + G.rect(100, y - 12, 160, 12, "#fff")
+        self.figure = G.svg(320, 100, body)
+
+    def prompt(self):
+        return f"はりを{self.NAMES[self.kind]}で支える。支点がはりに及ぼす反力として正しいものはどれか。"
+
+    def explanation(self):
+        return ["移動支点: 面に沿って動け，回れる → 面に垂直な力（鉛直方向）だけ。",
+                "回転支点: 動けないが回れる → 鉛直方向と水平方向の力（モーメントは支えない）。",
+                "固定支点: 動けず回れもしない → 鉛直方向・水平方向の力とモーメント。"]
+
+
+class _BeamSection(Drill):
+    """単純支持ばり（集中荷重 P）か片持ちばり（自由端に P）の仮想断面。符号の約束は前提ブロックと同じ
+    （左側の部分の右端で V 下向き・M 反時計回りが正＝M は下に凸に曲げる向きが正）。"""
+    unit = "kN"
+    SIGN = ("せん断力 $V$ は，仮想断面の左側の部分の右端で下向き（右側の部分の左端で上向き）を正とする。")
+
+    def _setup(self, rng, need):
+        for _ in range(500):
+            self.kind = rng.choice(["ss", "ss", "cant"])
+            if self.kind == "ss":
+                self.L = 4
+                self.a = rng.choice([1, 2, 3])
+                self.P = rng.choice([4, 8, 12, 16, 20])
+                self.ra = self.P * (self.L - self.a) / self.L
+                self.rb = self.P * self.a / self.L
+                self.x = rng.choice([0.5 * k for k in range(1, 8) if 0.5 * k != self.a])
+            else:
+                self.L = rng.choice([2, 3, 4])
+                self.P = rng.choice([2, 3, 4, 5, 6, 8])
+                self.x = rng.choice([0.5 * k for k in range(1, 2 * self.L)])
+            v = need()
+            if _exact(v):
+                return v
+        raise RuntimeError("値が決まらない")
+
+    def _figure(self):
+        x0, x1, yb = 40, 280, 64
+        sx = lambda x: x0 + (x1 - x0) * x / self.L  # noqa: E731
+        body = G.rect(x0, yb - 6, x1 - x0, 12)
+        if self.kind == "ss":
+            body += _pin_svg(x0, yb + 6) + _roller_svg(x1, yb + 6)
+            xa = sx(self.a)
+        else:
+            body += G.wall(x0, yb - 34, yb + 30)
+            xa = x1
+        body += G.arrow(xa, yb - 50, xa, yb - 7, G.BLUE, 2, 8)
+        anchor = "end" if xa > 200 else "start"
+        body += _lab(xa + (-8 if anchor == "end" else 8), yb - 34, "P", anchor=anchor, color=G.BLUE)
+        xs = sx(self.x)
+        body += G.line(xs, yb - 26, xs, yb + 26, G.RED, 1.6, "4 3")
+        body += G.dim(x0, xs, yb + 50, "") + _lab((x0 + xs) / 2, yb + 45, "x")
+        return G.svg(320, 130, body)
+
+    def _beam_text(self):
+        if self.kind == "ss":
+            return (f"長さ $L = {self.L}\\ \\mathrm{{m}}$ の単純支持ばりの左端から $a = {self.a}\\ \\mathrm{{m}}$ の位置に"
+                    f"下向きの荷重 $P = {self.P}\\ \\mathrm{{kN}}$ が働く。左端から $x = {tex_num(self.x)}\\ \\mathrm{{m}}$ の断面の")
+        return (f"長さ $L = {self.L}\\ \\mathrm{{m}}$ の片持ちばり（左端を壁に固定）の自由端に下向きの荷重 $P = {self.P}\\ \\mathrm{{kN}}$ が働く。"
+                f"左端から $x = {tex_num(self.x)}\\ \\mathrm{{m}}$ の断面の")
+
+    def _reactions(self):
+        if self.kind == "ss":
+            return (f"反力は左端 $R_A = \\dfrac{{P(L-a)}}{{L}} = {tex_num(self.ra)}\\ \\mathrm{{kN}}$，"
+                    f"右端 $R_B = \\dfrac{{Pa}}{{L}} = {tex_num(self.rb)}\\ \\mathrm{{kN}}$（上向き）。")
+        return "片持ちばりは，荷重のある右側の部分で考えると反力が要らない。"
+
+
+@register
+class ShearForceSign(_BeamSection):
+    """仮想断面のせん断力（符号の約束つき）。符号（sign）・荷重の大きさそのもの（load）・反対側の反力（other_side）を見分ける。"""
+    skill = "shear_force_sign"
+
+    def generate(self, rng):
+        self.answer = self._setup(rng, self._v)
+        self.figure = self._figure()
+
+    def _v(self):
+        if self.kind == "ss":
+            return self.ra if self.x < self.a else self.ra - self.P
+        return float(self.P)
+
+    def misconceptions(self):
+        m = {"sign": -self.answer, "load": float(self.P)}
+        if self.kind == "ss":
+            m["other_side"] = self.rb if self.x < self.a else self.ra
+        return m
+
+    def prompt(self):
+        return self._beam_text() + "せん断力 $V$ はどれか。" + self.SIGN
+
+    def explanation(self):
+        out = [self._reactions()]
+        if self.kind == "ss":
+            if self.x < self.a:
+                out.append(f"左側の部分（上向きの $R_A$ だけ）の上下のつり合い: $R_A - V = 0$ → $V = {tex_num(self.answer)}\\ \\mathrm{{kN}}$。")
+            else:
+                out.append(f"左側の部分（$R_A$ と $P$）の上下のつり合い: $R_A - P - V = 0$ → $V = {tex_num(self.answer)}\\ \\mathrm{{kN}}$"
+                           "（荷重を越えると負になる）。")
+        else:
+            out.append(f"右側の部分（下向きの $P$）の上下のつり合い: 左端に上向き正の $V$ があり $V - P = 0$ → $V = {self.P}\\ \\mathrm{{kN}}$。")
+        return out
+
+
+@register
+class BendingMomentSign(_BeamSection):
+    """仮想断面の曲げモーメント（符号の約束つき）。符号（sign）・反対側の距離を使う（other_side）・荷重×距離だけ（load_arm）を見分ける。"""
+    skill = "bending_moment_sign"
+    unit = "kN\\cdot m"
+    SIGN = "曲げモーメント $M$ は，はりを下に凸に曲げる向き（仮想断面の左側の部分の右端で反時計回り）を正とする。"
+
+    def generate(self, rng):
+        self.answer = self._setup(rng, self._m)
+        self.figure = self._figure()
+
+    def _m(self):
+        if self.kind == "ss":
+            return self.ra * self.x if self.x < self.a else self.rb * (self.L - self.x)
+        return -self.P * (self.L - self.x)
+
+    def misconceptions(self):
+        m = {"sign": -self.answer}
+        if self.kind == "ss":
+            m["other_side"] = self.ra * (self.L - self.x) if self.x < self.a else self.rb * self.x
+            m["load_arm"] = self.P * abs(self.x - self.a)
+        else:
+            m["other_side"] = -self.P * self.x
+        return m
+
+    def prompt(self):
+        return self._beam_text() + "曲げモーメント $M$ はどれか。" + self.SIGN
+
+    def explanation(self):
+        out = [self._reactions()]
+        if self.kind == "ss":
+            if self.x < self.a:
+                out.append(f"左側の部分の断面まわりのモーメント: $M = R_A x = {tex_num(self.ra)}\\times{tex_num(self.x)} = {tex_num(self.answer)}\\ \\mathrm{{kN\\cdot m}}$。")
+            else:
+                out.append(f"右側の部分（$R_B$ だけ）で考えると早い: $M = R_B(L - x) = {tex_num(self.rb)}\\times{tex_num(self.L - self.x)} = "
+                           f"{tex_num(self.answer)}\\ \\mathrm{{kN\\cdot m}}$。")
+            out.append("単純支持ばりに下向きの荷重なら，はりは下に凸に曲がるので $M$ は正。")
+        else:
+            out.append(f"右側の部分の断面まわりのモーメント: 荷重 $P$ の腕の長さは $L - x$。片持ちばりは上に凸に曲がるので "
+                       f"$M = -P(L-x) = {tex_num(self.answer)}\\ \\mathrm{{kN\\cdot m}}$。")
+        return out
+
+
+@register
+class MomentShearRelation(_ConceptDrill):
+    """せん断力と曲げモーメントの関係（M の傾きが V、V=0 で M が極値）。"""
+    skill = "moment_shear_relation"
+    KINDS = {
+        "max": ("はりの曲げモーメントが極大（または極小）になるのは，どの断面か。",
+                "せん断力が 0 になる（符号が変わる）断面",
+                [("max_shear", "せん断力の大きさが最大の断面"), ("support", "支点の位置"), ("center", "はりの長さの中央")]),
+        "slope": ("曲げモーメント線図の各点の傾き $\\frac{\\mathrm{d}M}{\\mathrm{d}x}$ は何に等しいか。",
+                  "その断面のせん断力 $V$",
+                  [("load", "その断面に働く分布荷重の大きさ $w$"), ("deflection", "その断面のたわみ角"), ("self", "その断面の曲げモーメント $M$")]),
+        "const": ("せん断力が一定（0 でない）の区間で，曲げモーメント線図はどうなるか。",
+                  "傾きが一定の直線",
+                  [("same", "一定（水平な直線）"), ("one_higher", "放物線"), ("zero", "0 のまま")]),
+    }
+    EXPLAIN = {"": ["微小な区間のつり合いから $\\dfrac{\\mathrm{d}M}{\\mathrm{d}x} = V$（せん断力は曲げモーメントの傾き）。",
+                    "傾きが 0（$V = 0$）の断面で $M$ は極大・極小になる。$V$ が一定なら $M$ は直線，$V$ が1次なら $M$ は放物線。"]}
+
+
+@register
+class DoubleIntegral(_ConceptDrill):
+    """領域の2重積分の範囲（内側の積分の範囲が外側の変数の関数になる）。"""
+    skill = "double_integral"
+    KINDS = {
+        "tri": ("図の三角形（頂点 $(0,0)$，$(b,0)$，$(0,h)$）の面積を2重積分で表したものはどれか。",
+                "$\\int_0^h\\int_0^{b(1-y/h)}\\mathrm{d}x\\,\\mathrm{d}y$",
+                [("rectangle", "$\\int_0^h\\int_0^{b}\\mathrm{d}x\\,\\mathrm{d}y$"),
+                 ("flipped", "$\\int_0^h\\int_0^{by/h}\\mathrm{d}x\\,\\mathrm{d}y$"),
+                 ("wrong_variable", "$\\int_0^h\\int_0^{h(1-x/b)}\\mathrm{d}x\\,\\mathrm{d}y$")]),
+        "moi": ("幅 $b$，高さ $h$ の長方形の，図心を通る横軸まわりの断面二次モーメントを2重積分で表したものはどれか（$y$ は図心からの縦の距離）。",
+                "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}y^2\\,\\mathrm{d}x\\,\\mathrm{d}y$",
+                [("base_axis", "$\\int_0^{h}\\int_0^{b}y^2\\,\\mathrm{d}x\\,\\mathrm{d}y$"),
+                 ("no_square", "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}y\\,\\mathrm{d}x\\,\\mathrm{d}y$"),
+                 ("swapped", "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}x^2\\,\\mathrm{d}x\\,\\mathrm{d}y$")]),
+    }
+    EXPLAIN = {"tri": ["外側の $y$ を 0〜$h$ で動かし，その高さでの横の範囲（内側の $x$）を決める。",
+                       "高さ $y$ での三角形の右端は $x = b\\left(1 - \\dfrac{y}{h}\\right)$（$y = 0$ で $b$，$y = h$ で 0）。"],
+               "moi": ["$I = \\displaystyle\\int_A y^2\\,\\mathrm{d}A$ の $y$ は軸（図心）からの距離なので，範囲は図心から上下に $h/2$ ずつ。",
+                       "$\\mathrm{d}A = \\mathrm{d}x\\,\\mathrm{d}y$。内側の $x$ の積分で幅 $b$ が出て $\\displaystyle\\int_{-h/2}^{h/2} by^2\\,\\mathrm{d}y = \\dfrac{bh^3}{12}$。"]}
+
+    def make_figure(self):
+        if self.kind != "tri":
+            return ""
+        ox, oy = 50, 130
+        body = G.arrow(ox - 10, oy, 230, oy, G.MUTED, 1.2, 6) + G.arrow(ox, oy + 10, ox, 14, G.MUTED, 1.2, 6)
+        body += G.polygon([(ox, oy), (190, oy), (ox, 40)], fill="#245b8d22", stroke=G.BLUE)
+        body += _lab(222, oy + 16, "x", color=G.MUTED) + _lab(ox - 12, 22, "y", color=G.MUTED)
+        body += _lab(190, oy + 16, "b") + _lab(ox - 10, 46, "h", anchor="end") + _lab(ox - 8, oy + 16, "O", anchor="end")
+        return G.svg(250, 150, body)
+
+
+# ---------------------------------------------------------------- たわみ
+
+@register
+class BendingStiffness(_ConceptDrill):
+    """寸法・材料を変えたときの片持ちばりのたわみの倍率（δ=PL³/3EI と I の寸法の何乗か）。"""
+    skill = "bending_stiffness"
+    BASE = "長さ $L$ の片持ちばりの自由端に荷重 $P$ が働く。"
+    KINDS = {
+        "E": (BASE + "材料だけを縦弾性係数 $E$ が2倍のものに替えると，自由端のたわみは何倍になるか。",
+              _ratio("1/2"), [("same_direction", _ratio("2")), ("square", _ratio("1/4")), ("cube", _ratio("1/8"))]),
+        "h": (BASE + "長方形の断面の高さ $h$ だけを2倍にすると，自由端のたわみは何倍になるか。",
+              _ratio("1/8"), [("linear", _ratio("1/2")), ("square", _ratio("1/4")), ("same_direction", _ratio("8"))]),
+        "b": (BASE + "長方形の断面の幅 $b$ だけを2倍にすると，自由端のたわみは何倍になるか。",
+              _ratio("1/2"), [("cube", _ratio("1/8")), ("square", _ratio("1/4")), ("same_direction", _ratio("2"))]),
+        "L": (BASE + "長さ $L$ だけを2倍にすると，自由端のたわみは何倍になるか。",
+              _ratio("8"), [("linear", _ratio("2")), ("square", _ratio("4")), ("inverted", _ratio("1/8"))]),
+        "d": (BASE + "円の断面の直径 $d$ だけを2倍にすると，自由端のたわみは何倍になるか。",
+              _ratio("1/16"), [("cube", _ratio("1/8")), ("square", _ratio("1/4")), ("same_direction", _ratio("16"))]),
+    }
+    EXPLAIN = {"": ["自由端のたわみ $\\delta = \\dfrac{PL^3}{3EI}$: 曲げ剛性 $EI$ に反比例し，$L$ の3乗に比例する。",
+                    "長方形 $I = \\dfrac{bh^3}{12}$（高さの3乗・幅の1乗），円 $I = \\dfrac{\\pi d^4}{64}$（直径の4乗）。"]}
+
+
+_US_F = {"lin": r"\frac{x}{L}", "sqrt": r"\sqrt{\frac{x}{L}}", "sq": r"\left(\frac{x}{L}\right)^2"}
+
+
+def _us(var, f):
+    return f"${var}(x) = {var}_0 {_US_F[f]}$" if f != "const" else f"${var}(x) = {var}_0$（一定）"
+
+
+@register
+class UniformStrength(_ConceptDrill):
+    """平等強さのはり（どの断面でも最大曲げ応力が同じ）の寸法の変え方。M ∝ x と Z ∝ bh² から決める。"""
+    skill = "uniform_strength"
+    BASE = "片持ちばりの自由端から $x$ の断面の曲げモーメントの大きさを $M(x)$ とする。どの断面でも最大曲げ応力が同じになるように，"
+    KINDS = {
+        "width_point": (BASE + "高さ $h$ は一定で幅 $b(x)$ を変える。自由端に集中荷重 $P$ が働くとき，$b(x)$ はどれか"
+                        "（$b_0$ は固定端 $x = L$ での幅）。",
+                        _us("b", "lin"), [("square_root", _us("b", "sqrt")), ("squared", _us("b", "sq")), ("constant", _us("b", "const"))]),
+        "height_point": (BASE + "幅 $b$ は一定で高さ $h(x)$ を変える。自由端に集中荷重 $P$ が働くとき，$h(x)$ はどれか"
+                         "（$h_0$ は固定端 $x = L$ での高さ）。",
+                         _us("h", "sqrt"), [("linear", _us("h", "lin")), ("squared", _us("h", "sq")), ("constant", _us("h", "const"))]),
+        "width_uniform": (BASE + "高さ $h$ は一定で幅 $b(x)$ を変える。全長に等分布荷重 $w$ が働くとき，$b(x)$ はどれか"
+                          "（$b_0$ は固定端 $x = L$ での幅）。",
+                          _us("b", "sq"), [("linear", _us("b", "lin")), ("square_root", _us("b", "sqrt")), ("constant", _us("b", "const"))]),
+    }
+    EXPLAIN = {"": ["長方形の断面係数 $Z = \\dfrac{bh^2}{6}$，曲げ応力 $\\sigma = \\dfrac{M}{Z}$ が一定 → $bh^2 \\propto M(x)$。",
+                    "自由端の集中荷重なら $M = Px$（$x$ に比例），全長の等分布荷重なら $M = \\dfrac{wx^2}{2}$（$x^2$ に比例）。",
+                    "幅だけ変えるなら $b \\propto M$，高さだけ変えるなら $h \\propto \\sqrt{M}$。"]}
+
+
+@register
+class DeflectionEquation(_ConceptDrill):
+    """たわみの基礎式 EI y''=−M を1回積分してたわみ角の式を出す。符号（sign）・積分定数の付け忘れ（no_constant）・係数（coef）を見分ける。"""
+    skill = "deflection_equation"
+    BASE = ("たわみ $y$ を下向きを正として，たわみの基礎式 $EI\\frac{\\mathrm{d}^2y}{\\mathrm{d}x^2} = -M(x)$ を使う。"
+            "曲げモーメントが $M(x) = {m}$ のとき，1回積分した式はどれか（$C_1$ は積分定数）。")
+    L = "EI\\frac{\\mathrm{d}y}{\\mathrm{d}x} = "
+    KINDS = {
+        "Px": (BASE.replace("{m}", "Px"), f"${L}-\\frac{{Px^2}}{{2}} + C_1$",
+               [("sign", f"${L}\\frac{{Px^2}}{{2}} + C_1$"), ("no_constant", f"${L}-\\frac{{Px^2}}{{2}}$"), ("coef", f"${L}-Px^2 + C_1$")]),
+        "wx2": (BASE.replace("{m}", "\\frac{wx^2}{2}"), f"${L}-\\frac{{wx^3}}{{6}} + C_1$",
+                [("sign", f"${L}\\frac{{wx^3}}{{6}} + C_1$"), ("no_constant", f"${L}-\\frac{{wx^3}}{{6}}$"), ("coef", f"${L}-\\frac{{wx^3}}{{2}} + C_1$")]),
+        "M0": (BASE.replace("{m}", "M_0") + "（$M_0$ は一定）", f"${L}-M_0x + C_1$",
+               [("sign", f"${L}M_0x + C_1$"), ("no_constant", f"${L}-M_0x$"), ("coef", f"${L}-\\frac{{M_0x^2}}{{2}} + C_1$")]),
+    }
+    EXPLAIN = {"": ["両辺を $x$ で積分する: 左辺は $EI\\dfrac{\\mathrm{d}y}{\\mathrm{d}x}$（$EI\\theta$），右辺は $-\\displaystyle\\int M\\,\\mathrm{d}x$。",
+                    "$x^n$ の積分は $\\dfrac{x^{n+1}}{n+1}$。不定積分なので積分定数 $C_1$ を必ず付け，境界条件で決める。"]}
+
+
+@register
+class BoundaryCondition(_ConceptDrill):
+    """はりの支点・端・対称の中央で、たわみ y とたわみ角が 0 になるか。ほかの場所の条件と取り違える誤りを、その場所の名前で記録する。"""
+    skill = "boundary_condition"
+    OPTIONS = {"pin": "$y = 0$ だけ", "fixed": "$y = 0$ と $\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$",
+               "center": "$\\frac{\\mathrm{d}y}{\\mathrm{d}x} = 0$ だけ", "free": "どちらも 0 とは限らない"}
+    WHERE = {"pin": "単純支持ばりの支点", "fixed": "片持ちばりの固定端（壁に固定した端）",
+             "center": "中央に集中荷重が働く単純支持ばりの中央", "free": "片持ちばりの自由端"}
+
+    def generate(self, rng):
+        self.kind = rng.choice(sorted(self.WHERE))
+        self.choices = [Choice("", t, "" if k == self.kind else f"{k}_like") for k, t in self.OPTIONS.items()]
+
+    def prompt(self):
+        return (f"{self.WHERE[self.kind]}で，たわみ $y$ とたわみ角 $\\frac{{\\mathrm{{d}}y}}{{\\mathrm{{d}}x}}$ について"
+                "必ず成り立つ条件はどれか。")
+
+    def explanation(self):
+        return ["支点は上下に動けない → $y = 0$。単純支持の支点は回れるのでたわみ角は 0 でない。",
+                "固定端は動けず回れもしない → $y = 0$ かつ $\\dfrac{\\mathrm{d}y}{\\mathrm{d}x} = 0$。",
+                "左右対称なはりの中央はたわみが最大で，傾きが 0 → $\\dfrac{\\mathrm{d}y}{\\mathrm{d}x} = 0$。自由端はどちらも 0 でない。"]
+
+
+@register
+class Superposition(Drill):
+    """重ね合わせの原理（荷重ごとのたわみを足す・荷重に比例させる）。掛ける（product）・大きい方だけ（max_only）・
+    倍率を掛け忘れる（no_scale）を見分ける。"""
+    skill = "superposition"
+    unit = "mm"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["sum", "scale", "opposite"])
+        for _ in range(300):
+            self.d1 = rng.choice([0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0])
+            self.d2 = rng.choice([0.5, 1.0, 1.5, 2.0, 3.0, 5.0])
+            self.k = rng.choice([2, 3])
+            if self.d1 == self.d2:
+                continue
+            v = {"sum": self.d1 + self.d2, "scale": self.k * self.d1 + self.d2, "opposite": abs(self.d1 - self.d2)}[self.kind]
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        if self.kind == "scale":
+            return {"no_scale": self.d1 + self.d2, "product": self.k * self.d1 * self.d2}
+        if self.kind == "opposite":
+            return {"added": self.d1 + self.d2, "max_only": max(self.d1, self.d2)}
+        return {"product": self.d1 * self.d2, "max_only": max(self.d1, self.d2)}
+
+    def prompt(self):
+        base = (f"片持ちばりの自由端に集中荷重 $P$ だけが働くと，自由端のたわみは ${tex_num(self.d1)}\\ \\mathrm{{mm}}$，"
+                f"全長に等分布荷重 $w$ だけが働くと ${tex_num(self.d2)}\\ \\mathrm{{mm}}$（どちらも下向き）である。")
+        if self.kind == "sum":
+            return base + "$P$ と $w$ が同時に働くとき，自由端のたわみの大きさはどれか。"
+        if self.kind == "scale":
+            return base + f"集中荷重を ${self.k}P$ にして $w$ と同時に働かせると，自由端のたわみの大きさはどれか。"
+        return base + "集中荷重を上向きにして $w$ と同時に働かせると，自由端のたわみの大きさはどれか。"
+
+    def explanation(self):
+        out = ["たわみは荷重に比例するので（線形），荷重ごとのたわみを足し合わせればよい（重ね合わせの原理）。"]
+        if self.kind == "scale":
+            out.append(f"$P$ を ${self.k}$ 倍にするとそのたわみも ${self.k}$ 倍: ${self.k}\\times{tex_num(self.d1)} + {tex_num(self.d2)} = {tex_num(self.answer)}\\ \\mathrm{{mm}}$。")
+        elif self.kind == "opposite":
+            out.append(f"向きが逆なら引く: $|{tex_num(self.d1)} - {tex_num(self.d2)}| = {tex_num(self.answer)}\\ \\mathrm{{mm}}$。")
+        else:
+            out.append(f"${tex_num(self.d1)} + {tex_num(self.d2)} = {tex_num(self.answer)}\\ \\mathrm{{mm}}$")
+        return out
+
+
+# ---------------------------------------------------------------- 座屈
+
+@register
+class EulerBuckling(_ConceptDrill):
+    """オイラーの座屈荷重の倍率（長さの2乗に反比例・EI に比例・端の条件の係数）。"""
+    skill = "euler_buckling"
+    BASE = "両端を回転自由（ピン）で支えた長柱の座屈荷重を $P_{cr}$ とする。"
+    KINDS = {
+        "L": (BASE + "長さだけを2倍にすると，座屈荷重は何倍になるか。",
+              _ratio("1/4"), [("linear", _ratio("1/2")), ("cube", _ratio("1/8")), ("inverted", _ratio("4"))]),
+        "I": (BASE + "断面二次モーメントだけを2倍にすると，座屈荷重は何倍になるか。",
+              _ratio("2"), [("square", _ratio("4")), ("inverted", _ratio("1/2")), ("unchanged", _ratio("1"))]),
+        "d": (BASE + "円の断面の直径だけを2倍にすると，座屈荷重は何倍になるか。",
+              _ratio("16"), [("area", _ratio("4")), ("cube", _ratio("8")), ("linear", _ratio("2"))]),
+        "fixed": (BASE + "両端を固定にすると，座屈荷重は何倍になるか。",
+                  _ratio("4"), [("linear", _ratio("2")), ("inverted", _ratio("1/4")), ("unchanged", _ratio("1"))]),
+        "cant": (BASE + "一端を固定し，他端を自由にすると，座屈荷重は何倍になるか。",
+                 _ratio("1/4"), [("fixed_like", _ratio("4")), ("linear", _ratio("1/2")), ("unchanged", _ratio("1"))]),
+    }
+    EXPLAIN = {"": ["オイラーの座屈荷重 $P_{cr} = \\dfrac{n\\pi^2EI}{L^2}$: $EI$ に比例し，長さの2乗に反比例する。",
+                    "端の条件の係数 $n$: 両端ピン 1，両端固定 4，一端固定・他端自由 $\\dfrac{1}{4}$，一端固定・他端ピン約 2。",
+                    "円の断面は $I = \\dfrac{\\pi d^4}{64}$ なので直径の4乗に比例する。"]}
+
+
+@register
+class Slenderness(Drill):
+    """細長比 λ=L/k（断面二次半径 k=√(I/A)）。平方根の取り忘れ（no_root）・逆数（inverted）を見分ける。"""
+    skill = "slenderness"
+    unit = ""
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.k = rng.choice([5, 10, 20, 25, 40])
+            self.A = rng.choice([100, 200, 400, 500])
+            self.L = rng.choice([500, 1000, 1500, 2000, 3000])
+            self.I = self.A * self.k ** 2
+            v = self.L / self.k
+            if _exact(v) and 10 <= v <= 300:
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        return {"no_root": self.L / self.k ** 2, "inverted": self.k / self.L, "area": self.L / self.A}
+
+    def prompt(self):
+        return (f"長さ $L = {self.L}\\ \\mathrm{{mm}}$ の柱の断面積が $A = {self.A}\\ \\mathrm{{mm^2}}$，"
+                f"最小の断面二次モーメントが $I = {tex_num(self.I)}\\ \\mathrm{{mm^4}}$ である。細長比 $\\lambda$ はどれか。")
+
+    def explanation(self):
+        return [f"断面二次半径 $k = \\sqrt{{\\dfrac{{I}}{{A}}}} = \\sqrt{{\\dfrac{{{tex_num(self.I)}}}{{{self.A}}}}} = {self.k}\\ \\mathrm{{mm}}$。",
+                f"細長比 $\\lambda = \\dfrac{{L}}{{k}} = \\dfrac{{{self.L}}}{{{self.k}}} = {tex_num(self.answer)}$（単位なし。大きいほど座屈しやすい）。"]
+
+
+# ---------------------------------------------------------------- 応力の座標変換・モールの応力円
+
+@register
+class StressTransformation(Drill):
+    """一軸引張の棒の斜めの断面の応力（σcos²θ・σ sinθcosθ）。面積の変化を忘れる（no_area）・sin と cos の取り違え（sin_cos）を見分ける。"""
+    skill = "stress_transformation"
+    unit = "MPa"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["normal", "normal", "shear"])
+        for _ in range(200):
+            self.s = rng.choice([40, 60, 80, 100, 120, 160, 200])
+            self.th = rng.choice([30, 45, 60]) if self.kind == "normal" else 45
+            c2 = {30: 0.75, 45: 0.5, 60: 0.25}[self.th]
+            v = self.s * c2 if self.kind == "normal" else self.s / 2
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        th = math.radians(self.th)
+        if self.kind == "normal":
+            return {"no_area": self.s * math.cos(th), "sin_cos": self.s * math.sin(th) ** 2}
+        return {"no_area": self.s * math.sin(th), "full": float(self.s)}
+
+    def prompt(self):
+        what = "垂直応力 $\\sigma_\\theta$" if self.kind == "normal" else "せん断応力の大きさ $|\\tau_\\theta|$"
+        return (f"引張応力 $\\sigma = {self.s}\\ \\mathrm{{MPa}}$ が働く棒を，軸に垂直な断面から $\\theta = {self.th}^\\circ$ 傾いた"
+                f"断面で切る。この断面の{what}はどれか。")
+
+    def explanation(self):
+        return ["斜めの断面の面積は $\\dfrac{A}{\\cos\\theta}$ に増え，軸力 $P$ を断面に垂直・平行に分けると $P\\cos\\theta$・$P\\sin\\theta$。",
+                "よって $\\sigma_\\theta = \\sigma\\cos^2\\theta$，$\\tau_\\theta = \\sigma\\sin\\theta\\cos\\theta$（$\\theta = 45^\\circ$ で最大 $\\dfrac{\\sigma}{2}$）。",
+                f"答え: ${tex_num(self.answer)}\\ \\mathrm{{MPa}}$"]
+
+
+@register
+class StressComponents(_ConceptDrill):
+    """応力成分の数え方（面と向き、共役せん断応力が等しいこと）。"""
+    skill = "stress_components"
+    KINDS = {
+        "total": ("3次元の微小な立方体の面に働く応力成分（$\\sigma_x$，$\\tau_{xy}$ など）は全部でいくつあるか。",
+                  "9", [("symmetric", "6"), ("normal_only", "3"), ("cube", "27")]),
+        "indep": ("3次元の応力成分のうち，独立に決められるものはいくつあるか。",
+                  "6", [("no_symmetry", "9"), ("normal_only", "3"), ("plane", "4")]),
+        "plane": ("$xy$ 面内の平面応力で，独立に決められる応力成分はいくつあるか。",
+                  "3", [("no_symmetry", "4"), ("normal_only", "2"), ("three_d", "6")]),
+        "sub": ("せん断応力 $\\tau_{xy}$ の添字の意味はどれか。",
+                "$x$ 軸に垂直な面に働く，$y$ 方向の成分",
+                [("swapped", "$y$ 軸に垂直な面に働く，$x$ 方向の成分"), ("plane", "$xy$ 面に垂直な方向の成分"),
+                 ("difference", "$x$ 方向と $y$ 方向の垂直応力の差")]),
+    }
+    EXPLAIN = {"": ["応力成分は「どの面（1つ目の添字＝面の法線の向き）」の「どの向き（2つ目の添字）」で決まる: 3面 × 3方向 = 9 成分。",
+                    "微小な立方体が回らない（モーメントのつり合い）ので $\\tau_{xy} = \\tau_{yx}$ など3組が等しく，独立なのは 6。",
+                    "平面応力（$xy$ 面内）は $\\sigma_x$，$\\sigma_y$，$\\tau_{xy}$ の 3 つ。"]}
+
+
+_TRIPLES = [(30, 40, 50), (40, 30, 50), (60, 80, 100), (80, 60, 100), (15, 20, 25), (20, 15, 25), (50, 120, 130), (120, 50, 130),
+            (30, 0, 30), (0, 40, 40)]
+
+
+class _Mohr(Drill):
+    unit = "MPa"
+
+    def _setup(self, rng, need):
+        for _ in range(300):
+            self.a, self.t, self.R = rng.choice(_TRIPLES)
+            self.C = rng.choice([-40, -20, 10, 20, 30, 40, 50, 60, 80, 100])
+            self.sx, self.sy = self.C + self.a, self.C - self.a
+            v = need()
+            if _exact(v) and self.sy != 0 and self.sx != 0:
+                return v
+        raise RuntimeError("値が決まらない")
+
+    def _given(self):
+        return (f"平面応力 $\\sigma_x = {self.sx}\\ \\mathrm{{MPa}}$，$\\sigma_y = {self.sy}\\ \\mathrm{{MPa}}$，"
+                f"$\\tau_{{xy}} = {self.t}\\ \\mathrm{{MPa}}$ が働く。")
+
+    def _center_radius(self):
+        return [f"モールの応力円の中心 $C = \\dfrac{{\\sigma_x + \\sigma_y}}{{2}} = {self.C}\\ \\mathrm{{MPa}}$，",
+                f"半径 $R = \\sqrt{{\\left(\\dfrac{{\\sigma_x - \\sigma_y}}{{2}}\\right)^2 + \\tau_{{xy}}^2}} = \\sqrt{{{self.a}^2 + {self.t}^2}} = {self.R}\\ \\mathrm{{MPa}}$。"]
+
+
+@register
+class MohrCircle(_Mohr):
+    """モールの応力円の中心と半径。中心に差を使う（difference）・半径で2で割り忘れる（no_half）・足す（added）を見分ける。"""
+    skill = "mohr_circle"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["center", "radius"])
+        self.answer = self._setup(rng, lambda: self.C if self.kind == "center" else self.R)
+
+    def misconceptions(self):
+        if self.kind == "center":
+            return {"difference": self.a, "no_half": self.sx + self.sy, "radius": self.R}
+        return {"no_half": math.hypot(2 * self.a, self.t), "added": self.a + self.t, "center": self.C}
+
+    def prompt(self):
+        what = "中心の $\\sigma$ 座標" if self.kind == "center" else "半径"
+        return self._given() + f"モールの応力円の{what}はどれか。"
+
+    def explanation(self):
+        return self._center_radius()
+
+
+@register
+class PrincipalStress(_Mohr):
+    """主応力（モールの応力円の両端 C±R）。中心だけ（center）・半径だけ（radius）・τ を足す（plus_tau）を見分ける。"""
+    skill = "principal_stress"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["s1", "s2"])
+        self.answer = self._setup(rng, lambda: self.C + self.R if self.kind == "s1" else self.C - self.R)
+
+    def misconceptions(self):
+        sg = 1 if self.kind == "s1" else -1
+        return {"center": self.C, "radius": self.R, "plus_tau": self.C + sg * self.t}
+
+    def prompt(self):
+        what = "最大主応力 $\\sigma_1$" if self.kind == "s1" else "最小主応力 $\\sigma_2$"
+        return self._given() + f"面内の{what}はどれか。"
+
+    def explanation(self):
+        return self._center_radius() + [
+            f"主応力は円と $\\sigma$ 軸の交点（せん断応力が 0 の面）: $\\sigma_1 = C + R = {self.C + self.R}$，$\\sigma_2 = C - R = {self.C - self.R}\\ \\mathrm{{MPa}}$。"]
+
+
+@register
+class MaxShearStress(Drill):
+    """主応力からの面内の最大せん断応力 (σ1−σ2)/2。2で割り忘れる（no_half）・和を使う（sum）を見分ける。"""
+    skill = "max_shear_stress"
+    unit = "MPa"
+
+    def generate(self, rng):
+        for _ in range(200):
+            self.s1 = rng.choice([40, 60, 80, 100, 120, 150])
+            self.s2 = rng.choice([-80, -60, -40, -20, 10, 20, 30])
+            v = (self.s1 - self.s2) / 2
+            if self.s1 > self.s2 and _exact(v) and self.s1 + self.s2 != 0:
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        return {"no_half": self.s1 - self.s2, "sum": (self.s1 + self.s2) / 2, "max_principal": self.s1}
+
+    def prompt(self):
+        return (f"$xy$ 面内の主応力が $\\sigma_1 = {self.s1}\\ \\mathrm{{MPa}}$，$\\sigma_2 = {self.s2}\\ \\mathrm{{MPa}}$ である。"
+                "面内の最大せん断応力 $\\tau_{max}$ はどれか。")
+
+    def explanation(self):
+        return ["モールの応力円の直径の両端が $\\sigma_1$・$\\sigma_2$。せん断応力の最大は円の一番下（上）の点で，半径に等しい。",
+                f"$\\tau_{{max}} = \\dfrac{{\\sigma_1 - \\sigma_2}}{{2}} = \\dfrac{{{self.s1} - ({self.s2})}}{{2}} = {tex_num(self.answer)}\\ \\mathrm{{MPa}}$"
+                "（主応力の面から 45° の面）。"]
+
+
+# ---------------------------------------------------------------- 弾性係数・平面応力のひずみ
+
+@register
+class GeneralizedHooke(Drill):
+    """平面応力の x 方向のひずみ εx=(σx−νσy)/E。ポアソン比を忘れる（no_poisson）・符号を足す（plus）を見分ける。"""
+    skill = "generalized_hooke"
+
+    def generate(self, rng):
+        for _ in range(300):
+            self.E = rng.choice([100, 200])
+            self.nu = rng.choice([0.25, 0.3])
+            self.sx = rng.choice([40, 60, 80, 100, 120])
+            self.sy = rng.choice([-80, -40, 20, 40, 60, 100])
+            v = (self.sx - self.nu * self.sy) / (self.E * 1e3)
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        e = self.E * 1e3
+        return {"no_poisson": self.sx / e, "plus": (self.sx + self.nu * self.sy) / e}
+
+    def prompt(self):
+        return (f"縦弾性係数 $E = {self.E}\\ \\mathrm{{GPa}}$，ポアソン比 $\\nu = {tex_num(self.nu)}$ の板に，平面応力 "
+                f"$\\sigma_x = {self.sx}\\ \\mathrm{{MPa}}$，$\\sigma_y = {self.sy}\\ \\mathrm{{MPa}}$ が働く。$x$ 方向のひずみ $\\varepsilon_x$ はどれか。")
+
+    def explanation(self):
+        return ["$\\sigma_x$ による伸び $\\dfrac{\\sigma_x}{E}$ に，$\\sigma_y$ によるポアソン比の分の縮み $-\\nu\\dfrac{\\sigma_y}{E}$ を足す（重ね合わせ）。",
+                f"$\\varepsilon_x = \\dfrac{{\\sigma_x - \\nu\\sigma_y}}{{E}} = \\dfrac{{{self.sx} - {tex_num(self.nu)}\\times({self.sy})}}{{{self.E}\\times10^3}} = {tex_sci(self.answer)}$"]
+
+
+@register
+class ElasticRelation(Drill):
+    """G=E/(2(1+ν)) で G か ν を求める。2を忘れる（no_two）・1−ν（minus）・1を引き忘れる（no_minus）を見分ける。"""
+    skill = "elastic_relation"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["G", "nu"])
+        for _ in range(200):
+            self.E = rng.choice([70, 75, 100, 130, 150, 200, 260])
+            self.nu = rng.choice([0.25, 0.3])
+            G_ = self.E / (2 * (1 + self.nu))
+            if _exact(G_):
+                self.G = round_sig(G_)
+                break
+        if self.kind == "G":
+            self.unit = "GPa"
+            self.answer = self.G
+        else:
+            self.unit = ""
+            self.answer = self.nu
+
+    def misconceptions(self):
+        if self.kind == "G":
+            return {"no_two": self.E / (1 + self.nu), "minus": self.E / (2 * (1 - self.nu))}
+        return {"no_minus": self.E / (2 * self.G), "inverted": 2 * self.G / self.E}
+
+    def prompt(self):
+        if self.kind == "G":
+            return f"縦弾性係数 $E = {self.E}\\ \\mathrm{{GPa}}$，ポアソン比 $\\nu = {tex_num(self.nu)}$ の材料の横弾性係数 $G$ はどれか。"
+        return f"縦弾性係数 $E = {self.E}\\ \\mathrm{{GPa}}$，横弾性係数 $G = {tex_num(self.G)}\\ \\mathrm{{GPa}}$ の材料のポアソン比 $\\nu$ はどれか。"
+
+    def explanation(self):
+        out = ["$G = \\dfrac{E}{2(1+\\nu)}$（等方性の材料の3つの弾性係数のうち，独立なのは2つ）。"]
+        if self.kind == "G":
+            out.append(f"$G = \\dfrac{{{self.E}}}{{2\\times(1+{tex_num(self.nu)})}} = {tex_num(self.G)}\\ \\mathrm{{GPa}}$")
+        else:
+            out.append(f"$\\nu = \\dfrac{{E}}{{2G}} - 1 = \\dfrac{{{self.E}}}{{2\\times{tex_num(self.G)}}} - 1 = {tex_num(self.nu)}$")
+        return out
+
+
+@register
+class ThinWallVessel(Drill):
+    """薄肉容器の応力（円筒の円周方向 pd/2t・軸方向 pd/4t、球 pd/4t）。円周と軸の取り違え（swapped）・2で割り忘れ（no_half）を見分ける。"""
+    skill = "thin_wall_vessel"
+    unit = "MPa"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["hoop", "axial", "sphere"])
+        for _ in range(300):
+            self.p = rng.choice([0.5, 1, 1.5, 2, 3])
+            self.d = rng.choice([200, 300, 400, 500, 600, 1000])
+            self.t = rng.choice([2, 4, 5, 6, 8, 10])
+            v = self.p * self.d / (2 * self.t) if self.kind == "hoop" else self.p * self.d / (4 * self.t)
+            if _exact(v):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        base = self.p * self.d / self.t
+        if self.kind == "hoop":
+            return {"swapped": base / 4, "no_half": base}
+        return {"swapped": base / 2, "no_half": base}
+
+    def prompt(self):
+        vessel = "球形の容器" if self.kind == "sphere" else "円筒形の容器"
+        what = {"hoop": "円周方向の応力 $\\sigma_\\theta$", "axial": "軸方向の応力 $\\sigma_z$", "sphere": "壁の応力 $\\sigma$"}[self.kind]
+        return (f"内径 $d = {self.d}\\ \\mathrm{{mm}}$，板厚 $t = {self.t}\\ \\mathrm{{mm}}$ の薄肉の{vessel}に内圧 "
+                f"$p = {tex_num(self.p)}\\ \\mathrm{{MPa}}$ が働く。{what}はどれか。")
+
+    def explanation(self):
+        return ["円筒を軸を含む面で半分に切る: 内圧の力 $pdL$ を壁の2つの断面 $2tL$ で支える → $\\sigma_\\theta = \\dfrac{pd}{2t}$。",
+                "軸に垂直に切る（球はどこで切っても同じ）: 内圧の力 $p\\dfrac{\\pi d^2}{4}$ を壁の断面 $\\pi dt$ で支える → $\\dfrac{pd}{4t}$。",
+                f"答え: ${tex_num(self.answer)}\\ \\mathrm{{MPa}}$"]
+
+
+# ---------------------------------------------------------------- 組み合わせ荷重・降伏条件
+
+_MT = [(3, 4), (4, 3), (6, 8), (8, 6), (5, 12), (12, 5), (9, 12), (12, 9), (8, 15), (15, 8)]
+
+
+@register
+class EquivalentMoment(Drill):
+    """曲げとねじりを同時に受ける軸の相当ねじりモーメント √(M²+T²)・相当曲げモーメント (M+√(M²+T²))/2。
+    足すだけ（sum）・相当ねじりと相当曲げの取り違え（swapped）・2で割り忘れ（no_half）を見分ける。"""
+    skill = "equivalent_moment"
+    unit = "kN\\cdot m"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["Te", "Me"])
+        for _ in range(200):
+            self.M, self.T = rng.choice(_MT)
+            self.Te = math.hypot(self.M, self.T)
+            self.Me = (self.M + self.Te) / 2
+            v = self.Te if self.kind == "Te" else self.Me
+            if _exact(v) and _exact(self.Me):
+                self.answer = round_sig(v)
+                break
+
+    def misconceptions(self):
+        if self.kind == "Te":
+            return {"sum": self.M + self.T, "swapped": self.Me}
+        return {"swapped": self.Te, "no_half": self.M + self.Te, "sum": (self.M + self.T) / 2}
+
+    def prompt(self):
+        what = "相当ねじりモーメント $T_e$" if self.kind == "Te" else "相当曲げモーメント $M_e$"
+        return (f"軸に曲げモーメント $M = {self.M}\\ \\mathrm{{kN\\cdot m}}$ とトルク $T = {self.T}\\ \\mathrm{{kN\\cdot m}}$ が同時に働く。"
+                f"{what}はどれか。")
+
+    def explanation(self):
+        return [f"$T_e = \\sqrt{{M^2 + T^2}} = \\sqrt{{{self.M}^2 + {self.T}^2}} = {tex_num(self.Te)}$（最大せん断応力 $\\tau = \\dfrac{{T_e}}{{Z_p}}$ で設計する）。",
+                f"$M_e = \\dfrac{{M + \\sqrt{{M^2 + T^2}}}}{{2}} = \\dfrac{{{self.M} + {tex_num(self.Te)}}}{{2}} = {tex_num(self.Me)}$（最大主応力 $\\sigma = \\dfrac{{M_e}}{{Z}}$ で設計する）。"]
+
+
+@register
+class YieldCriterion(Drill):
+    """平面応力（σ3=0）のトレスカの相当応力と、ミーゼスの相当応力の式。面内だけで考える（in_plane）・2で割る（half）・
+    最大主応力だけ（max_principal）・ミーゼスの符号（sign）を見分ける。"""
+    skill = "yield_criterion"
+
+    def generate(self, rng):
+        self.kind = rng.choice(["tresca_opp", "tresca_same", "mises"])
+        self.unit = "MPa"
+        if self.kind == "mises":
+            self.choices = _choices_from(r"\sigma_{eq} = \sqrt{\sigma_1^2 - \sigma_1\sigma_2 + \sigma_2^2}",
+                                         [("sign", r"\sigma_{eq} = \sqrt{\sigma_1^2 + \sigma_1\sigma_2 + \sigma_2^2}"),
+                                          ("no_root", r"\sigma_{eq} = \sigma_1^2 - \sigma_1\sigma_2 + \sigma_2^2"),
+                                          ("tresca", r"\sigma_{eq} = \sigma_1 - \sigma_2")])
+            return
+        if self.kind == "tresca_opp":
+            self.s1, self.s2 = rng.choice([40, 60, 80, 100, 120]), rng.choice([-20, -40, -60, -80])
+            self.answer = float(self.s1 - self.s2)
+        else:
+            self.s1 = rng.choice([60, 80, 100, 120, 150])
+            self.s2 = rng.choice([20, 30, 40]) if self.s1 != 60 else 20
+            self.answer = float(self.s1)
+
+    def misconceptions(self):
+        if self.kind == "tresca_opp":
+            return {"max_principal": self.s1, "half": (self.s1 - self.s2) / 2}
+        return {"in_plane": self.s1 - self.s2, "half": self.s1 / 2}
+
+    def prompt(self):
+        if self.kind == "mises":
+            return "平面応力（主応力 $\\sigma_1$，$\\sigma_2$，$\\sigma_3 = 0$）のとき，ミーゼスの相当応力 $\\sigma_{eq}$ はどれか。"
+        return (f"平面応力の主応力が $\\sigma_1 = {self.s1}\\ \\mathrm{{MPa}}$，$\\sigma_2 = {self.s2}\\ \\mathrm{{MPa}}$（$\\sigma_3 = 0$）である。"
+                "トレスカの条件（最大せん断応力説）で引張の降伏応力と比べる相当応力 $\\sigma_{eq}$ はどれか。")
+
+    def explanation(self):
+        out = ["トレスカ: 最大せん断応力 $\\dfrac{\\sigma_{max} - \\sigma_{min}}{2}$ を引張試験の $\\dfrac{\\sigma_Y}{2}$ と比べる → "
+               "相当応力 $\\sigma_{eq} = \\sigma_{max} - \\sigma_{min}$（$\\sigma_3 = 0$ も含めた3つの主応力で）。",
+               "ミーゼス: $\\sigma_{eq} = \\sqrt{\\sigma_1^2 - \\sigma_1\\sigma_2 + \\sigma_2^2}$（平面応力。同符号の主応力どうしは打ち消し合う向き）。"]
+        if self.kind == "tresca_opp":
+            out.append(f"異符号なので $\\sigma_{{eq}} = \\sigma_1 - \\sigma_2 = {self.s1} - ({self.s2}) = {tex_num(self.answer)}\\ \\mathrm{{MPa}}$。")
+        elif self.kind == "tresca_same":
+            out.append(f"同符号なので最小は $\\sigma_3 = 0$: $\\sigma_{{eq}} = \\sigma_1 - 0 = {self.s1}\\ \\mathrm{{MPa}}$（面内だけの $\\sigma_1 - \\sigma_2$ ではない）。")
+        return out

@@ -71,7 +71,7 @@ SKILLS: Dict[str, dict] = {
     "spring_constant_bar": {"name": "棒のばね定数", "pre": ["axial_deformation"]},
     "impact_factor": {"name": "落下による最大の伸び（衝撃係数）", "pre": ["impact_energy", "solve_equation"]},
     "moment_of_force": {"name": "力のモーメント（向きと符号）", "pre": ["unit_conv"]},
-    "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance"]},
+    "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance", "support_types"]},
     # 断面二次モーメント: 形ごとの項目は FACETS。T形だけは平行軸の定理・組み合わせた図形の図心も使う（facet_pre。
     # 平行軸の定理の土台が断面二次モーメントなので、関連図の前提には入れない＝循環しない）
     "moment_of_inertia": {"name": r"断面二次モーメント $I=\int_A y^2\,\mathrm{d}A$", "pre": ["area"],
@@ -87,6 +87,35 @@ SKILLS: Dict[str, dict] = {
     "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=\frac{T^2L}{2GI_p}$", "pre": ["strain_energy", "torsion_angle"]},
     "cantilever_deflection": {"name": r"はりのたわみの公式 $\delta=\frac{PL^3}{3EI}$・$\delta=\frac{PL^3}{48EI}$", "pre": ["moment_of_inertia"]},
     "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=\int\frac{M^2}{2EI}\,\mathrm{d}x$", "pre": ["strain_energy", "cantilever_deflection"]},
+    # 2026-12-05 未作成だったスキル（KeywordSkills.MISSING）を全部足した
+    "allowable_stress": {"name": r"許容応力と安全率 $\sigma_a=\frac{\sigma_s}{n}$", "pre": ["stress_def", "rearrange"]},
+    "thermal_strain": {"name": "温度変化による伸び（線膨張係数）", "pre": ["strain_def"]},
+    "thermal_stress": {"name": "両端を固定した棒の熱応力", "pre": ["thermal_strain", "hooke", "compatibility"]},
+    "stress_concentration": {"name": "応力集中係数", "pre": ["stress_def"]},
+    "centrifugal_force": {"name": "遠心力", "pre": ["angular_velocity"]},
+    "support_types": {"name": "支点の種類と反力", "pre": []},
+    "shear_force_sign": {"name": "仮想断面のせん断力（符号の約束）", "pre": ["moment_balance"]},
+    "bending_moment_sign": {"name": "仮想断面の曲げモーメント（符号の約束）", "pre": ["moment_balance"]},
+    "moment_shear_relation": {"name": "せん断力と曲げモーメントの関係（傾き・極値）",
+                              "pre": ["shear_force_sign", "bending_moment_sign"]},
+    "double_integral": {"name": "領域の2重積分（積分の範囲）", "pre": ["integral_poly", "width_function"]},
+    "bending_stiffness": {"name": "曲げ剛性とたわみ（寸法・材料を変えたとき）", "pre": ["cantilever_deflection"]},
+    "uniform_strength": {"name": "平等強さのはり（断面の寸法を $x$ の関数に）", "pre": ["bending_stress"]},
+    "deflection_equation": {"name": "たわみの基礎式を積分する", "pre": ["integral_poly", "bending_moment_sign"]},
+    "boundary_condition": {"name": "境界条件（支点・端のたわみとたわみ角）", "pre": ["support_types"]},
+    "superposition": {"name": "重ね合わせの原理（たわみ）", "pre": ["cantilever_deflection"]},
+    "euler_buckling": {"name": "オイラーの座屈荷重（端の条件・長さ・断面）", "pre": ["moment_of_inertia"]},
+    "slenderness": {"name": "細長比（断面二次半径）", "pre": ["moment_of_inertia"]},
+    "stress_transformation": {"name": "斜めの断面の応力（一軸の引張）", "pre": ["stress_def", "force_components"]},
+    "stress_components": {"name": "応力成分（面と向き・独立な数）", "pre": []},
+    "mohr_circle": {"name": "モールの応力円（中心と半径）", "pre": ["stress_components"]},
+    "principal_stress": {"name": "主応力（モールの応力円の両端）", "pre": ["mohr_circle"]},
+    "max_shear_stress": {"name": "面内の最大せん断応力（モールの応力円の半径）", "pre": ["principal_stress"]},
+    "generalized_hooke": {"name": "平面応力のひずみ（ポアソン比の効果）", "pre": ["hooke", "poisson_ratio"]},
+    "elastic_relation": {"name": r"弾性係数の関係 $G=\frac{E}{2(1+\nu)}$", "pre": ["rearrange"]},
+    "thin_wall_vessel": {"name": "薄肉容器の応力（円周方向・軸方向）", "pre": ["force_balance", "stress_def"]},
+    "equivalent_moment": {"name": "相当曲げモーメント・相当ねじりモーメント", "pre": ["bending_stress", "torsion_stress"]},
+    "yield_criterion": {"name": "降伏条件（トレスカ・ミーゼスの相当応力）", "pre": ["principal_stress"]},
 }
 
 # スキル名に書いてよい式（小テストの参考資料にあるもの。2026-12-05 ユーザー指示）。資料: 材料定数抜粋（3ME・4ME）・
@@ -124,6 +153,13 @@ SKILL_CODES = (
     "poisson_ratio", "moment_shape",
     "area/circle", "area/rect", "area/triangle", "moment_of_inertia/rect", "moment_of_inertia/circle",
     "moment_of_inertia/triangle", "moment_of_inertia/hollow", "moment_of_inertia/h", "moment_of_inertia/t",
+    # 2026-12-05 未作成だったスキル（KeywordSkills.MISSING）を全部足した
+    "allowable_stress", "thermal_strain", "thermal_stress", "stress_concentration", "centrifugal_force",
+    "support_types", "shear_force_sign", "bending_moment_sign", "moment_shear_relation", "double_integral",
+    "bending_stiffness", "uniform_strength", "deflection_equation", "boundary_condition", "superposition",
+    "euler_buckling", "slenderness", "stress_transformation", "stress_components", "mohr_circle",
+    "principal_stress", "max_shear_stress", "generalized_hooke", "elastic_relation", "thin_wall_vessel",
+    "equivalent_moment", "yield_criterion",
 )
 
 # もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）

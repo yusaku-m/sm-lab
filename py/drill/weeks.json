@@ -12,6 +12,7 @@
       "stress_def",
       "strain_def",
       "area",
+      "allowable_stress",
       "rearrange"
      ]
     },
@@ -35,6 +36,7 @@
      "w": 4,
      "label": "前期4週 許容応力",
      "skills": [
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -43,6 +45,7 @@
      "w": 5,
      "label": "前期5週 応力集中",
      "skills": [
+      "stress_concentration",
       "stress_def"
      ]
     },
@@ -51,6 +54,7 @@
      "label": "前期6週 断面が一様で無い部材",
      "skills": [
       "force_balance",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -60,6 +64,7 @@
      "label": "前期7週 複数箇所で荷重を受ける部材",
      "skills": [
       "force_balance",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -68,6 +73,8 @@
      "w": 8,
      "label": "前期8週 熱応力",
      "skills": [
+      "thermal_strain",
+      "thermal_stress",
       "axial_deformation",
       "compatibility",
       "solve_equation"
@@ -88,8 +95,10 @@
      "label": "前期10週 遠心力による応力",
      "skills": [
       "stress_def",
+      "centrifugal_force",
       "force_balance",
       "angular_velocity",
+      "allowable_stress",
       "rearrange"
      ]
     },
@@ -101,6 +110,7 @@
       "force_components",
       "trig_ratio",
       "linear_system",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -110,6 +120,7 @@
      "label": "前期12週 不静定問題 - 両端固定棒",
      "skills": [
       "indeterminate_bar",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -119,6 +130,7 @@
      "label": "前期13週 不静定問題 - 複数材料",
      "skills": [
       "indeterminate_bar",
+      "allowable_stress",
       "stress_def",
       "rearrange",
       "hooke"
@@ -128,10 +140,13 @@
      "w": 14,
      "label": "前期14週 不静定問題 - 熱応力",
      "skills": [
+      "thermal_strain",
+      "thermal_stress",
       "axial_deformation",
       "compatibility",
       "solve_equation",
       "indeterminate_bar",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -142,6 +157,7 @@
      "skills": [
       "indeterminate_bar",
       "hooke",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -157,6 +173,7 @@
      "w": 17,
      "label": "後期2週 支点反力 - 集中荷重",
      "skills": [
+      "support_types",
       "moment_balance",
       "linear_system"
      ]
@@ -165,6 +182,7 @@
      "w": 18,
      "label": "後期3週 支点反力 - 集中モーメント",
      "skills": [
+      "support_types",
       "moment_balance",
       "linear_system"
      ]
@@ -173,6 +191,7 @@
      "w": 19,
      "label": "後期4週 支点反力 - 分布荷重",
      "skills": [
+      "support_types",
       "moment_balance",
       "linear_system"
      ]
@@ -184,10 +203,14 @@
       "dist_load",
       "moment_shape",
       "graph_quadratic",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "graph_cubic",
+      "support_types",
       "moment_balance",
       "linear_system",
+      "shear_force_sign",
       "force_balance",
       "graph_linear"
      ]
@@ -199,10 +222,14 @@
       "dist_load",
       "moment_shape",
       "graph_quadratic",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "graph_cubic",
+      "support_types",
       "moment_balance",
       "linear_system",
+      "shear_force_sign",
       "force_balance",
       "graph_linear"
      ]
@@ -214,10 +241,14 @@
       "dist_load",
       "moment_shape",
       "graph_quadratic",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "graph_cubic",
+      "support_types",
       "moment_balance",
       "linear_system",
+      "shear_force_sign",
       "force_balance",
       "graph_linear"
      ]
@@ -226,6 +257,7 @@
      "w": 23,
      "label": "後期8週 2重積分",
      "skills": [
+      "double_integral",
       "integral_poly"
      ]
     },
@@ -239,7 +271,8 @@
       "centroid_shape",
       "width_function",
       "area",
-      "fraction_add"
+      "fraction_add",
+      "double_integral"
      ]
     },
     {
@@ -254,7 +287,8 @@
       "centroid_integral",
       "centroid_shape",
       "width_function",
-      "fraction_add"
+      "fraction_add",
+      "double_integral"
      ]
     },
     {
@@ -267,6 +301,8 @@
       "bending_stress",
       "moment_of_inertia",
       "area",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -285,6 +321,7 @@
       "bending_stress",
       "parallel_axis",
       "section_modulus",
+      "support_types",
       "moment_balance",
       "linear_system",
       "centroid_composite",
@@ -293,6 +330,8 @@
       "width_function",
       "integral_poly",
       "fraction_add",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -305,14 +344,19 @@
      "label": "後期13週 平等強さの梁 - 集中モーメント",
      "skills": [
       "rearrange",
+      "support_types",
       "moment_balance",
       "linear_system",
+      "allowable_stress",
       "stress_def",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
       "graph_quadratic",
       "graph_cubic",
+      "uniform_strength",
       "bending_stress"
      ]
     },
@@ -321,10 +365,15 @@
      "label": "後期14週 平等強さの梁 - 集中荷重",
      "skills": [
       "rearrange",
+      "support_types",
       "moment_balance",
       "linear_system",
+      "uniform_strength",
       "bending_stress",
+      "allowable_stress",
       "stress_def",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -337,10 +386,15 @@
      "label": "後期15週 平等強さの梁 - 分布荷重",
      "skills": [
       "rearrange",
+      "support_types",
       "moment_balance",
       "linear_system",
+      "uniform_strength",
       "bending_stress",
+      "allowable_stress",
       "stress_def",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -364,6 +418,10 @@
       "area",
       "moment_of_inertia",
       "unit_conv",
+      "deflection_equation",
+      "boundary_condition",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -372,6 +430,7 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "bending_stiffness",
       "solve_equation"
      ]
     },
@@ -385,6 +444,10 @@
       "area",
       "moment_of_inertia",
       "unit_conv",
+      "deflection_equation",
+      "boundary_condition",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -393,6 +456,7 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "bending_stiffness",
       "solve_equation"
      ]
     },
@@ -406,6 +470,10 @@
       "area",
       "moment_of_inertia",
       "unit_conv",
+      "deflection_equation",
+      "boundary_condition",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -414,6 +482,7 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "bending_stiffness",
       "solve_equation"
      ]
     },
@@ -427,6 +496,10 @@
       "area",
       "moment_of_inertia",
       "unit_conv",
+      "deflection_equation",
+      "boundary_condition",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -435,6 +508,7 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "bending_stiffness",
       "solve_equation"
      ]
     },
@@ -448,6 +522,10 @@
       "area",
       "moment_of_inertia",
       "unit_conv",
+      "deflection_equation",
+      "boundary_condition",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
@@ -456,6 +534,7 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
+      "bending_stiffness",
       "solve_equation"
      ]
     },
@@ -463,7 +542,9 @@
      "w": 6,
      "label": "前期6週 重ね合わせの原理",
      "skills": [
+      "superposition",
       "cantilever_deflection",
+      "bending_stiffness",
       "moment_of_inertia",
       "unit_conv"
      ]
@@ -472,6 +553,8 @@
      "w": 7,
      "label": "前期7週 連続梁",
      "skills": [
+      "boundary_condition",
+      "superposition",
       "compatibility",
       "solve_equation",
       "cantilever_deflection"
@@ -481,6 +564,8 @@
      "w": 8,
      "label": "前期8週 半固定梁",
      "skills": [
+      "boundary_condition",
+      "superposition",
       "compatibility",
       "solve_equation",
       "cantilever_deflection"
@@ -490,6 +575,8 @@
      "w": 9,
      "label": "前期9週 両端固定梁",
      "skills": [
+      "boundary_condition",
+      "superposition",
       "compatibility",
       "solve_equation",
       "cantilever_deflection"
@@ -502,6 +589,7 @@
       "shear_hooke",
       "shear_stress_def",
       "area",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -517,6 +605,7 @@
       "shear_stress_def",
       "area",
       "shear_hooke",
+      "allowable_stress",
       "stress_def",
       "rearrange"
      ]
@@ -552,6 +641,7 @@
       "unit_conv",
       "power_torque",
       "angular_velocity",
+      "allowable_stress",
       "stress_def",
       "rearrange",
       "shear_stress_def",
@@ -571,6 +661,7 @@
       "torsion_angle",
       "power_torque",
       "angular_velocity",
+      "elastic_relation",
       "shear_hooke",
       "rearrange"
      ]
@@ -580,7 +671,11 @@
      "label": "後期1週 組み合わせ応力 - 任意方向の応力",
      "skills": [
       "stress_def",
+      "stress_transformation",
       "unit_conv",
+      "mohr_circle",
+      "principal_stress",
+      "stress_components",
       "torsion_stress",
       "polar_moment",
       "torsion_angle",
@@ -593,6 +688,9 @@
      "w": 17,
      "label": "後期2週 組み合わせ応力 - 主応力・最大せん断応力",
      "skills": [
+      "mohr_circle",
+      "max_shear_stress",
+      "principal_stress",
       "bending_stress",
       "unit_conv",
       "rearrange"
@@ -602,18 +700,25 @@
      "w": 18,
      "label": "後期3週 平面応力状態におけるフックの法則",
      "skills": [
+      "generalized_hooke",
       "hooke",
       "linear_system",
+      "elastic_relation",
       "shear_hooke",
-      "rearrange"
+      "rearrange",
+      "principal_stress",
+      "mohr_circle"
      ]
     },
     {
      "w": 19,
      "label": "後期4週 薄肉容器",
      "skills": [
+      "thin_wall_vessel",
       "force_balance",
-      "stress_def"
+      "stress_def",
+      "max_shear_stress",
+      "mohr_circle"
      ]
     },
     {
@@ -623,12 +728,16 @@
       "unit_conv",
       "rearrange",
       "torsion_stress",
+      "equivalent_moment",
       "bending_stress",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
       "graph_quadratic",
       "graph_cubic",
+      "allowable_stress",
       "stress_def",
       "polar_moment",
       "torsion_angle",
@@ -641,13 +750,18 @@
      "w": 21,
      "label": "後期6週 材料の弾性限界",
      "skills": [
+      "principal_stress",
+      "yield_criterion",
+      "mohr_circle",
       "stress_def",
       "unit_conv",
       "area",
       "torsion_stress",
       "polar_moment",
       "torsion_angle",
+      "thin_wall_vessel",
       "force_balance",
+      "allowable_stress",
       "rearrange"
      ]
     },
@@ -711,12 +825,17 @@
       "potential_energy",
       "bending_stress",
       "rearrange",
+      "bending_moment_sign",
+      "moment_shear_relation",
       "moment_of_force",
       "dist_load",
       "moment_shape",
       "graph_quadratic",
+      "deflection_equation",
+      "boundary_condition",
       "moment_of_inertia",
       "area",
+      "support_types",
       "moment_balance",
       "linear_system"
      ]
