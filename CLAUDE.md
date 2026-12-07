@@ -1150,6 +1150,9 @@ Grading で `python -m packages.drill.sync_sm_lab` を実行して写す）。Py
   状態は `localStorage` の `drill_st_{トークン}`（練習モードは `drill_st_practice`。練習モードは結果を送らない）。
 - **報告フォーム**（`<details id="report">`。2026-12-04）: 「この問題でおかしな点を知らせる」。`{v:1, op:"report", t, c, w, session, drill, seed, skill, cat, text, answered}`
   を結果と同じ `FLOW_URL` へ送る（練習モードからも送る。本文は400字まで、名前を書かないよう案内）。Grading の `packages/drill/reports.py` が読む。
+- **分からなかったところ**（`#stuck`。2026-12-07）: 解いた後の解説のすぐ下に「解説が分かりにくい」（`cat:"explain"`）と
+  「分からない行をタップ」（押すと解説の各行がボタンになり、タップした行を `cat:"stuck", line（0始まり）, line_text` で送る。何行でも・同じ行は1回。
+  Enter・Space でも選べる）。送り方は報告と同じ `sendReport()`。先生側は `pixi run drill reports --stuck` で問題・行ごとに数える（対応待ちにはしない）。
 - **`app.js`・`map.js`・`worker.js` を直したら、読み込む側の `?v=日付`（`index.html`・`map.html`・`app.js` の `new Worker`）を上げる**（2026-12-05。GitHub Pages は JS を10分キャッシュし、`skills.json` は毎回読むので、古い JS と新しいデータが組み合わさった。関連図に `$…$` がそのまま出た）。
 - **スキル名の式**（`$…$`）は KaTeX で描く（2026-12-05）: `app.js` は名前を入れた要素に `tex()`、`map.js` は項目を foreignObject の HTML（`nameHtml`、幅は描いて測る）にした。
 - `map.html` / `map.js` … スキルの関連図（`py/drill/skills.json` を層に並べた SVG。ホイール・ピンチ・ドラッグ・ボタンで拡大縮小と移動）。

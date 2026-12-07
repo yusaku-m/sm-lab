@@ -11,6 +11,8 @@
 //        （2026-12-04。週で使うスキルはレベル4・その土台はレベル3が目標。py/drill/estimate.py の readiness）。
 //        週のスキルが分かるときは、毎回まだ目標に届いていないスキルから3つを出す（k はその週のスキルの代わりに使う）。
 // 問題の報告（2026-12-04）: 「この問題でおかしな点を知らせる」から {op: "report"} を同じフローへ送る。練習モードでも送る。
+// 分からなかったところ（2026-12-07）: 解いた後、解説の下の「解説が分かりにくい」（cat: "explain"）・「分からない行をタップ」
+//   （cat: "stuck"、line: 解説の何行目か・line_text: その行）も同じ形で送る。先生側は件数を問題・行ごとに数える（drill reports --stuck）。
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
@@ -225,6 +227,7 @@ function renderItem(item) {
   tex($("q-prompt"));
   $("feedback").hidden = true;
   resetReport();
+  resetStuck();
   // 図は py/drill が数値から作る SVG（学生の入力・URL の値は入らない）
   $("q-figure").hidden = !item.figure;
   $("q-figure").innerHTML = item.figure || "";
@@ -264,9 +267,13 @@ async function submit(key, button) {
   $("correct").textContent = (good ? "" : (ERR_TEXT[r.err] ? ERR_TEXT[r.err] + " " : "")) + "答え: " + answer;
   const exp = $("explanation");
   exp.innerHTML = "";
-  for (const line of r.explanation) {
-    const p = document.createElement("p"); p.textContent = line; exp.appendChild(p);
-  }
+  explLines = r.explanation.slice();
+  r.explanation.forEach((line, i) => {
+    const p = document.createElement("p"); p.textContent = line;
+    p.onclick = () => pickLine(i, p);
+    p.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); pickLine(i, p); } };
+    exp.appendChild(p);
+  });
   tex($("correct")); tex(exp);
   $("feedback").hidden = false;
   $("next").focus();
@@ -359,21 +366,62 @@ function resetReport() {
   $("report-status").textContent = "";
   $("report-send").disabled = false;
 }
+// 報告を1件送る。うまく行けば ""、だめならその理由（画面に出す文）を返す
+async function sendReport(extra) {
+  const item = current;
+  const body = JSON.stringify({ v: 1, op: "report", t: token, c: course, w: week, session: sessionId,
+    drill: item.drill, seed: item.seed, skill: item.skill, answered: !$("feedback").hidden, text: "", ...extra });
+  try {
+    const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
+    return resp.ok ? "" : `送れませんでした（${resp.status}）。`;
+  } catch (e) {
+    return "送れませんでした（通信エラー）。";
+  }
+}
 $("report-send").onclick = async () => {
   if (!current) return;
   const cat = (document.querySelector('input[name="rcat"]:checked') || {}).value || "";
   const text = $("report-text").value.trim().slice(0, 400);
   if (!cat && !text) { $("report-status").textContent = "種類を選ぶか、内容を書いてください。"; return; }
-  const answered = !$("feedback").hidden;
-  const body = JSON.stringify({ v: 1, op: "report", t: token, c: course, w: week, session: sessionId,
-    drill: current.drill, seed: current.seed, skill: current.skill, cat, text, answered });
   $("report-send").disabled = true;
-  try {
-    const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
-    $("report-status").textContent = resp.ok ? "送りました。ありがとうございます。" : `送れませんでした（${resp.status}）。`;
-    if (!resp.ok) $("report-send").disabled = false;
-  } catch (e) {
-    $("report-status").textContent = "送れませんでした（通信エラー）。";
-    $("report-send").disabled = false;
-  }
+  const err = await sendReport({ cat, text });
+  $("report-status").textContent = err || "送りました。ありがとうございます。";
+  if (err) $("report-send").disabled = false;
 };
+
+// ---------------------------------------------------------------- 分からなかったところ（2026-12-07）
+// 「解説が分かりにくい」は解説の書き方を直すため、「分からない行」は前提のスキル（土台の問題）を足すかを決めるために使う。
+// 行は何行でも選べる（同じ行は1回だけ）。どちらもワンタップで送る（文は書かせない）。
+let explLines = [];
+function resetStuck() {
+  explLines = [];
+  $("stuck-explain").disabled = false;
+  $("stuck-pick").disabled = false;
+  $("stuck-pick").textContent = "分からない行をタップ";
+  $("stuck-status").textContent = "";
+  $("explanation").classList.remove("picking");
+}
+$("stuck-explain").onclick = async () => {
+  if (!current) return;
+  $("stuck-explain").disabled = true;
+  const err = await sendReport({ cat: "explain" });
+  $("stuck-status").textContent = err || "送りました。ありがとうございます。";
+  if (err) $("stuck-explain").disabled = false;
+};
+$("stuck-pick").onclick = () => {
+  const exp = $("explanation");
+  exp.classList.add("picking");
+  for (const p of exp.children) if (!p.classList.contains("picked")) { p.tabIndex = 0; p.setAttribute("role", "button"); }
+  $("stuck-pick").disabled = true;
+  $("stuck-pick").textContent = "上の解説で、分からない行をタップしてください";
+  $("stuck-status").textContent = "";
+  if (exp.firstElementChild) exp.firstElementChild.focus();
+};
+async function pickLine(i, p) {
+  if (!current || !$("explanation").classList.contains("picking") || p.classList.contains("picked")) return;
+  p.classList.add("picked");
+  p.removeAttribute("role"); p.tabIndex = -1;
+  const err = await sendReport({ cat: "stuck", line: i, line_text: (explLines[i] || "").slice(0, 200) });
+  if (err) { p.classList.remove("picked"); p.tabIndex = 0; p.setAttribute("role", "button"); }
+  $("stuck-status").textContent = err || `${i + 1}行目を送りました。ほかの行もタップできます。`;
+}
