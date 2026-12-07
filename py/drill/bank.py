@@ -2741,16 +2741,16 @@ class DoubleIntegral(_ConceptDrill):
                 [("rectangle", "$\\int_0^h\\int_0^{b}\\mathrm{d}x\\,\\mathrm{d}y$"),
                  ("flipped", "$\\int_0^h\\int_0^{by/h}\\mathrm{d}x\\,\\mathrm{d}y$"),
                  ("wrong_variable", "$\\int_0^h\\int_0^{h(1-x/b)}\\mathrm{d}x\\,\\mathrm{d}y$")]),
-        "moi": ("幅 $b$，高さ $h$ の長方形の，図心を通る横軸まわりの断面二次モーメントを2重積分で表したものはどれか（$y$ は図心からの縦の距離）。",
-                "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}y^2\\,\\mathrm{d}x\\,\\mathrm{d}y$",
-                [("base_axis", "$\\int_0^{h}\\int_0^{b}y^2\\,\\mathrm{d}x\\,\\mathrm{d}y$"),
-                 ("no_square", "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}y\\,\\mathrm{d}x\\,\\mathrm{d}y$"),
-                 ("swapped", "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}x^2\\,\\mathrm{d}x\\,\\mathrm{d}y$")]),
+        "moi": ("幅 $b$，高さ $h$ の長方形の，図心を通る $z$ 軸（横軸）まわりの断面二次モーメント $I_z$ を2重積分で表したものはどれか（$y$ は図心からの縦の距離，$z$ は横の距離）。",
+                "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}y^2\\,\\mathrm{d}z\\,\\mathrm{d}y$",
+                [("base_axis", "$\\int_0^{h}\\int_0^{b}y^2\\,\\mathrm{d}z\\,\\mathrm{d}y$"),
+                 ("no_square", "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}y\\,\\mathrm{d}z\\,\\mathrm{d}y$"),
+                 ("swapped", "$\\int_{-h/2}^{h/2}\\int_{-b/2}^{b/2}z^2\\,\\mathrm{d}z\\,\\mathrm{d}y$")]),
     }
     EXPLAIN = {"tri": ["外側の $y$ を 0〜$h$ で動かし，その高さでの横の範囲（内側の $x$）を決める。",
                        "高さ $y$ での三角形の右端は $x = b\\left(1 - \\dfrac{y}{h}\\right)$（$y = 0$ で $b$，$y = h$ で 0）。"],
-               "moi": ["$I = \\displaystyle\\int_A y^2\\,\\mathrm{d}A$ の $y$ は軸（図心）からの距離なので，範囲は図心から上下に $h/2$ ずつ。",
-                       "$\\mathrm{d}A = \\mathrm{d}x\\,\\mathrm{d}y$。内側の $x$ の積分で幅 $b$ が出て $\\displaystyle\\int_{-h/2}^{h/2} by^2\\,\\mathrm{d}y = \\dfrac{bh^3}{12}$。"]}
+               "moi": ["$I_z = \\displaystyle\\int_A y^2\\,\\mathrm{d}A$ の $y$ は軸（図心）からの距離なので，範囲は図心から上下に $h/2$ ずつ。",
+                       "$\\mathrm{d}A = \\mathrm{d}z\\,\\mathrm{d}y$。内側の $z$ の積分で幅 $b$ が出て $\\displaystyle\\int_{-h/2}^{h/2} by^2\\,\\mathrm{d}y = \\dfrac{bh^3}{12}$。"]}
 
     def make_figure(self):
         if self.kind != "tri":
