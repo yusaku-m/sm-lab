@@ -10,9 +10,11 @@
 //   c・w … 科目（sm1・sm2）と通年の週。../py/drill/weeks.json からその週で使うスキルを引き、「準備の目安」のバーを出す
 //        （2026-12-04。週で使うスキルはレベル4・その土台はレベル3が目標。py/drill/estimate.py の readiness）。
 //        週のスキルが分かるときは、毎回まだ目標に届いていないスキルから3つを出す（k はその週のスキルの代わりに使う）。
-// 問題の報告（2026-12-04）: 「この問題でおかしな点を知らせる」から {op: "report"} を同じフローへ送る。練習モードでも送る。
-// 分からなかったところ（2026-12-07）: 解いた後、解説の下の「解説が分かりにくい」（cat: "explain"）・「分からない行をタップ」
-//   （cat: "stuck"、line: 解説の何行目か・line_text: その行）も同じ形で送る。先生側は件数を問題・行ごとに数える（drill reports --stuck）。
+// フィードバック（2026-12-07。それまでの「この問題でおかしな点を知らせる」と「分からなかったところ」を1つに）:
+//   問題の下の「この解説が分からない」（解いた後だけ。解説の行をタップして選ぶ）・「図や文章の誤植等」（cat: "typo"）・「その他」（cat: "other"）。
+//   押すと記入欄と「送信」が出る。{op: "report"} を結果と同じフローへ送る。練習モードでも送る。
+//   解説の行は1行につき1件（cat: "stuck"、line: 解説の何行目か・line_text: その行。書いた文は最初の1件にだけ付ける）、
+//   行を選ばなければ cat: "explain"。先生側は packages/drill/reports.py（stuck・explain は問題・行ごとに数え、文があれば一覧にも出す）。
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
@@ -244,7 +246,6 @@ function renderItem(item) {
   tex($("q-prompt"));
   $("feedback").hidden = true;
   resetReport();
-  resetStuck();
   // 図は py/drill が数値から作る SVG（学生の入力・URL の値は入らない）
   $("q-figure").hidden = !item.figure;
   $("q-figure").innerHTML = item.figure || "";
@@ -293,6 +294,7 @@ async function submit(key, button) {
   });
   tex($("correct")); tex(exp);
   $("feedback").hidden = false;
+  $("fb-stuck").hidden = false;   // 「この解説が分からない」は解説が出てから
   $("next").focus();
   updatePrep();
   const nxt = r.next, summary = r.summary;
@@ -373,15 +375,62 @@ addEventListener("pagehide", () => {
   sentCount = records.length;
 });
 
-// ---------------------------------------------------------------- 問題の報告（2026-12-04）
-// 学生が「図が見えない・分かりにくい・答えが違う？」を知らせる。先生側は packages/drill/reports.py が読む。
-// 送るのは問題の id・シード・選んだ種類・書いた文だけ（トークンは記録と同じく仮名。練習モードは空）。
-function resetReport() {
-  $("report").open = false;
+// ---------------------------------------------------------------- フィードバック（2026-12-07）
+// 送るのは問題の id・シード・種類・書いた文（・解説の行）だけ（トークンは記録と同じく仮名。練習モードは空）。
+let reportCat = "";          // 開いている記入欄の種類（stuck / typo / other）。"" は閉じている
+let explLines = [];
+const pickedLines = new Set();
+const REPORT_HINT = {
+  stuck: ["上の解説で、分からない行をタップしてください（何行でも。もう一度タップで外せます）。どこが分からないか書き足すこともできます。",
+          "例: 2行目から3行目への式の変形が分からない"],
+  typo: ["どこが、どうなっているかを書いてください（名前は書かないでください）。", "例: 図の数値が線と重なって読めない"],
+  other: ["気づいたことを書いてください（名前は書かないでください）。", ""],
+};
+function stopPicking() {
+  pickedLines.clear();
+  const exp = $("explanation");
+  exp.classList.remove("picking");
+  for (const p of exp.children) { p.classList.remove("picked"); p.removeAttribute("role"); p.tabIndex = -1; }
+}
+function closeReport() {
+  reportCat = "";
+  stopPicking();
+  $("report-form").hidden = true;
   $("report-text").value = "";
-  for (const r of document.querySelectorAll('input[name="rcat"]')) r.checked = false;
-  $("report-status").textContent = "";
   $("report-send").disabled = false;
+  for (const b of document.querySelectorAll("#report .report-cats .btn")) b.classList.remove("active");
+}
+function resetReport() {
+  closeReport();
+  explLines = [];
+  $("fb-stuck").hidden = true;
+  $("report-status").textContent = "";
+}
+function openReport(cat) {
+  if (!current) return;
+  if (reportCat === cat) { closeReport(); return; }
+  closeReport();
+  reportCat = cat;
+  for (const b of document.querySelectorAll("#report .report-cats .btn")) b.classList.toggle("active", b.dataset.cat === cat);
+  $("report-hint").textContent = REPORT_HINT[cat][0];
+  $("report-text").placeholder = REPORT_HINT[cat][1];
+  $("report-status").textContent = "";
+  $("report-form").hidden = false;
+  if (cat === "stuck") {
+    const exp = $("explanation");
+    exp.classList.add("picking");
+    for (const p of exp.children) { p.tabIndex = 0; p.setAttribute("role", "button"); }
+    exp.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  } else {
+    $("report-text").focus();
+  }
+}
+for (const b of document.querySelectorAll("#report .report-cats .btn")) b.onclick = () => openReport(b.dataset.cat);
+$("report-cancel").onclick = () => { closeReport(); $("report-status").textContent = ""; };
+function pickLine(i, p) {
+  if (reportCat !== "stuck") return;
+  if (pickedLines.has(i)) { pickedLines.delete(i); p.classList.remove("picked"); }
+  else { pickedLines.add(i); p.classList.add("picked"); }
 }
 // 報告を1件送る。うまく行けば ""、だめならその理由（画面に出す文）を返す
 async function sendReport(extra) {
@@ -396,49 +445,23 @@ async function sendReport(extra) {
   }
 }
 $("report-send").onclick = async () => {
-  if (!current) return;
-  const cat = (document.querySelector('input[name="rcat"]:checked') || {}).value || "";
+  if (!current || !reportCat) return;
   const text = $("report-text").value.trim().slice(0, 400);
-  if (!cat && !text) { $("report-status").textContent = "種類を選ぶか、内容を書いてください。"; return; }
+  let sends;
+  if (reportCat === "stuck") {
+    const lines = [...pickedLines].sort((a, b) => a - b);
+    sends = lines.length
+      ? lines.map((i, k) => ({ cat: "stuck", line: i, line_text: (explLines[i] || "").slice(0, 200), text: k ? "" : text }))
+      : [{ cat: "explain", text }];
+  } else {
+    if (!text) { $("report-status").textContent = "内容を書いてください。"; return; }
+    sends = [{ cat: reportCat, text }];
+  }
   $("report-send").disabled = true;
-  const err = await sendReport({ cat, text });
-  $("report-status").textContent = err || "送りました。ありがとうございます。";
-  if (err) $("report-send").disabled = false;
+  let err = "";
+  for (const s of sends) { err = await sendReport(s); if (err) break; }
+  if (err) { $("report-status").textContent = err; $("report-send").disabled = false; return; }
+  closeReport();
+  $("report-status").textContent = "送りました。ありがとうございます。";
 };
 
-// ---------------------------------------------------------------- 分からなかったところ（2026-12-07）
-// 「解説が分かりにくい」は解説の書き方を直すため、「分からない行」は前提のスキル（土台の問題）を足すかを決めるために使う。
-// 行は何行でも選べる（同じ行は1回だけ）。どちらもワンタップで送る（文は書かせない）。
-let explLines = [];
-function resetStuck() {
-  explLines = [];
-  $("stuck-explain").disabled = false;
-  $("stuck-pick").disabled = false;
-  $("stuck-pick").textContent = "分からない行をタップ";
-  $("stuck-status").textContent = "";
-  $("explanation").classList.remove("picking");
-}
-$("stuck-explain").onclick = async () => {
-  if (!current) return;
-  $("stuck-explain").disabled = true;
-  const err = await sendReport({ cat: "explain" });
-  $("stuck-status").textContent = err || "送りました。ありがとうございます。";
-  if (err) $("stuck-explain").disabled = false;
-};
-$("stuck-pick").onclick = () => {
-  const exp = $("explanation");
-  exp.classList.add("picking");
-  for (const p of exp.children) if (!p.classList.contains("picked")) { p.tabIndex = 0; p.setAttribute("role", "button"); }
-  $("stuck-pick").disabled = true;
-  $("stuck-pick").textContent = "上の解説で、分からない行をタップしてください";
-  $("stuck-status").textContent = "";
-  if (exp.firstElementChild) exp.firstElementChild.focus();
-};
-async function pickLine(i, p) {
-  if (!current || !$("explanation").classList.contains("picking") || p.classList.contains("picked")) return;
-  p.classList.add("picked");
-  p.removeAttribute("role"); p.tabIndex = -1;
-  const err = await sendReport({ cat: "stuck", line: i, line_text: (explLines[i] || "").slice(0, 200) });
-  if (err) { p.classList.remove("picked"); p.tabIndex = 0; p.setAttribute("role", "button"); }
-  $("stuck-status").textContent = err || `${i + 1}行目を送りました。ほかの行もタップできます。`;
-}

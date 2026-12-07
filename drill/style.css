@@ -29,13 +29,13 @@
 .prep-bar.done i { background: var(--accent-strong); }
 .prep-pct { font-size: 1.2rem; font-weight: 700; margin: 0; }
 .report { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--line-solid); }
-.report summary { cursor: pointer; color: var(--muted); }
-.report-cats { display: grid; gap: 4px; margin: 8px 0; }
+.report-title { color: var(--muted); margin: 0 0 6px; }
+.report-cats { margin: 0 0 6px; }
+.report-cats .btn.active { outline: 2px solid var(--accent); }
+.report-form { margin: 6px 0; padding: 10px 12px; border-radius: 10px; background: #f6f3ec; }
+.report-form .sub { margin: 0 0 6px; }
 .report textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line-solid); }
-/* 解いた後の「分からなかったところ」（2026-12-07）。行を選ぶ間は解説の各行をボタンのようにする */
-.stuck { margin: 14px 0; padding: 10px 12px; border-radius: 10px; background: #f6f3ec; }
-.stuck .sub { margin: 0 0 6px; }
-.stuck .toolbar { margin: 0; }
+/* 「この解説が分からない」（2026-12-07）。行を選ぶ間は解説の各行をボタンのようにする */
 .explanation.picking p { cursor: pointer; border-radius: 6px; padding: 2px 6px; margin: 4px -6px; outline: 1px dashed var(--line-solid); }
 .explanation.picking p:hover, .explanation.picking p:focus { background: #ef6a4b14; outline-color: var(--accent); }
 .explanation p.picked { background: #ef6a4b22; outline: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; margin: 4px -6px; }

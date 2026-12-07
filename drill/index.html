@@ -6,7 +6,7 @@
 <title>一問一答 — 次の再テストに向けた復習</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <link rel="stylesheet" href="../equilibrium/style.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261207c">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 </head>
 <body>
@@ -51,30 +51,24 @@
       <p class="verdict" id="verdict"></p>
       <p id="correct"></p>
       <div class="explanation" id="explanation"></div>
-      <div class="stuck" id="stuck">
-        <p class="sub">分からなかったところを教えてください（解説や問題を直すのに使います。成績には関係しません）。</p>
-        <div class="toolbar">
-          <button class="btn" id="stuck-explain" type="button">解説が分かりにくい</button>
-          <button class="btn" id="stuck-pick" type="button">分からない行をタップ</button>
-        </div>
-        <p class="sub" id="stuck-status"></p>
-      </div>
       <button class="btn btn-accent" id="next" type="button">次へ</button>
     </div>
 
-    <details class="report" id="report">
-      <summary>この問題でおかしな点を知らせる（図・問題文・答えの誤りなど）</summary>
-      <p class="sub">図が見えない・問題文が分かりにくい・答えが間違っていない？など、気づいたことを先生に送ります（名前は書かないでください）。</p>
-      <div class="report-cats" id="report-cats">
-        <label class="check"><input type="radio" name="rcat" value="figure"> 図が見えない・見切れている</label>
-        <label class="check"><input type="radio" name="rcat" value="unclear"> 問題文が分かりにくい</label>
-        <label class="check"><input type="radio" name="rcat" value="answer"> 答え・解説が間違っていそう</label>
-        <label class="check"><input type="radio" name="rcat" value="other"> その他</label>
+    <div class="report" id="report">
+      <p class="report-title">フィードバック（毎週の授業準備に自動確認します）</p>
+      <div class="toolbar report-cats">
+        <button class="btn" id="fb-stuck" type="button" data-cat="stuck" hidden>この解説が分からない</button>
+        <button class="btn" type="button" data-cat="typo">図や文章の誤植等</button>
+        <button class="btn" type="button" data-cat="other">その他</button>
       </div>
-      <textarea id="report-text" maxlength="400" rows="3" placeholder="どこがどうおかしいか（なくても送れます）"></textarea>
-      <div class="toolbar"><button class="btn" id="report-send" type="button">送る</button>
-        <span class="sub" id="report-status"></span></div>
-    </details>
+      <div class="report-form" id="report-form" hidden>
+        <p class="sub" id="report-hint"></p>
+        <textarea id="report-text" maxlength="400" rows="3"></textarea>
+        <div class="toolbar"><button class="btn btn-accent" id="report-send" type="button">送信</button>
+          <button class="btn" id="report-cancel" type="button">やめる</button></div>
+      </div>
+      <p class="sub" id="report-status"></p>
+    </div>
   </section>
 
   <section class="card" id="done-card" hidden>
@@ -94,6 +88,6 @@
 
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
-<script type="module" src="app.js?v=20261207b"></script>
+<script type="module" src="app.js?v=20261207c"></script>
 </body>
 </html>
