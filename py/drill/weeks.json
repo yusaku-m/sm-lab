@@ -272,7 +272,14 @@
       "width_function",
       "area",
       "fraction_add",
-      "double_integral"
+      "double_integral",
+      "bending_moment_sign",
+      "moment_shear_relation",
+      "moment_of_force",
+      "dist_load",
+      "moment_shape",
+      "graph_quadratic",
+      "graph_cubic"
      ]
     },
     {
@@ -288,7 +295,14 @@
       "centroid_shape",
       "width_function",
       "fraction_add",
-      "double_integral"
+      "double_integral",
+      "bending_moment_sign",
+      "moment_shear_relation",
+      "moment_of_force",
+      "dist_load",
+      "moment_shape",
+      "graph_quadratic",
+      "graph_cubic"
      ]
     },
     {
