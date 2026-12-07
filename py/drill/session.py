@@ -11,6 +11,9 @@
   1・2・3次関数など）のレベルが低い種類を選んで出す（この回で間違えたものは 0、合っていたものは 4 とみる）。
   間違えたら、その問題で使った形・次数のスキルへだけ下り（`skills.prerequisites_for`）、再挑戦は同じ種類で出す。
   種類は seed を変えて探す（seed だけで同じ問題を作り直せるので、記録・報告に種類を足さなくてよい）。
+- 週の準備の目安（`estimate.readiness`）のスキルの目標（`goals`: スキル → 目標のレベル。週で使うスキル 4・土台 3）を渡すと、
+  前提へ下りるのは goals にあり、今のレベルが目標に届いていないスキルだけ（目標に届いたスキルは解いても目安が上がらないため。
+  2026-12-07 ユーザー指示「100% に近づく可能性のある問題のみ」）。形の項目は親のスキルの目標で見る。
 
 記録（`records`）は公開ページから Power Automate へ送るもので、ここに氏名・学籍番号は入らない。
 """
@@ -45,6 +48,7 @@ class Session:
     seed: int = 0
     max_items: int = MAX_ITEMS
     levels: dict = field(default_factory=dict)
+    goals: Optional[dict] = None   # 週の準備の目安の目標（スキル → レベル）。None なら STRONG 以上の前提に下りないだけ
     queue: List[_Pending] = field(default_factory=list)
     records: List[dict] = field(default_factory=list)
     passed: set = field(default_factory=set)
@@ -136,7 +140,10 @@ class Session:
                 keys = prefer or (pre,)            # 形の項目があればその形で確かめたか・レベルを見る
                 done = pre in self.passed and all(f in self.passed for f in prefer)
                 tried = any(k in self.failed for k in keys)
-                strong = all(self.levels.get(k, 0) >= STRONG for k in keys)
+                if self.goals is not None and pre not in self.goals:
+                    continue                       # 週の目安に入らない（解いても目安が上がらない）
+                goal = self.goals.get(pre, STRONG) if self.goals is not None else STRONG
+                strong = all(self.levels.get(k, 0) >= goal for k in keys)
                 if not done and not tried and not strong:
                     down.append(_Pending(pre, via=d.skill, prefer=prefer))
             again = [] if p.retry else [_Pending(d.skill, retry=True, variant=d.variant, cls=type(d))]

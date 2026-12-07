@@ -10,6 +10,7 @@
 //   c・w … 科目（sm1・sm2）と通年の週。../py/drill/weeks.json からその週で使うスキルを引き、「準備の目安」のバーを出す
 //        （2026-12-04。週で使うスキルはレベル4・その土台はレベル3が目標。py/drill/estimate.py の readiness）。
 //        週のスキルが分かるときは、毎回まだ目標に届いていないスキルから3つを出す（k はその週のスキルの代わりに使う）。
+//        間違えて前提へ下りるのも、目安に入っていて目標に届いていないスキルだけ（2026-12-07。目安が上がらない問題は出さない）。
 // フィードバック（2026-12-07。それまでの「この問題でおかしな点を知らせる」と「分からなかったところ」を1つに）:
 //   問題の下の「この解説が分からない」（解いた後だけ。解説の行をタップして選ぶ）・「図や文章の誤植等」（cat: "typo"）・「その他」（cat: "other"）。
 //   押すと記入欄と「送信」が出る。{op: "report"} を結果と同じフローへ送る。練習モードでも送る。
@@ -225,7 +226,9 @@ $("pick-start").onclick = async () => {
 
 async function start() {
   records = []; sentCount = -1; finished = false;
-  const r = await call("start", { targets, seed, max: 10, levels, now: nowSec() });
+  // 準備の目安があるときは、その目標（週のスキル 4・土台 3）に届いていない前提へだけ下りる（目安が上がる問題だけ出す。2026-12-07）
+  const goals = weekSkills.length && lastReady ? Object.fromEntries(lastReady.skills.map((x) => [x.id, x.goal])) : null;
+  const r = await call("start", { targets, seed, max: 10, levels, goals, now: nowSec() });
   if (!r.ok) { setStatus("始められませんでした: " + r.message); return; }
   renderItem(r.item);
 }
