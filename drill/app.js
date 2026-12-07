@@ -21,7 +21,24 @@ const FLOW_URL =
   "https://default72fe835d5e9545128ae0a7b38af25f.c8.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/6927966a6d95406987b4ecc7655b15eb/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=qMtX3_WWPd6rc_A4u1fgQ9ly1JDJVEoB8kD5DjJIE0M";
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
-// 誤りの種類（py/drill の code）→ 一言。無いものは何も足さない
+// 誤りの種類（py/drill の code）→ 一言。無いものは何も足さない。
+// 同じ code を別の問題でも使うので、共通の文はどの問題でも通じる言い方にし、問題に固有の言い方は
+// 「問題のクラス:code」に書く（先に引く。2026-12-07: 面積の一言が力・エネルギーの問題にも出ていた）。code は記録に残るので変えない。
+const ERR_TEXT_BY_DRILL = {
+  "Area:half": "長方形の面積に 1/2 は付きません（1/2 は三角形）。",
+  "Area:no_half": "三角形は、同じ底辺・高さの長方形の半分です。",
+  "Area:third": "1/3 は錐（すい）の体積の係数です。",
+  "StressDefinition:half": "長方形の断面積は bh です（1/2 は付きません）。",
+  "CentroidShape:half": "図心が高さの真ん中にあるのは、上下対称な形だけです。",
+  "CentroidShape:third": "1/3 は三角形の図心の位置です。",
+  "MomentBalance:half": "反力は荷重の半分ずつとは限りません。支点まわりのモーメントのつり合いで求めましょう。",
+  "AxialForceBalance:added": "荷重を全部足していませんか。切った断面の片側だけのつり合いを考えましょう。",
+  "LinearSystem:swapped": "x と y が入れ替わっています。",
+  "DoubleIntegral:swapped": "x と y が入れ替わっています。",
+};
+function errText(drill, code) {
+  return ERR_TEXT_BY_DRILL[`${drill}:${code}`] || ERR_TEXT[code] || "";
+}
 const ERR_TEXT = {
   sign: "符号が逆です。向き・正負の約束を確かめましょう。",
   power10: "数字は合っていますが 10 の累乗がずれています。単位の換算を確かめましょう。",
@@ -29,15 +46,15 @@ const ERR_TEXT = {
   multiplied: "割るところで掛けていませんか。",
   divided: "掛けるところで割っていませんか。",
   subtracted: "掛け算・割り算を引き算にしていませんか。",
-  added: "掛け算・割り算を足し算にしていませんか。",
-  swapped: "x と y が入れ替わっています。",
+  added: "足し算にしていませんか。どの量をどう組み合わせるか確かめましょう。",
+  swapped: "取り違えている量があります。どれとどれが入れ替わっているか確かめましょう。",
   diameter_as_radius: "直径をそのまま半径として使っていませんか（A = πd²/4）。",
   area_half: "円の面積は πd²/4 です。",
   radius_as_diameter: "半径が分かっているなら A = πr² です。",
   perimeter: "それは周の長さです。",
-  half: "長方形の面積に 1/2 は付きません（1/2 は三角形）。",
-  no_half: "三角形は、同じ底辺・高さの長方形の半分です。",
-  third: "1/3 は錐（すい）の体積の係数です。",
+  half: "半分にしていませんか。余分な 1/2 が付いていないか確かめましょう。",
+  no_half: "2 で割り忘れていませんか（1/2 の付け忘れ）。",
+  third: "係数（1/3）を確かめましょう。",
   series_parallel: "並べ方（並列か直列か）を取り違えています。",
   force_equal: "軸力が等しいとは限りません。変形の条件を考えましょう。",
   equilibrium: "それはつり合いの式です。適合条件は変形（伸び）についての条件です。",
@@ -264,7 +281,7 @@ async function submit(key, button) {
   $("verdict").textContent = good ? "正解" : "もう少し";
   $("verdict").className = "verdict " + (good ? "ok" : "ng");
   const answer = r.correct && !r.correct.startsWith("(") ? `(${r.correct_key}) ${r.correct}` : `(${r.correct_key})`;
-  $("correct").textContent = (good ? "" : (ERR_TEXT[r.err] ? ERR_TEXT[r.err] + " " : "")) + "答え: " + answer;
+  $("correct").textContent = (good ? "" : (errText(current.drill, r.err) ? errText(current.drill, r.err) + " " : "")) + "答え: " + answer;
   const exp = $("explanation");
   exp.innerHTML = "";
   explLines = r.explanation.slice();

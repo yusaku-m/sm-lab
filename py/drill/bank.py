@@ -228,7 +228,7 @@ class AxialForceBalance(Drill):
 @register
 class StressDefinition(Drill):
     """丸棒の垂直応力の式（数値は π が入って計算がややこしいので文字式で答える。2026-12-04 ユーザー指示）。
-    断面積を πd²（diameter_as_radius）・πd²/2（area_half）にする誤り・逆数（inverted）を見分ける。
+    断面積を πd²（diameter_as_radius）・πd²/2（area_half）にする誤り・逆数（inverted）を見分ける（角棒は bh/2（half）・周の長さ（perimeter））。
     断面は丸棒（円の面積）と角棒（長方形の面積）（2026-12-05。苦手な形の方を出す）。"""
     skill = "stress_def"
     VARIANTS = {'circle': ['area/circle'], 'rect': ['area/rect']}
@@ -242,7 +242,7 @@ class StressDefinition(Drill):
             self.figure = G.svg(400, 125, _round_bar(70, 225, 52))
             return
         self.choices = [Choice("", r"$\sigma = \dfrac{P}{bh}$", ""),
-                        Choice("", r"$\sigma = \dfrac{2P}{bh}$", "area_half"),
+                        Choice("", r"$\sigma = \dfrac{2P}{bh}$", "half"),   # 断面積を bh/2 にした（2026-12-07 まで area_half＝円の一言が出ていた）
                         Choice("", r"$\sigma = \dfrac{P}{2(b + h)}$", "perimeter"),
                         Choice("", r"$\sigma = \dfrac{bh}{P}$", "inverted")]
         x1, x2, yc = 70, 225, 52
