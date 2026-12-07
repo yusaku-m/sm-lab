@@ -14,6 +14,8 @@
 - 週の準備の目安（`estimate.readiness`）のスキルの目標（`goals`: スキル → 目標のレベル。週で使うスキル 4・土台 3）を渡すと、
   前提へ下りるのは goals にあり、今のレベルが目標に届いていないスキルだけ（目標に届いたスキルは解いても目安が上がらないため。
   2026-12-07 ユーザー指示「100% に近づく可能性のある問題のみ」）。形の項目は親のスキルの目標で見る。
+  形・次数の種類も、目標に届いていない項目を使う種類だけから選ぶ（届いた形を解いても目安が上がらないため）。
+- 同じレベルの種類どうしは、項目の根拠（`evidence`: 薄めた正解＋不正解の量。`estimate.evidence`）の少ない方から出す。
 
 記録（`records`）は公開ページから Power Automate へ送るもので、ここに氏名・学籍番号は入らない。
 """
@@ -49,6 +51,7 @@ class Session:
     max_items: int = MAX_ITEMS
     levels: dict = field(default_factory=dict)
     goals: Optional[dict] = None   # 週の準備の目安の目標（スキル → レベル）。None なら STRONG 以上の前提に下りないだけ
+    evidence: dict = field(default_factory=dict)   # スキル・項目 → 根拠の量（同じレベルの種類の並べ方）
     queue: List[_Pending] = field(default_factory=list)
     records: List[dict] = field(default_factory=list)
     passed: set = field(default_factory=set)
@@ -81,7 +84,7 @@ class Session:
             if p.retry:
                 cls, variant = p.cls, p.variant
             else:
-                cls, variant = self._choose(classes, p.prefer)
+                cls, variant = self._choose(classes, p.prefer, p.skill)
             self.current = self._make(cls, variant)
             self._current_meta = p
             item = self.current.public()
@@ -98,14 +101,27 @@ class Session:
             return LEVEL_MAX
         return self.levels.get(skill, 0)
 
-    def _choose(self, classes, prefer=()):
+    def _evidence(self, key: str) -> float:
+        return self.evidence.get(key, 0.0) + (1.0 if key in self.passed or key in self.failed else 0.0)
+
+    def _choose(self, classes, prefer=(), skill: str = ""):
         """問題のクラスと種類。下りてきたときは上の問題で使った形の種類、それ以外は使う形・次数のレベルが一番低い種類
-        （同じなら乱数で）。種類の無いクラスは種類 ""。"""
+        （同じレベルなら根拠の少ない種類、それも同じなら乱数で）。週の目標（goals）があれば、目標に届いていない項目を
+        使う種類だけから選ぶ（無ければ全部から）。種類の無いクラスは種類 ""。"""
         cands = [(c, v) for c in classes for v in (sorted(c.VARIANTS) or [""])]
         if prefer:
             hit = [(c, v) for c, v in cands if v and set(c.VARIANTS[v]) & set(prefer)]
             cands = hit or cands
-        score = [min((self._level(s) for s in (c.VARIANTS[v] if v else [])), default=LEVEL_MAX) for c, v in cands]
+
+        def uses(cv):
+            c, v = cv
+            return c.VARIANTS[v] if v else []
+        if self.goals is not None and skill:
+            goal = self.goals.get(skill, STRONG)
+            short = [cv for cv in cands if any(self._level(s) < goal for s in uses(cv))]
+            cands = short or cands
+        score = [(min((self._level(s) for s in uses(cv)), default=LEVEL_MAX),
+                  round(min((self._evidence(s) for s in uses(cv)), default=0.0), 6)) for cv in cands]
         low = min(score)
         pool = [cv for cv, x in zip(cands, score) if x == low]
         return pool[self._rng.randrange(len(pool))]

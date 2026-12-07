@@ -140,6 +140,16 @@ def levels(state: dict, now: float) -> Dict[str, int]:
     return out
 
 
+def evidence(state: dict, now: float) -> Dict[str, float]:
+    """スキルと形の項目ごとの根拠の量（薄めた正解＋不正解）。同じレベルの形のうち、根拠の少ないものから出すのに使う
+    （2026-12-07: 三角形の面積だけが正解3回でレベル4との境目にあり、薄れて3に戻るたびに同点の円・長方形より先に出ていた）。"""
+    out = {}
+    for skill, e in (state.get("skills") or {}).items():
+        dt = now - e["t"]
+        out[skill] = e["a"] * _decay(dt, e.get("s", S_INIT)) + e["b"] * _decay(dt, FAIL_HALF_LIFE_DAYS)
+    return out
+
+
 def choose_targets(lv: Dict[str, int], n: int = N_TARGETS, only: Optional[List[str]] = None) -> List[str]:
     """確かめるスキル。苦手（1・2）を、使う先の多い順に。足りなければ、まだ分からない（0・記録なし）スキルのうち
     土台の多い（上の）ものから（間違えれば土台へ下りるので、上から入るほど広く確かめられる）。

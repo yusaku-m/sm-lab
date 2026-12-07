@@ -32,7 +32,8 @@ def start(params_json):
         _now = float(p.get("now", _now))
         _session = Session(targets=p["targets"], seed=int(p["seed"]), max_items=int(p.get("max", 10)),
                            levels={k: int(v) for k, v in (p.get("levels") or {}).items()},
-                           goals=({k: int(v) for k, v in p["goals"].items()} if p.get("goals") else None))
+                           goals=({k: int(v) for k, v in p["goals"].items()} if p.get("goals") else None),
+                           evidence=_est.evidence(_base, _now))
         return json.dumps({"ok": True, "item": _session.next_item()}, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001
         return json.dumps({"ok": False, "message": str(e)}, ensure_ascii=False)
