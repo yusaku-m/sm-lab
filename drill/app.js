@@ -108,7 +108,7 @@ const fixedK = [...targets];  // リンクの k（その週のスキルの代わ
 let weekSkills = [];       // 準備の目安の対象（週のスキル。無ければ k・選んだスキル）
 let weekLabel = "";
 let lastReady = null;      // readiness の結果
-const ROUND_TARGETS = 3;   // 1回に確かめる、目標に届いていないスキルの数
+const ROUND_TARGETS = 10;  // 1回に確かめる、目標に届いていないスキルの数（2026-12-07 まで3。全問正解だと3問で終わり目安がほとんど進まなかった）
 const nowSec = () => Date.now() / 1000;
 // 理解度の言葉（index.html・map.html の凡例と同じ）
 const LEVEL_WORDS = { 0: "まだ分からない", 1: "怪しい（苦手）", 2: "半々", 3: "だいたいできる", 4: "ほぼ確実" };
@@ -344,6 +344,8 @@ function mapUrl(extra) {
   return "map.html#" + new URLSearchParams(q);
 }
 $("pick-map").addEventListener("click", (ev) => { ev.currentTarget.href = mapUrl({}); });
+// 上の「一問一答トップへ」も関連図（つながり画面）へ。トークン・状態・科目と週を付ける（2026-12-07 ユーザー指示。それまでは sm-lab のトップ）
+$("home-map").addEventListener("click", (ev) => { ev.currentTarget.href = mapUrl({}); });
 $("again").onclick = () => {
   seed += 1;
   if (weekSkills.length) targets = weekTargets();          // まだ目標に届いていないスキルから

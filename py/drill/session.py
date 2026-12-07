@@ -59,6 +59,7 @@ class Session:
     current: Optional[Drill] = None
     _current_meta: Optional[_Pending] = None
     _counter: int = 0
+    _offered: set = field(default_factory=set)   # 続けて出すために足した形の項目（同じ形を何度も足さない）
 
     def __post_init__(self):
         unknown = [t for t in self.targets if t not in S.SKILLS]
@@ -147,6 +148,7 @@ class Session:
         if r.score >= 1:
             self.passed.add(d.skill)
             self.passed.update(facets)
+            self._queue_next_facet(d.skill)
         else:
             self.failed.add(d.skill)
             self.failed.update(facets)
@@ -170,6 +172,23 @@ class Session:
         if nxt is None:
             out["summary"] = self.summary()
         return out
+
+    def _queue_next_facet(self, skill: str) -> None:
+        """週の目安の回で形の項目を持つスキルに正解したら、目標に届いていない、この回でまだ出していない形を後ろに足す
+        （2026-12-07: レベルは解いた形の最小なので、1回に1つの形しか出さないと、新しい形がレベル3で全体を下げ続け、
+        後期10週の目安が 97% から進まなかった）。"""
+        if self.goals is None or skill not in S.FACETS or skill not in self.goals:
+            return
+        if any(q.skill == skill and not q.retry for q in self.queue):
+            return
+        goal = self.goals[skill]
+        rest = [f"{skill}/{f}" for f in S.FACETS[skill]]
+        rest = [f for f in rest if f not in self.passed and f not in self.failed and f not in self._offered
+                and self.levels.get(f, 0) < goal]
+        if rest:
+            rest.sort(key=lambda f: (self.levels.get(f, 0), self._evidence(f), f))
+            self._offered.add(rest[0])
+            self.queue.append(_Pending(skill, prefer=(rest[0],)))
 
     def summary(self) -> List[dict]:
         """スキルごとの結果（出た順）。"""

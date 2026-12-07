@@ -109,6 +109,12 @@ EVIDENCE_MIN = 0.5
 # 1問だけ答えたスキルはレベルが出なかった（「衝撃のエネルギーの保存にレベルが出ない」）。0.5 なら半減期（初め3日）のあいだ出る。
 
 
+STRONG_EVIDENCE = 3.0
+STRONG_EVIDENCE_SLACK = 0.05
+# レベル4 に要る根拠（3問ぶん）。2026-12-07 まで `n < 3` だったので、3問正解しても数分で 2.999… に薄れてレベル3に戻り、
+# 4問目の正解が要った（後期10週の目安が数回解いても上がらなかった一因）。数時間ぶんの薄れは許す（1日たてば 3 を下回る）。
+
+
 def level_of(a: float, b: float) -> int:
     n = a + b
     if n < EVIDENCE_MIN:
@@ -118,7 +124,7 @@ def level_of(a: float, b: float) -> int:
         return 1
     if p < 0.6:
         return 2
-    if p < 0.8 or n < 3:
+    if p < 0.8 or n < STRONG_EVIDENCE - STRONG_EVIDENCE_SLACK:
         return 3
     return 4
 
