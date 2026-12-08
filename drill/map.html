@@ -49,6 +49,20 @@
   .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 0.82rem; margin-top: 6px; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 2px solid; vertical-align: -2px; margin-right: 4px; }
   .lv-legend { font-size: 0.82rem; }
+  /* 右下の提案（2026-12-08 ユーザー指示） */
+  .float-fb { right: 12px; bottom: 12px; padding: 8px 10px; width: min(330px, calc(100vw - 24px)); font-size: 0.9rem; }
+  .float-fb .fb-title { color: var(--muted); font-size: 0.8rem; margin: 0 0 6px; }
+  .float-fb .fb-cats { display: flex; gap: 6px; flex-wrap: wrap; }
+  .float-fb .fb-cats .btn.active { outline: 2px solid var(--accent); }
+  .float-fb .fb-form { margin-top: 8px; }
+  .float-fb .fb-form[hidden] { display: none; }
+  .float-fb .fb-form .sub { margin: 0 0 6px; }
+  .float-fb textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line-solid); }
+  .float-fb .toolbar { display: flex; gap: 6px; margin-top: 6px; }
+  .float-fb #mfb-status { margin: 4px 0 0; font-size: 0.82rem; color: var(--muted); }
+  .float-fb #mfb-status:empty { display: none; }
+  @media (min-width: 761px) { .float-info { max-width: min(560px, calc(100vw - 380px)); } }
+  @media (max-width: 760px) { .float-fb { width: auto; left: 12px; } }  /* 下の説明の欄のすぐ上（map.js の placeFb） */
 </style>
 </head>
 <body>
@@ -80,7 +94,21 @@
     <span><i style="border-color:var(--green);background:#2f8f6f1c"></i>今回できた</span>
     <span class="lv-legend" hidden><span class="levels"><i class="on"></i><i class="on"></i><i></i><i></i></span> いまの理解度（4つで確実。「見方」に説明）</span></div>
 </section>
+<section class="float float-fb" id="mfb">
+  <p class="fb-title">つながりへのフィードバック（毎週の授業準備に確認します）</p>
+  <div class="fb-cats">
+    <button class="btn" type="button" data-cat="map_add">項目追加の提案</button>
+    <button class="btn" type="button" data-cat="map_edge">繋がり変更の提案</button>
+  </div>
+  <div class="fb-form" id="mfb-form" hidden>
+    <p class="sub" id="mfb-hint"></p>
+    <textarea id="mfb-text" maxlength="400" rows="3"></textarea>
+    <div class="toolbar"><button class="btn btn-accent" id="mfb-send" type="button">送信</button>
+      <button class="btn" id="mfb-cancel" type="button">やめる</button></div>
+  </div>
+  <p class="sub" id="mfb-status"></p>
+</section>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script type="module" src="map.js?v=20261205e"></script>
+<script type="module" src="map.js?v=20261208"></script>
 </body>
 </html>

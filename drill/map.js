@@ -5,8 +5,12 @@
 //       t・st があれば練習のリンクと「一問一答へ」に付ける＝記録が続く）（一問一答の結果から開くと色が付き、
 //      lv があれば項目の下に今のレベルを4つの四角で出す。lv が無くても t があれば、st とこの端末に覚えた状態の新しい方から
 //      一問一答と同じ計算（worker.js の Pyodide）でレベルを出す）
+// 右下の「項目追加の提案」「繋がり変更の提案」（2026-12-08 ユーザー指示）: 押すと記入欄と「送信」が出て、一問一答のフィードバックと
+//   同じフローへ {op: "report", cat: "map_add"|"map_edge", skill: 選んでいた項目, c, w, t, text} を送る（drill・seed は無い）。
+//   先生側は Grading の packages/drill/reports.py（MAP_CATS。文が必須で、未対応の一覧・作業の初めのフックに出る）。
 
 import { newerSt } from "./st.js?v=20261205";
+import { FLOW_URL } from "./flow.js?v=20261208";
 
 const NODE_H = 46, GAP_X = 28, GAP_Y = 70, PAD = 40, FONT = 14;
 const svg = document.getElementById("map");
@@ -280,8 +284,11 @@ const apply = () => view.setAttribute("transform", `translate(${tf.x},${tf.y}) s
 function area() {
   const r = svg.getBoundingClientRect();
   const head = document.querySelector(".float-head"), info = document.querySelector(".float-info");
-  const top = head ? head.getBoundingClientRect().bottom - r.top + 8 : 0;
-  const bottom = info ? r.bottom - info.getBoundingClientRect().top + 8 : 0;
+  let top = head ? head.getBoundingClientRect().bottom - r.top + 8 : 0;
+  let bottom = info ? r.bottom - info.getBoundingClientRect().top + 8 : 0;
+  // 右下の提案の欄（狭い画面では下の説明の欄の上に積む）も避ける。記入欄を開いている間は大きくなるが、閉じた大きさで決める
+  const fb = document.getElementById("mfb");
+  if (fb && document.getElementById("mfb-form").hidden) bottom = Math.max(bottom, r.bottom - fb.getBoundingClientRect().top + 8);
   return { x: 0, y: top, w: r.width || 1000, h: Math.max(200, (r.height || 600) - top - bottom) };
 }
 function fit() {
@@ -376,3 +383,61 @@ if (token && !Object.keys(levels).length) {
     };
   }
 }
+
+// ---- 右下の提案（2026-12-08）
+const MFB_HINT = {
+  map_add: ["足してほしい内容（項目）と、どの項目の土台・どの項目で使うかを書いてください。", "例: 「〇〇」を「△△」の土台に足してほしい"],
+  map_edge: ["どの矢印を足す・消す・向きを変えるとよいか、その理由も書いてください。", "例: 「〇〇」は「△△」を使わなくてもできる"],
+};
+const mfbSession = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+let mfbCat = "";
+// 狭い画面（760px 以下）では、左下の説明の欄と横に並ばないので、そのすぐ上に置く
+const mfbNarrow = matchMedia("(max-width: 760px)");
+function placeFb() {
+  const fb = document.getElementById("mfb"), info = document.querySelector(".float-info");
+  fb.style.bottom = mfbNarrow.matches && info ? `${innerHeight - info.getBoundingClientRect().top + 8}px` : "";
+}
+placeFb();
+if (mfbNarrow.matches) fit();   // 最初の fit は欄を動かす前だったので収め直す
+if (window.ResizeObserver) new ResizeObserver(placeFb).observe(document.querySelector(".float-info"));
+addEventListener("resize", placeFb);
+const $m = (id) => document.getElementById(id);
+const mfbButtons = document.querySelectorAll("#mfb .fb-cats .btn");
+function mfbClose() {
+  mfbCat = "";
+  $m("mfb-form").hidden = true;
+  $m("mfb-text").value = "";
+  $m("mfb-send").disabled = false;
+  for (const b of mfbButtons) b.classList.remove("active");
+}
+function mfbOpen(cat) {
+  if (mfbCat === cat) { mfbClose(); return; }
+  mfbCat = cat;
+  for (const b of mfbButtons) b.classList.toggle("active", b.dataset.cat === cat);
+  const sel = selected && S.has(selected) ? `（今選んでいる「${S.get(selected).name.replace(/\$/g, "")}」も一緒に送ります）` : "";
+  $m("mfb-hint").textContent = MFB_HINT[cat][0] + sel;
+  $m("mfb-text").placeholder = MFB_HINT[cat][1];
+  $m("mfb-status").textContent = "";
+  $m("mfb-form").hidden = false;
+  $m("mfb-text").focus();
+}
+for (const b of mfbButtons) b.onclick = () => mfbOpen(b.dataset.cat);
+$m("mfb-cancel").onclick = () => { mfbClose(); $m("mfb-status").textContent = ""; };
+$m("mfb-send").onclick = async () => {
+  if (!mfbCat) return;
+  const text = $m("mfb-text").value.trim().slice(0, 400);
+  if (!text) { $m("mfb-status").textContent = "内容を書いてください。"; return; }
+  const body = JSON.stringify({ v: 1, op: "report", cat: mfbCat, t: token, c: course ? course.id : "", w: week ? String(week.w) : "",
+    session: mfbSession, drill: "", seed: null, skill: selected && S.has(selected) ? selected : "", answered: false, text });
+  $m("mfb-send").disabled = true;
+  let err = "";
+  try {
+    const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
+    if (!resp.ok) err = `送れませんでした（${resp.status}）。`;
+  } catch (e) {
+    err = "送れませんでした（通信エラー）。";
+  }
+  if (err) { $m("mfb-status").textContent = err; $m("mfb-send").disabled = false; return; }
+  mfbClose();
+  $m("mfb-status").textContent = "送りました。ありがとうございます。";
+};

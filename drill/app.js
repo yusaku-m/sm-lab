@@ -20,8 +20,7 @@
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
 import { newerSt } from "./st.js?v=20261205";
-const FLOW_URL =
-  "https://default72fe835d5e9545128ae0a7b38af25f.c8.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/23/workflows/6927966a6d95406987b4ecc7655b15eb/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=qMtX3_WWPd6rc_A4u1fgQ9ly1JDJVEoB8kD5DjJIE0M";
+import { FLOW_URL } from "./flow.js?v=20261208";
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 // 誤りの種類（py/drill の code）→ 一言。無いものは何も足さない。
