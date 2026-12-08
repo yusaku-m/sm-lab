@@ -10,7 +10,7 @@
 //   先生側は Grading の packages/drill/reports.py（MAP_CATS。文が必須で、未対応の一覧・作業の初めのフックに出る）。
 
 import { newerSt } from "./st.js?v=20261205";
-import { FLOW_URL } from "./flow.js?v=20261208";
+import { FLOW_URL, clientInfo } from "./flow.js?v=20261208b";
 
 const NODE_H = 46, GAP_X = 28, GAP_Y = 70, PAD = 40, FONT = 14;
 const svg = document.getElementById("map");
@@ -428,7 +428,7 @@ $m("mfb-send").onclick = async () => {
   const text = $m("mfb-text").value.trim().slice(0, 400);
   if (!text) { $m("mfb-status").textContent = "内容を書いてください。"; return; }
   const body = JSON.stringify({ v: 1, op: "report", cat: mfbCat, t: token, c: course ? course.id : "", w: week ? String(week.w) : "",
-    session: mfbSession, drill: "", seed: null, skill: selected && S.has(selected) ? selected : "", answered: false, text });
+    session: mfbSession, drill: "", seed: null, skill: selected && S.has(selected) ? selected : "", answered: false, text, env: clientInfo() });
   $m("mfb-send").disabled = true;
   let err = "";
   try {

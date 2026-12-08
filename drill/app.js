@@ -20,7 +20,7 @@
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
 import { newerSt } from "./st.js?v=20261205";
-import { FLOW_URL } from "./flow.js?v=20261208";
+import { FLOW_URL, clientInfo } from "./flow.js?v=20261208b";
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
 // 誤りの種類（py/drill の code）→ 一言。無いものは何も足さない。
@@ -440,7 +440,7 @@ function pickLine(i, p) {
 async function sendReport(extra) {
   const item = current;
   const body = JSON.stringify({ v: 1, op: "report", t: token, c: course, w: week, session: sessionId,
-    drill: item.drill, seed: item.seed, skill: item.skill, answered: !$("feedback").hidden, text: "", ...extra });
+    drill: item.drill, seed: item.seed, skill: item.skill, answered: !$("feedback").hidden, text: "", env: clientInfo(), ...extra });
   try {
     const resp = await fetch(FLOW_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body });
     return resp.ok ? "" : `送れませんでした（${resp.status}）。`;

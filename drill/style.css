@@ -3,7 +3,8 @@
 .prompt { font-size: 1.15rem; line-height: 1.9; margin: 12px 0 16px; }
 .choices { display: grid; gap: 10px; }
 .choices.graphs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.choices .btn svg { width: 100%; height: auto; display: block; margin-top: 4px; }
+/* 選択肢のグラフ（ボタン直下の SVG）だけ。中の KaTeX の √ などの SVG に当てると記号が消える（2026-12-08） */
+.choices .btn > svg { width: 100%; height: auto; display: block; margin-top: 4px; }
 .q-figure { margin: 0 0 14px; }
 .q-figure svg { width: 100%; max-width: 420px; height: auto; display: block; }
 .levels { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: middle; }
