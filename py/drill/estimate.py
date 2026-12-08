@@ -210,8 +210,16 @@ READY_BASE_LEVEL = 3
 READY_TARGET_WEIGHT = 2
 
 
-def readiness(lv: Dict[str, int], week_skills: Iterable[str]) -> dict:
-    """{"pct": 0〜100, "skills": [{"id", "level", "goal", "direct"}]（足りない順）}。知らないスキルは無視する。"""
+RETRY_LATER_MISTAKES = 0.5
+# 目標に届いていないスキルのうち、間違えの根拠（薄めた不正解）がこれ以上あるものは「時間をおいて確かめる」印を付ける
+# （2026-12-08 ユーザー決定: 間違えた後は同じ日に何回正解してもレベル4になりにくいので、そのことを画面に出す。
+#  レベル4の決まり（level_at）は変えない）。
+
+
+def readiness(lv: Dict[str, int], week_skills: Iterable[str], state: Optional[dict] = None,
+              now: Optional[float] = None) -> dict:
+    """{"pct": 0〜100, "skills": [{"id", "level", "goal", "direct", "retry_later"}]（足りない順）}。知らないスキルは無視する。
+    state・now を渡すと、目標に届いていないスキルで間違えの根拠が残るものに retry_later=True を付ける。"""
     direct = [s for s in dict.fromkeys(week_skills) if s in S.SKILLS]
     base = []
     for s in direct:
@@ -224,7 +232,16 @@ def readiness(lv: Dict[str, int], week_skills: Iterable[str]) -> dict:
     got = sum(min(lv.get(s, 0), goal) * w for s, goal, w, _ in rows)
     pct = int(100 * got / total) if total else 0
     short = sorted(rows, key=lambda r: (lv.get(r[0], 0) - r[1], not r[3]))
-    return {"pct": pct, "skills": [{"id": s, "level": lv.get(s, 0), "goal": goal, "direct": d} for s, goal, _, d in short]}
+    skills_state = (state or {}).get("skills") or {}
+
+    def later(s, goal):
+        e = skills_state.get(s)
+        if not e or now is None or lv.get(s, 0) >= goal:
+            return False
+        return e.get("b", 0) * _decay(now - e["t"], FAIL_HALF_LIFE_DAYS) >= RETRY_LATER_MISTAKES
+
+    return {"pct": pct, "skills": [{"id": s, "level": lv.get(s, 0), "goal": goal, "direct": d, "retry_later": later(s, goal)}
+                                   for s, goal, _, d in short]}
 
 # ---------------------------------------------------------------- URL に入れる形
 # 状態はリンク（#st=…）に入れて受け渡す（フローが解き終わるたびに Teams で新しいリンクを送る）。

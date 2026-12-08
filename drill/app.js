@@ -180,7 +180,10 @@ async function updatePrep() {
   $("prep-bar").classList.toggle("done", r.pct >= 100);
   $("prep-pct").textContent = r.pct >= 100 ? "100%　十分です。予習・復習はばっちり" : `${r.pct}%`;
   const short = r.skills.filter((x) => x.level < x.goal).slice(0, 3).map((x) => x.name);
-  $("prep-short").textContent = short.length ? "次に確かめる: " + short.join("・") : "";
+  // 間違えた内容は同じ日に何回正解してもレベル4になりにくい（忘却曲線）ので、そのことを名前を挙げて出す（2026-12-08 ユーザー決定）
+  const later = r.skills.filter((x) => x.level < x.goal && x.retry_later).map((x) => x.name);
+  $("prep-short").textContent = (short.length ? "次に確かめる: " + short.join("・") : "")
+    + (later.length ? `${short.length ? "\n" : ""}間違えた内容（${later.slice(0, 3).join("・")}${later.length > 3 ? " など" : ""}）は，時間をおいて（明日以降に）もう一度正解すると上がります。` : "");
   tex($("prep-short"));
 }
 function weekTargets() {

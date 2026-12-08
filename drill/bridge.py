@@ -73,7 +73,7 @@ def readiness(arg_json):
         for k, v in (p.get("levels") or {}).items():   # 練習モードで URL の lv を渡されたとき
             if k in _skills.SKILLS and isinstance(v, int):
                 lv.setdefault(k, v)
-        r = _est.readiness(lv, p.get("skills") or [])
+        r = _est.readiness(lv, p.get("skills") or [], state, float(p["now"]))   # 間違えの残るスキルに retry_later
         for row in r["skills"]:
             row["name"] = _skills.name(row["id"])
         return json.dumps({"ok": True, "levels": lv, **r}, ensure_ascii=False)
