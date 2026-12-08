@@ -2061,28 +2061,48 @@ class BendingStress(Drill):
 
 @register
 class PolarMoment(Drill):
-    """丸軸の断面二次極モーメント Ip と極断面係数 Zp。曲げの I・Z との取り違え（moment_of_inertia/section_modulus）を見分ける。"""
+    """丸軸の断面二次極モーメント Ip と極断面係数 Zp。曲げの I・Z との取り違え（moment_of_inertia/section_modulus）を見分ける。
+    中空軸（2026-12-08 ユーザー指示「中実軸しか問われない」）: 寸法を先に引く（diff_first）・外側だけ（outer_only）・
+    外側と内側の Zp を引く（subtract_z）・内半径で割る（inner_radius）。形は項目 polar_moment/solid・hollow で数える。"""
     skill = "polar_moment"
-    VARIANTS = {'Ip': ['area/circle'], 'Zp': ['area/circle']}
+    VARIANTS = {'Ip': ['polar_moment/solid', 'area/circle'], 'Zp': ['polar_moment/solid', 'area/circle'],
+                'Ip_hollow': ['polar_moment/hollow', 'area/circle'], 'Zp_hollow': ['polar_moment/hollow', 'area/circle']}
 
     KINDS = {
         "Ip": ("断面二次極モーメント $I_p$", r"I_p = \dfrac{\pi d^4}{32}",
                [("moment_of_inertia", r"I_p = \dfrac{\pi d^4}{64}"), ("section_modulus", r"I_p = \dfrac{\pi d^3}{16}"), ("area", r"I_p = \dfrac{\pi d^2}{4}")]),
         "Zp": ("極断面係数 $Z_p$", r"Z_p = \dfrac{\pi d^3}{16}",
                [("section_modulus", r"Z_p = \dfrac{\pi d^3}{32}"), ("polar", r"Z_p = \dfrac{\pi d^4}{32}"), ("inverted", r"Z_p = \dfrac{16}{\pi d^3}")]),
+        "Ip_hollow": ("断面二次極モーメント $I_p$", r"I_p = \dfrac{\pi(d_2^4 - d_1^4)}{32}",
+                      [("diff_first", r"I_p = \dfrac{\pi(d_2 - d_1)^4}{32}"), ("moment_of_inertia", r"I_p = \dfrac{\pi(d_2^4 - d_1^4)}{64}"),
+                       ("outer_only", r"I_p = \dfrac{\pi d_2^4}{32}")]),
+        "Zp_hollow": ("極断面係数 $Z_p$", r"Z_p = \dfrac{\pi(d_2^4 - d_1^4)}{16d_2}",
+                      [("subtract_z", r"Z_p = \dfrac{\pi(d_2^3 - d_1^3)}{16}"), ("section_modulus", r"Z_p = \dfrac{\pi(d_2^4 - d_1^4)}{32d_2}"),
+                       ("inner_radius", r"Z_p = \dfrac{\pi(d_2^4 - d_1^4)}{16d_1}")]),
     }
 
     def generate(self, rng):
         self.kind = self.pick_variant(rng)
         self.choices = _choices_from(*self.KINDS[self.kind][1:])
-        self.figure = _section_circle_svg(axis=False)
+        if self.kind.endswith("_hollow"):
+            body = ('<circle cx="100" cy="80" r="52" fill="#e8eef4" stroke="#1d2932" stroke-width="1.6"/>'
+                    '<circle cx="100" cy="80" r="28" fill="#fff" stroke="#1d2932" stroke-width="1.6"/>')
+            self.figure = G.svg(210, 165, body + G.dim(48, 152, 150, "d₂") + G.dim(72, 128, 103, "d₁"))
+        else:
+            self.figure = _section_circle_svg(axis=False)
 
     def prompt(self):
-        return f"直径 $d$ の丸軸の断面の{self.KINDS[self.kind][0]}はどれか。"
+        what = "外径 $d_2$，内径 $d_1$ の中空軸" if self.kind.endswith("_hollow") else "直径 $d$ の丸軸"
+        return f"{what}の断面の{self.KINDS[self.kind][0]}はどれか。"
 
     def explanation(self):
-        return ["$I_p = \\int r^2\\,\\mathrm{d}A = \\dfrac{\\pi d^4}{32}$（曲げの $I = \\dfrac{\\pi d^4}{64}$ の2倍）。",
-                "$Z_p = \\dfrac{I_p}{d/2} = \\dfrac{\\pi d^3}{16}$（曲げの $Z = \\dfrac{\\pi d^3}{32}$ の2倍）。"]
+        if self.kind.endswith("_hollow"):
+            return [r"$I_p = \int r^2\,\mathrm{d}A$ は面積の部分ごとの和なので，外側の円から内側の円を引く: "
+                    r"$I_p = \dfrac{\pi d_2^4}{32} - \dfrac{\pi d_1^4}{32}$（寸法を先に引いてから4乗するのは誤り）。",
+                    r"せん断応力が最大になるのは外側の表面（$r = d_2/2$）なので，$Z_p = \dfrac{I_p}{d_2/2} = \dfrac{\pi(d_2^4 - d_1^4)}{16d_2}$。"
+                    r"外側と内側の $Z_p$ を引いても（$\dfrac{\pi(d_2^3 - d_1^3)}{16}$）正しくない（$Z_p$ は足し引きできない）。"]
+        return [r"$I_p = \int r^2\,\mathrm{d}A = \dfrac{\pi d^4}{32}$（曲げの $I = \dfrac{\pi d^4}{64}$ の2倍）。",
+                r"$Z_p = \dfrac{I_p}{d/2} = \dfrac{\pi d^3}{16}$（曲げの $Z = \dfrac{\pi d^3}{32}$ の2倍）。"]
 
 
 @register

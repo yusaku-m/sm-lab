@@ -160,6 +160,8 @@ SKILL_CODES = (
     "euler_buckling", "slenderness", "stress_transformation", "stress_components", "mohr_circle",
     "principal_stress", "max_shear_stress", "generalized_hooke", "elastic_relation", "thin_wall_vessel",
     "equivalent_moment", "yield_criterion",
+    # 2026-12-08 極断面係数の中実軸・中空軸（FACETS）
+    "polar_moment/solid", "polar_moment/hollow",
 )
 
 # もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）
@@ -173,6 +175,8 @@ FACETS: Dict[str, Dict[str, str]] = {
     "area": {"circle": "円", "rect": "長方形・正方形", "triangle": "三角形"},
     "moment_of_inertia": {"rect": "長方形", "circle": "円", "triangle": "三角形", "hollow": "中空円・箱形",
                           "h": "H形・I形", "t": "T形"},
+    # 2026-12-08 ユーザー指示「中空軸もいるのでは」
+    "polar_moment": {"solid": "中実軸", "hollow": "中空軸"},
 }
 FACET_IDS = [f"{k}/{f}" for k, fs in FACETS.items() for f in fs]
 
