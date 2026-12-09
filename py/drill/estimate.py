@@ -165,13 +165,14 @@ def level_at(e: dict, now: float) -> int:
     return 4 if r >= RECALL_STRONG and s >= S_SURE else 3
 
 
-def levels(state: dict, now: float) -> Dict[str, int]:
+def levels(state: dict, now: Optional[float]) -> Dict[str, int]:
     """スキルと形の項目（"area/circle" 等）のレベル。形の項目を持つスキルは、記録のある項目のレベルの最小にする
-    （2026-12-05 ユーザーと決定。平均だと苦手な形が隠れる。まだ解いていない形は数えない）。"""
+    （2026-12-05 ユーザーと決定。平均だと苦手な形が隠れる。まだ解いていない形は数えない）。
+    now=None なら各スキルを最後に答えた直後のレベル（忘却なし。先生用の集計で「直後」に使う）。"""
     out = {}
     for skill, e in (state.get("skills") or {}).items():
         if skill in S.SKILLS or skill in S.FACET_IDS:
-            lv = level_at(e, now)
+            lv = level_at(e, e["t"] if now is None else now)
             if lv:
                 out[skill] = lv
     for skill in S.FACETS:
