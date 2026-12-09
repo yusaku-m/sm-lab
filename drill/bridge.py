@@ -79,3 +79,20 @@ def readiness(arg_json):
         return json.dumps({"ok": True, "levels": lv, **r}, ensure_ascii=False)
     except Exception as e:  # noqa: BLE001
         return json.dumps({"ok": False, "message": str(e)}, ensure_ascii=False)
+
+
+def readiness_weeks(arg_json):
+    """関連図のページ（map.js）の週の選択に出す準備の目安（readiness と同じ計算）。
+    groups: [{"key", "skills"}]（週ごと・科目のすべての週）。st が無ければ levels（URL の lv）だけで数える。"""
+    try:
+        p = json.loads(arg_json)
+        now = float(p["now"])
+        state = _est.decode_state(p.get("st") or "")
+        lv = _levels_of(state, now)
+        for k, v in (p.get("levels") or {}).items():
+            if k in _skills.SKILLS and isinstance(v, int):
+                lv.setdefault(k, v)
+        pcts = {g["key"]: _est.readiness(lv, g.get("skills") or [])["pct"] for g in p.get("groups") or []}
+        return json.dumps({"ok": True, "levels": lv, "pcts": pcts}, ensure_ascii=False)
+    except Exception as e:  # noqa: BLE001
+        return json.dumps({"ok": False, "message": str(e)}, ensure_ascii=False)

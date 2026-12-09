@@ -8,6 +8,8 @@
 // 右下の「項目追加の提案」「繋がり変更の提案」（2026-12-08 ユーザー指示）: 押すと記入欄と「送信」が出て、一問一答のフィードバックと
 //   同じフローへ {op: "report", cat: "map_add"|"map_edge", skill: 選んでいた項目, c, w, t, text} を送る（drill・seed は無い）。
 //   先生側は Grading の packages/drill/reports.py（MAP_CATS。文が必須で、未対応の一覧・作業の初めのフックに出る）。
+// 週の選択の準備の目安（2026-12-09 ユーザー指示）: レベルが分かるとき（lv か t＋st）、科目・週の選択肢に一問一答の「準備の目安」と
+//   同じ割合（estimate.readiness。bridge.py の readiness_weeks）を付け、選んだ週（科目だけなら全週）の割合をバーで出す。
 
 import { newerSt } from "./st.js?v=20261209";
 import { FLOW_URL, clientInfo } from "./flow.js?v=20261208b";
@@ -80,26 +82,52 @@ let week = course ? course.weeks.find((w) => String(w.w) === hash.get("w")) || n
 let focus = new Set();     // 週で使うスキル（太枠）
 let users = new Map(), nodes = new Map(), edges = [], total = { w: 1, h: 1 };
 
+let pcts = null;           // 準備の目安（キー "科目:週"、科目のすべての週は "科目:"）。レベルが分かるまで null
+const pctKey = (c, w) => `${c.id}:${w ? w.w : ""}`;
+// 選択肢の中にはバーを描けないので、5つの四角（1つ20%）と数で出す
+const pctText = (k) => {
+  if (!pcts || !(k in pcts)) return "";
+  const p = pcts[k], n = Math.min(5, Math.round(p / 20));
+  return `　${"■".repeat(n)}${"□".repeat(5 - n)} ${p}%`;
+};
 function fillWeeks() {
   fw.innerHTML = "";
   const all = document.createElement("option");
-  all.value = ""; all.textContent = course ? "すべての週" : "（科目を選ぶ）";
+  all.value = ""; all.textContent = course ? "すべての週" + pctText(pctKey(course, null)) : "（科目を選ぶ）";
   fw.appendChild(all);
   for (const w of course ? course.weeks : []) {
     const o = document.createElement("option");
-    o.value = String(w.w); o.textContent = w.label;
+    o.value = String(w.w); o.textContent = w.label + pctText(pctKey(course, w));
     fw.appendChild(o);
   }
   fw.value = week ? String(week.w) : "";
   fw.disabled = !course;
+  showPrep();
+}
+function showPrep() {
+  // 科目全体（すべての週の内容）と、選んだ週の2本（週を選んでいなければ科目だけ）
+  const set = (id, k, what) => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    if (!pcts || !k || !(k in pcts)) { box.hidden = true; return; }
+    const p = pcts[k], bar = box.querySelector(".prep-bar");
+    box.hidden = false;
+    box.querySelector("i").style.width = p + "%";
+    bar.classList.toggle("done", p >= 100);
+    bar.setAttribute("aria-valuenow", p);
+    box.querySelector("b").textContent = p + "%";
+    box.title = `${what} の準備の目安（使う内容はレベル4、その土台はレベル3が目標）`;
+  };
+  set("map-prep-c", course ? pctKey(course, null) : "", course ? `${course.name}（すべての週）` : "");
+  set("map-prep-w", course && week ? pctKey(course, week) : "", course && week ? `${course.name} ${week.label}` : "");
 }
 if (courses.length) {
   document.getElementById("filters").hidden = false;
   for (const c of courses) { const o = document.createElement("option"); o.value = c.id; o.textContent = c.name; fc.appendChild(o); }
   fc.value = course ? course.id : "";
   fillWeeks();
-  fc.onchange = () => { course = courses.find((c) => c.id === fc.value) || null; week = null; fillWeeks(); update(); };
-  fw.onchange = () => { week = course ? course.weeks.find((w) => String(w.w) === fw.value) || null : null; update(); };
+  fc.onchange = () => { course = courses.find((c) => c.id === fc.value) || null; week = null; fillWeeks(); update(); };  // fillWeeks が showPrep も呼ぶ
+  fw.onchange = () => { week = course ? course.weeks.find((w) => String(w.w) === fw.value) || null : null; showPrep(); update(); };
 }
 function update() {
   // URL にも残す（戻る・共有で同じ絞り込み）
@@ -361,18 +389,36 @@ if (first && nodes.has(first)) select(first);
 
 // 個人のリンク（t）で開いて lv が無いとき（先生用の週ごとの一覧・まとめPDFのリンクなど）: 今のレベルを計算して四角を足す
 // （2026-12-05 ユーザー指示）。状態はリンクの st と、この端末で一問一答を解いて覚えた状態（app.js の drill_st_{t}）の新しい方。
+// あわせて科目・週ごとの準備の目安を数える（lv だけのリンクでも。2026-12-09）。
 // Pyodide の読み込みに数秒かかるので、図は先に出しておき、計算できたら描き直す（拡大・移動・選択はそのまま）。
-if (token && !Object.keys(levels).length) {
-  let st = stParam;
-  try { st = newerSt(st, localStorage.getItem("drill_st_" + token) || ""); } catch (e) { /* 使えない端末ではリンクの st だけ */ }
-  if (st) {
-    const w = new Worker("worker.js?v=20261205", { type: "module" });
+{
+  let st = token ? stParam : "";
+  if (token) {
+    try { st = newerSt(st, localStorage.getItem("drill_st_" + token) || ""); } catch (e) { /* 使えない端末ではリンクの st だけ */ }
+  }
+  const hadLevels = Object.keys(levels).length > 0;
+  if (st || hadLevels) {
+    const groups = courses.flatMap((c) => [
+      { key: pctKey(c, null), skills: [...new Set(c.weeks.flatMap((w) => w.skills))] },
+      ...c.weeks.map((w) => ({ key: pctKey(c, w), skills: w.skills }))]);
+    const w = new Worker("worker.js?v=20261209", { type: "module" });
     w.onmessage = (ev) => {
       const m = ev.data;
-      if (m.type === "ready") w.postMessage({ id: 1, cmd: "set_state", arg: { st, now: Date.now() / 1000 } });
-      else if (m.type === "init_error" || m.type === "result") {
+      if (m.type === "ready") {
+        w.postMessage({ id: 1, cmd: "readiness_weeks",
+          arg: { st, now: Date.now() / 1000, levels: hadLevels ? { ...levels } : {}, groups } });
+      } else if (m.type === "init_error" || m.type === "result") {
         w.terminate();
         if (m.type !== "result" || !m.ok) return;
+        if (courses.length && m.pcts) {
+          pcts = m.pcts;
+          for (const o of fc.options) {
+            const c = courses.find((x) => x.id === o.value);
+            if (c) o.textContent = c.name + pctText(pctKey(c, null));
+          }
+          fillWeeks();
+        }
+        if (hadLevels) return;   // lv のリンクはそのレベルのまま
         for (const [k, v] of Object.entries(m.levels || {})) if (S.has(k)) levels[k] = v;
         if (!Object.keys(levels).length) return;
         document.querySelectorAll(".lv-legend").forEach((e) => { e.hidden = false; });

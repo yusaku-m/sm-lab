@@ -25,6 +25,9 @@
   .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 0.9rem; }
   .filters[hidden] { display: none; }
   .filters select { font: inherit; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--ink); background: #fff; max-width: 100%; }
+  .map-prep { display: inline-flex; align-items: center; gap: 6px; }
+  .map-prep[hidden] { display: none; }
+  .map-prep .prep-bar { width: 120px; height: 10px; margin: 0; }
   .zoom-bar { position: fixed; z-index: 2; right: 12px; top: 12px; display: flex; gap: 6px; }
   .zoom-bar .btn { min-width: 2.4em; background: #fffdf7ee; }
   .float-info { left: 12px; bottom: 12px; padding: 10px 14px; max-width: min(560px, calc(100vw - 24px)); max-height: 42vh; overflow: auto; font-size: 0.9rem; }
@@ -77,6 +80,8 @@
   <div class="filters" id="filters" hidden>
     <label>科目 <select id="fc"><option value="">すべて</option></select></label>
     <label>週 <select id="fw"></select></label>
+    <span class="map-prep" id="map-prep-c" hidden>科目 <span class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="科目全体の準備の目安"><i></i></span> <b></b></span>
+    <span class="map-prep" id="map-prep-w" hidden>週 <span class="prep-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="選んだ週の準備の目安"><i></i></span> <b></b></span>
   </div>
   <details><summary>見方</summary>
     <p>矢印は「この内容を使って次の内容ができる」という向きです。項目を押すと、その土台（上）と、それを使う内容（下）が強調されます。ホイール・ピンチで拡大縮小、ドラッグで移動できます。科目・週を選ぶと、その週の小テストで使う内容と、その土台だけになります。</p>
@@ -109,6 +114,6 @@
   <p class="sub" id="mfb-status"></p>
 </section>
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script type="module" src="map.js?v=20261209"></script>
+<script type="module" src="map.js?v=20261209b"></script>
 </body>
 </html>
