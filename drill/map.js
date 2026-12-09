@@ -8,8 +8,9 @@
 // 右下の「項目追加の提案」「繋がり変更の提案」（2026-12-08 ユーザー指示）: 押すと記入欄と「送信」が出て、一問一答のフィードバックと
 //   同じフローへ {op: "report", cat: "map_add"|"map_edge", skill: 選んでいた項目, c, w, t, text} を送る（drill・seed は無い）。
 //   先生側は Grading の packages/drill/reports.py（MAP_CATS。文が必須で、未対応の一覧・作業の初めのフックに出る）。
-// 週の選択の準備の目安（2026-12-09 ユーザー指示）: レベルが分かるとき（lv か t＋st）、科目・週の選択肢に一問一答の「準備の目安」と
-//   同じ割合（estimate.readiness。bridge.py の readiness_weeks）を付け、選んだ週（科目だけなら全週）の割合をバーで出す。
+// 週の選択の準備の目安（2026-12-09 ユーザー指示）: レベルが分かるとき（lv か t＋st）、科目・週の選択肢（自前の一覧 picker）に
+//   一問一答の「準備の目安」と同じ割合（estimate.readiness。bridge.py の readiness_weeks）をバーと % で右に揃えて出す。
+//   科目の割合は全週の内容をまとめて数えたもの。
 
 import { newerSt } from "./st.js?v=20261209";
 import { FLOW_URL, clientInfo } from "./flow.js?v=20261208b";
@@ -84,50 +85,96 @@ let users = new Map(), nodes = new Map(), edges = [], total = { w: 1, h: 1 };
 
 let pcts = null;           // 準備の目安（キー "科目:週"、科目のすべての週は "科目:"）。レベルが分かるまで null
 const pctKey = (c, w) => `${c.id}:${w ? w.w : ""}`;
-// 選択肢の中にはバーを描けないので、5つの四角（1つ20%）と数で出す
-const pctText = (k) => {
-  if (!pcts || !(k in pcts)) return "";
-  const p = pcts[k], n = Math.min(5, Math.round(p / 20));
-  return `　${"■".repeat(n)}${"□".repeat(5 - n)} ${p}%`;
-};
+const pctOf = (k) => (pcts && k in pcts ? pcts[k] : null);
+
+// 科目・週の選択（2026-12-09 ユーザー指示「バーは右揃えに」）: ふつうの select は選択肢の中にバーを描けず、文字で書くと
+// 名前の長さで位置がずれるので、select は値の入れ物として隠し、名前を左・バーと % を右の列に揃えた一覧を自前で出す。
+// 選んだら select の値を変えて change を送る（絞り込みの処理は select の onchange のまま）。
+function picker(sel, what) {
+  const wrap = document.createElement("div");
+  wrap.className = "pick";
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "pick-btn"; btn.setAttribute("aria-haspopup", "listbox");
+  btn.setAttribute("aria-label", what);
+  const list = document.createElement("div");
+  list.className = "pick-list"; list.setAttribute("role", "listbox"); list.hidden = true;
+  wrap.append(btn, list);
+  sel.hidden = true;
+  sel.after(wrap);
+  const rowHtml = (o) => {
+    const p = o.dataset.pct === undefined ? null : Number(o.dataset.pct);
+    return `<span class="pick-label">${escHtml(o.textContent)}</span>`
+      + (p === null ? "" : `<span class="pick-pct"><span class="prep-bar${p >= 100 ? " done" : ""}"><i style="width:${p}%"></i></span><b>${p}%</b></span>`);
+  };
+  const close = () => { list.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  function refresh() {
+    const cur = sel.options[sel.selectedIndex];
+    btn.innerHTML = (cur ? rowHtml(cur) : "") + '<span class="pick-caret">▾</span>';
+    btn.disabled = sel.disabled;
+    list.innerHTML = "";
+    for (const o of sel.options) {
+      const r = document.createElement("button");
+      r.type = "button"; r.className = "pick-row" + (o.value === sel.value ? " on" : "");
+      r.setAttribute("role", "option"); r.setAttribute("aria-selected", o.value === sel.value ? "true" : "false");
+      r.innerHTML = rowHtml(o);
+      r.onclick = () => {
+        close();
+        if (sel.value !== o.value) { sel.value = o.value; sel.dispatchEvent(new Event("change")); }
+        refresh(); btn.focus();
+      };
+      list.appendChild(r);
+    }
+  }
+  btn.onclick = () => {
+    if (!list.hidden) { close(); return; }
+    list.hidden = false; btn.setAttribute("aria-expanded", "true");
+    const on = list.querySelector(".on") || list.firstChild;
+    if (on) { on.scrollIntoView({ block: "nearest" }); on.focus(); }
+  };
+  list.addEventListener("keydown", (e) => {
+    const rows = [...list.children], i = rows.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const n = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+      if (n) n.focus();
+    } else if (e.key === "Escape") { close(); btn.focus(); }
+  });
+  document.addEventListener("pointerdown", (e) => { if (!wrap.contains(e.target)) close(); });
+  return { refresh };
+}
+let pickC = null, pickW = null;
+
 function fillWeeks() {
   fw.innerHTML = "";
-  const all = document.createElement("option");
-  all.value = ""; all.textContent = course ? "すべての週" + pctText(pctKey(course, null)) : "（科目を選ぶ）";
-  fw.appendChild(all);
-  for (const w of course ? course.weeks : []) {
+  const add = (value, label, p) => {
     const o = document.createElement("option");
-    o.value = String(w.w); o.textContent = w.label + pctText(pctKey(course, w));
+    o.value = value; o.textContent = label;
+    if (p !== null) o.dataset.pct = String(p);
     fw.appendChild(o);
-  }
+  };
+  add("", course ? "すべての週" : "（科目を選ぶ）", course ? pctOf(pctKey(course, null)) : null);
+  for (const w of course ? course.weeks : []) add(String(w.w), w.label, pctOf(pctKey(course, w)));
   fw.value = week ? String(week.w) : "";
   fw.disabled = !course;
-  showPrep();
+  if (pickW) pickW.refresh();
 }
-function showPrep() {
-  // 科目全体（すべての週の内容）と、選んだ週の2本（週を選んでいなければ科目だけ）
-  const set = (id, k, what) => {
-    const box = document.getElementById(id);
-    if (!box) return;
-    if (!pcts || !k || !(k in pcts)) { box.hidden = true; return; }
-    const p = pcts[k], bar = box.querySelector(".prep-bar");
-    box.hidden = false;
-    box.querySelector("i").style.width = p + "%";
-    bar.classList.toggle("done", p >= 100);
-    bar.setAttribute("aria-valuenow", p);
-    box.querySelector("b").textContent = p + "%";
-    box.title = `${what} の準備の目安（使う内容はレベル4、その土台はレベル3が目標）`;
-  };
-  set("map-prep-c", course ? pctKey(course, null) : "", course ? `${course.name}（すべての週）` : "");
-  set("map-prep-w", course && week ? pctKey(course, week) : "", course && week ? `${course.name} ${week.label}` : "");
+function fillCourses() {
+  for (const o of fc.options) {
+    const c = courses.find((x) => x.id === o.value), p = c ? pctOf(pctKey(c, null)) : null;
+    if (p !== null) o.dataset.pct = String(p); else delete o.dataset.pct;
+  }
+  if (pickC) pickC.refresh();
 }
 if (courses.length) {
   document.getElementById("filters").hidden = false;
   for (const c of courses) { const o = document.createElement("option"); o.value = c.id; o.textContent = c.name; fc.appendChild(o); }
   fc.value = course ? course.id : "";
+  pickC = picker(fc, "科目");
+  pickW = picker(fw, "週");
+  fillCourses();
   fillWeeks();
-  fc.onchange = () => { course = courses.find((c) => c.id === fc.value) || null; week = null; fillWeeks(); update(); };  // fillWeeks が showPrep も呼ぶ
-  fw.onchange = () => { week = course ? course.weeks.find((w) => String(w.w) === fw.value) || null : null; showPrep(); update(); };
+  fc.onchange = () => { course = courses.find((c) => c.id === fc.value) || null; week = null; fillWeeks(); update(); };
+  fw.onchange = () => { week = course ? course.weeks.find((w) => String(w.w) === fw.value) || null : null; update(); };
 }
 function update() {
   // URL にも残す（戻る・共有で同じ絞り込み）
@@ -379,7 +426,7 @@ addEventListener("hashchange", () => {
   for (const k of ["c", "w"]) { if (h.get(k)) hash.set(k, h.get(k)); else hash.delete(k); }
   course = courses.find((c) => c.id === hash.get("c")) || null;
   week = course ? course.weeks.find((w) => String(w.w) === hash.get("w")) || null : null;
-  if (courses.length) { fc.value = course ? course.id : ""; fillWeeks(); }
+  if (courses.length) { fc.value = course ? course.id : ""; fillCourses(); fillWeeks(); }
   render(); fit();
 });
 render();
@@ -412,10 +459,7 @@ if (first && nodes.has(first)) select(first);
         if (m.type !== "result" || !m.ok) return;
         if (courses.length && m.pcts) {
           pcts = m.pcts;
-          for (const o of fc.options) {
-            const c = courses.find((x) => x.id === o.value);
-            if (c) o.textContent = c.name + pctText(pctKey(c, null));
-          }
+          fillCourses();
           fillWeeks();
         }
         if (hadLevels) return;   // lv のリンクはそのレベルのまま
