@@ -9,7 +9,7 @@
 //   同じフローへ {op: "report", cat: "map_add"|"map_edge", skill: 選んでいた項目, c, w, t, text} を送る（drill・seed は無い）。
 //   先生側は Grading の packages/drill/reports.py（MAP_CATS。文が必須で、未対応の一覧・作業の初めのフックに出る）。
 
-import { newerSt } from "./st.js?v=20261205";
+import { newerSt } from "./st.js?v=20261209";
 import { FLOW_URL, clientInfo } from "./flow.js?v=20261208b";
 
 const NODE_H = 46, GAP_X = 28, GAP_Y = 70, PAD = 40, FONT = 14;

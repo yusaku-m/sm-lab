@@ -2,7 +2,7 @@
 //
 // URL: index.html#t=<トークン>[&st=<状態>][&k=<スキル,スキル>][&w=<週>][&s=<シード>][&lv=<スキル.レベル,…>]
 //   t  … 教員が学生ごとに発行するランダムなトークン（氏名・学籍番号は入らない）。無ければ練習モード（送らない）。
-//   st … これまでの結果（スキルごとの正解・不正解の数。py/drill/estimate.py の encode_state）。ここからレベルと確かめるスキルを決める。
+//   st … これまでの結果（スキルごとの最後の回答の時刻・安定度・苦手の印。py/drill/estimate.py の encode_state）。ここからレベルと確かめるスキルを決める。
 //        解き終わった状態はこの端末（localStorage）に覚え、次に開いたときはリンクの st と新しい方を使う。結果はフローへ送り、先生側で記録する
 //        （2026-12-04 から Teams で次回用のリンクは送らない）。
 //   k  … 確かめるスキル（py/drill/skills.py の id）。無ければ、t があればおすすめ、無ければ選ぶ画面。
@@ -19,7 +19,7 @@
 // 記録は Power Automate の HTTP トリガーへ text/plain で送る（プリフライトを避ける）。
 // 送るのはトークン・週・スキルごとの正誤と誤りの種類・状態（スキルごとの数）だけ。
 
-import { newerSt } from "./st.js?v=20261205";
+import { newerSt } from "./st.js?v=20261209";
 import { FLOW_URL, clientInfo } from "./flow.js?v=20261208b";
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
 
