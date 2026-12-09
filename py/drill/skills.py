@@ -72,11 +72,12 @@ SKILLS: Dict[str, dict] = {
     "impact_factor": {"name": "落下による最大の伸び（衝撃係数）", "pre": ["impact_energy", "solve_equation"]},
     "moment_of_force": {"name": "力のモーメント（向きと符号）", "pre": ["unit_conv"]},
     "moment_balance": {"name": "モーメントのつり合い（はりの反力）", "pre": ["moment_of_force", "force_balance", "support_types"]},
-    # 断面二次モーメント: 形ごとの項目は FACETS。T形だけは平行軸の定理・組み合わせた図形の図心も使う（facet_pre。
-    # 平行軸の定理の土台が断面二次モーメントなので、関連図の前提には入れない＝循環しない）
-    "moment_of_inertia": {"name": r"断面二次モーメント $I=\int_A y^2\,\mathrm{d}A$", "pre": ["area"],
-                          "facet_pre": {"t": ["parallel_axis", "centroid_composite"]}},
+    # 断面二次モーメント: 形ごとの項目は FACETS（図心が同じ図形の足し引きまで＝3ME 後期10週）。
+    # 図心のずれた図形の組み合わせ（T形）は平行軸の定理（12週）を使うので別のスキル（2026-12-09 ユーザー指示。
+    # それまでは形の項目 moment_of_inertia/t で、10週の一問一答に予習の T形が出ていた）
+    "moment_of_inertia": {"name": r"断面二次モーメント $I=\int_A y^2\,\mathrm{d}A$", "pre": ["area"]},
     "parallel_axis": {"name": "平行軸の定理", "pre": ["moment_of_inertia"]},
+    "composite_section": {"name": "平行軸の定理を用いた断面（T形など）", "pre": ["parallel_axis", "centroid_composite"]},
     "section_modulus": {"name": r"断面係数 $Z=\frac{I}{y_c}$", "pre": ["moment_of_inertia"]},
     "bending_stress": {"name": r"曲げ応力 $\sigma=\frac{M}{Z}$", "pre": ["section_modulus", "unit_conv"]},
     "polar_moment": {"name": "断面二次極モーメント・極断面係数", "pre": ["area"]},
@@ -162,7 +163,12 @@ SKILL_CODES = (
     "equivalent_moment", "yield_criterion",
     # 2026-12-08 極断面係数の中実軸・中空軸（FACETS）
     "polar_moment/solid", "polar_moment/hollow",
+    # 2026-12-09 T形を断面二次モーメントの形の項目から平行軸の定理を用いた断面へ（moment_of_inertia/t は上に残す＝FACETS には無い）
+    "composite_section",
 )
+
+# 別のスキルへ移した id（読み込むときに記録を移す。estimate.clean_state）
+MOVED = {"moment_of_inertia/t": "composite_section"}
 
 # もう使わないスキルの id（記録・リンクの状態に残っていることがある。読み込むときは捨てる）
 RETIRED = {"graph_poly", "moi_rect", "moi_circle", "moi_triangle", "moi_hollow", "moi_h", "moi_t"}
@@ -174,7 +180,7 @@ RETIRED = {"graph_poly", "moi_rect", "moi_circle", "moi_triangle", "moi_hollow",
 FACETS: Dict[str, Dict[str, str]] = {
     "area": {"circle": "円", "rect": "長方形・正方形", "triangle": "三角形"},
     "moment_of_inertia": {"rect": "長方形", "circle": "円", "triangle": "三角形", "hollow": "中空円・箱形",
-                          "h": "H形・I形", "t": "T形"},
+                          "h": "H形・I形"},
     # 2026-12-08 ユーザー指示「中空軸もいるのでは」
     "polar_moment": {"solid": "中実軸", "hollow": "中空軸"},
 }
@@ -235,7 +241,7 @@ def prerequisites(skill: str) -> List[str]:
 
 def prerequisites_for(skill: str, uses=None) -> List[str]:
     """その問題で実際に使った前提。"any"（次数のどれか1つ）のうち uses に入っているものだけを残す
-    （uses にどれも無ければ全部。種類の無い問題・古い記録）。uses に入っている項目の facet_pre を足す（T形 → 平行軸の定理）。"""
+    （uses にどれも無ければ全部。種類の無い問題・古い記録）。uses に入っている項目の facet_pre を足す（今は使っている項目なし）。"""
     pre, alts = SKILLS[skill]["pre"], SKILLS[skill].get("any", [])
     picked = [a for a in alts if uses and a in uses]
     out = [p for p in pre if p not in alts or not picked or p in picked]

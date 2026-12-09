@@ -443,8 +443,7 @@
     "MoiCircle",
     "MoiTriangle",
     "MoiHollow",
-    "MoiH",
-    "MoiT"
+    "MoiH"
    ]
   },
   {
@@ -455,6 +454,17 @@
    ],
    "drills": [
     "ParallelAxis"
+   ]
+  },
+  {
+   "id": "composite_section",
+   "name": "平行軸の定理を用いた断面（T形など）",
+   "pre": [
+    "parallel_axis",
+    "centroid_composite"
+   ],
+   "drills": [
+    "MoiT"
    ]
   },
   {

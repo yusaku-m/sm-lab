@@ -1948,11 +1948,9 @@ class MoiH(Drill):
 class MoiT(Drill):
     """T形断面は図心 G を求め，長方形ごとに平行軸の定理で G の軸へ移して足す。移し忘れ（no_transfer）・引く（minus）・
     自分の I を忘れる（no_own）を見分ける。"""
-    skill = "moment_of_inertia"
-    VARIANTS = {'t': ['moment_of_inertia/t']}
+    skill = "composite_section"   # 2026-12-09 まで moment_of_inertia の形の項目（T形）
 
     def generate(self, rng):
-        self.pick_variant(rng)
         self.choices = _choices_from(
             r"I = \dfrac{b_1h_1^3}{12} + b_1h_1e_1^2 + \dfrac{b_2h_2^3}{12} + b_2h_2e_2^2",
             [("no_transfer", r"I = \dfrac{b_1h_1^3}{12} + \dfrac{b_2h_2^3}{12}"),

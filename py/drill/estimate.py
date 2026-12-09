@@ -73,6 +73,8 @@ def clean_state(state) -> dict:
     if not isinstance(sk, dict):
         return out
     for name, e in sk.items():
+        if name in S.MOVED and S.MOVED[name] not in sk:   # 別のスキルへ移した項目（T形 → 平行軸の定理を用いた断面）
+            name = S.MOVED[name]
         if (name not in S.SKILLS and name not in S.FACET_IDS) or not isinstance(e, dict):
             continue
         try:
