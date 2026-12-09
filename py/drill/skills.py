@@ -84,7 +84,7 @@ SKILLS: Dict[str, dict] = {
     "torsion_stress": {"name": r"ねじりのせん断応力 $\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}$", "pre": ["polar_moment"]},
     # 2026-12-05 衝撃荷重を引張・せん断・ねじり・曲げに分けたときに足した（各変形のばね定数・ひずみエネルギー）
     "spring_constant_shear": {"name": "せん断のブロックのばね定数", "pre": ["shear_hooke"]},
-    "torsion_angle": {"name": r"ねじれ角 $\varphi=\frac{TL}{GI_p}$", "pre": ["polar_moment", "shear_hooke"]},
+    "torsion_angle": {"name": r"ねじれ角 $\phi=\frac{TL}{GI_p}$", "pre": ["polar_moment", "shear_hooke"]},
     "strain_energy_torsion": {"name": r"ねじりのひずみエネルギー $U=\frac{T^2L}{2GI_p}$", "pre": ["strain_energy", "torsion_angle"]},
     "cantilever_deflection": {"name": r"はりのたわみの公式 $\delta=\frac{PL^3}{3EI}$・$\delta=\frac{PL^3}{48EI}$", "pre": ["moment_of_inertia"]},
     "strain_energy_bending": {"name": r"曲げのひずみエネルギー $U=\int\frac{M^2}{2EI}\,\mathrm{d}x$", "pre": ["strain_energy", "cantilever_deflection"]},
@@ -121,11 +121,11 @@ SKILLS: Dict[str, dict] = {
 
 # スキル名に書いてよい式（小テストの参考資料にあるもの。2026-12-05 ユーザー指示）。資料: 材料定数抜粋（3ME・4ME）・
 # 平面応力参考資料・各種静定梁のたわみ（4ME）。記号は問題と同じものに読み替える（資料の J → I_p、D → EI、y_c はそのまま）。
-# 式でない記号（$w(x)$・$b(y)$・$x$）はこの表に無くてよい。資料にある式は増やしてよいが、無い式を足さない。
+# 式でない記号（$w(x)$・$b(y)$・$x$）はこの表に無くてよい。ねじれ角は資料と同じ縦棒の通る $\phi$（ϕ。丸まった \varphi は使わない。2026-12-09 ユーザー指摘）。資料にある式は増やしてよいが、無い式を足さない。
 REFERENCE_FORMULAS = {
     r"\sigma=\frac{P}{A}", r"\tau=\frac{P}{A}", r"\varepsilon=\frac{\delta}{L}", r"\gamma=\frac{\delta}{L}",
     r"\sigma=E\varepsilon", r"\tau=G\gamma", r"\nu=-\frac{\varepsilon'}{\varepsilon}", r"G=\frac{E}{2(1+\nu)}",
-    r"\sigma_a=\frac{\sigma_s}{n}", r"\varphi=\frac{TL}{GI_p}", r"\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}", r"Z_p=\frac{I_p}{R}",
+    r"\sigma_a=\frac{\sigma_s}{n}", r"\phi=\frac{TL}{GI_p}", r"\tau=\frac{Tr}{I_p}=\frac{T}{Z_p}", r"Z_p=\frac{I_p}{R}",
     r"U=\frac{P^2L}{2AE}", r"U=\frac{P^2L}{2AG}", r"U=\frac{T^2L}{2GI_p}", r"U=\int\frac{M^2}{2EI}\,\mathrm{d}x",
     r"\sigma=\frac{M}{Z}", r"Z=\frac{I}{y_c}", r"I_p=2I", r"H=T\omega",
     r"\delta=\frac{PL^3}{3EI}", r"\delta=\frac{PL^3}{48EI}", r"I=\int_A y^2\,\mathrm{d}A", r"I_p=\int_A r^2\,\mathrm{d}A",
@@ -196,7 +196,7 @@ def name(skill: str) -> str:
 # plain() が知っている LaTeX（スキル名に使ってよいのはこれだけ。selftest が確かめる）。ほかに ^2〜^4・_x・_{…}・\frac{…}{…}・
 # \sqrt{…}・\mathrm{d}。分数は \frac（インラインの大きさ。\dfrac は関連図の枠・文の行に収まらない。2026-12-05 ユーザーと決定）、
 # √ の中は斜線のまま（√ に分数を入れると高すぎる）
-_TEX_SYMBOLS = {r"\varepsilon": "ε", r"\varphi": "φ", r"\sigma": "σ", r"\delta": "δ", r"\tau": "τ", r"\gamma": "γ",
+_TEX_SYMBOLS = {r"\varepsilon": "ε", r"\phi": "ϕ", r"\sigma": "σ", r"\delta": "δ", r"\tau": "τ", r"\gamma": "γ",
                 r"\lambda": "λ", r"\omega": "ω", r"\theta": "θ", r"\Sigma": "Σ", r"\pi": "π",
                 r"\cos": " cos", r"\sin": " sin", r"\tan": " tan", r"\,": "", r"\nu": "ν", r"\int_A": "∫", r"\int": "∫"}
 _SUPERSCRIPTS = {"2": "²", "3": "³", "4": "⁴"}

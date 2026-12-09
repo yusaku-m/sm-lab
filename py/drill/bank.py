@@ -2168,19 +2168,19 @@ class TorsionAngle(_FormulaDrill):
     skill = "torsion_angle"
 
     KINDS = {
-        "Ip": ("長さ $L$，断面二次極モーメント $I_p$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。両端のねじれ角 $\\varphi$ [rad] はどれか。",
-               r"\varphi = \dfrac{TL}{GI_p}",
-               [("e_for_g", r"\varphi = \dfrac{TL}{EI_p}"), ("inverted", r"\varphi = \dfrac{GI_p}{TL}"), ("no_length", r"\varphi = \dfrac{T}{GI_p}")]),
-        "d": ("長さ $L$，直径 $d$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。両端のねじれ角 $\\varphi$ [rad] はどれか。",
-              r"\varphi = \dfrac{32TL}{\pi d^4 G}",
-              [("moment_of_inertia", r"\varphi = \dfrac{64TL}{\pi d^4 G}"), ("section_modulus", r"\varphi = \dfrac{16TL}{\pi d^3 G}"),
-               ("e_for_g", r"\varphi = \dfrac{32TL}{\pi d^4 E}")]),
+        "Ip": ("長さ $L$，断面二次極モーメント $I_p$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。両端のねじれ角 $\\phi$ [rad] はどれか。",
+               r"\phi = \dfrac{TL}{GI_p}",
+               [("e_for_g", r"\phi = \dfrac{TL}{EI_p}"), ("inverted", r"\phi = \dfrac{GI_p}{TL}"), ("no_length", r"\phi = \dfrac{T}{GI_p}")]),
+        "d": ("長さ $L$，直径 $d$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。両端のねじれ角 $\\phi$ [rad] はどれか。",
+              r"\phi = \dfrac{32TL}{\pi d^4 G}",
+              [("moment_of_inertia", r"\phi = \dfrac{64TL}{\pi d^4 G}"), ("section_modulus", r"\phi = \dfrac{16TL}{\pi d^3 G}"),
+               ("e_for_g", r"\phi = \dfrac{32TL}{\pi d^4 E}")]),
     }
 
     def explanation(self):
-        return ["表面のせん断ひずみ $\\gamma = \\dfrac{\\tau}{G}$ と $\\gamma L = \\dfrac{d}{2}\\varphi$，$\\tau = \\dfrac{T}{I_p}\\cdot\\dfrac{d}{2}$ から "
-                "$\\varphi = \\dfrac{TL}{GI_p}$（引張の $\\delta = \\dfrac{PL}{AE}$ と同じ形）。",
-                "丸軸は $I_p = \\dfrac{\\pi d^4}{32}$ なので $\\varphi = \\dfrac{32TL}{\\pi d^4 G}$。"]
+        return ["表面のせん断ひずみ $\\gamma = \\dfrac{\\tau}{G}$ と $\\gamma L = \\dfrac{d}{2}\\phi$，$\\tau = \\dfrac{T}{I_p}\\cdot\\dfrac{d}{2}$ から "
+                "$\\phi = \\dfrac{TL}{GI_p}$（引張の $\\delta = \\dfrac{PL}{AE}$ と同じ形）。",
+                "丸軸は $I_p = \\dfrac{\\pi d^4}{32}$ なので $\\phi = \\dfrac{32TL}{\\pi d^4 G}$。"]
 
 
 @register
@@ -2192,14 +2192,14 @@ class StrainEnergyTorsion(_FormulaDrill):
         "T": ("長さ $L$，断面二次極モーメント $I_p$，横弾性係数 $G$ の丸軸にトルク $T$ が働く。蓄えられるひずみエネルギー $U$ はどれか。",
               r"U = \dfrac{T^2 L}{2GI_p}",
               [("no_half", r"U = \dfrac{T^2 L}{GI_p}"), ("e_for_g", r"U = \dfrac{T^2 L}{2EI_p}"), ("no_square", r"U = \dfrac{TL}{2GI_p}")]),
-        "phi": ("丸軸にトルク $T$ が働き，両端が $\\varphi$ [rad] ねじれた。蓄えられるひずみエネルギー $U$ はどれか。",
-                r"U = \dfrac{1}{2}T\varphi",
-                [("no_half", r"U = T\varphi"), ("square", r"U = \dfrac{1}{2}T\varphi^2"), ("divided", r"U = \dfrac{T}{2\varphi}")]),
+        "phi": ("丸軸にトルク $T$ が働き，両端が $\\phi$ [rad] ねじれた。蓄えられるひずみエネルギー $U$ はどれか。",
+                r"U = \dfrac{1}{2}T\phi",
+                [("no_half", r"U = T\phi"), ("square", r"U = \dfrac{1}{2}T\phi^2"), ("divided", r"U = \dfrac{T}{2\phi}")]),
     }
 
     def explanation(self):
-        return ["トルクとねじれ角は比例する（$T$–$\\varphi$ の線が直線）ので，線の下の三角形の面積 $U = \\dfrac{1}{2}T\\varphi$（引張の $\\dfrac{1}{2}P\\delta$）。",
-                "$\\varphi = \\dfrac{TL}{GI_p}$ を入れると $U = \\dfrac{T^2L}{2GI_p}$。"]
+        return ["トルクとねじれ角は比例する（$T$–$\\phi$ の線が直線）ので，線の下の三角形の面積 $U = \\dfrac{1}{2}T\\phi$（引張の $\\dfrac{1}{2}P\\delta$）。",
+                "$\\phi = \\dfrac{TL}{GI_p}$ を入れると $U = \\dfrac{T^2L}{2GI_p}$。"]
 
 
 @register

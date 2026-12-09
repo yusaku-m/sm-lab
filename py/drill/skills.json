@@ -520,7 +520,7 @@
   },
   {
    "id": "torsion_angle",
-   "name": "ねじれ角 $\\varphi=\\frac{TL}{GI_p}$",
+   "name": "ねじれ角 $\\phi=\\frac{TL}{GI_p}$",
    "pre": [
     "polar_moment",
     "shear_hooke"
