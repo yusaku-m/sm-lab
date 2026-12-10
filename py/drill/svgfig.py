@@ -56,6 +56,14 @@ def plot(funcs: Sequence[Tuple[Callable[[float], float], str]], x0=-2.5, x1=2.5,
     for k in (-2, -1, 1, 2):
         if x0 < k < x1:
             body += line(sx(k), h / 2 - 3, sx(k), h / 2 + 3, MUTED, 1) + text(sx(k), h / 2 + 14, str(k), 10, color=MUTED, italic=False)
+    # y 軸の目盛り（2026-12-10。切片などの値を図から読めるように）。間隔は 18px 以上になる 1・2・5 の刻み
+    unit = (h / 2 - pad) / y_lim
+    step = next(s for s in (1, 2, 5, 10, 20, 50) if s * unit >= 18 or s == 50)
+    for k in range(step, int(y_lim) + 1, step):
+        for v in (k, -k):
+            body += line(sx(0) - 3, sy(v), sx(0) + 3, sy(v), MUTED, 1)
+            if v > 0 or k * unit >= 24:          # 原点の「O」のすぐ下の負の数は、重なるので数字を省く（目盛りは残す）
+                body += text(sx(0) - 6, sy(v) + 3.5, str(v), 10, "end", MUTED, False)
     for f, color in funcs:
         pts, seg = [], []
         for x in xs:
