@@ -5,7 +5,7 @@
 //  - 棒の上をドラッグするとその点の応力を取り出す（モールの応力円用）
 //
 // 応力の計算そのものは stress.js に閉じている（この単元は Pyodide を使わない。
-// 理由は CLAUDE.md の mohr/ の節を参照）。
+// 理由は docs/mohr.mdを参照）。
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -150,7 +150,7 @@ const PLANE_AXES = { xy: ['x', 'y'], yr: ['yp', 'r'], rx: ['r', 'xp'] };
  * y′–r 面・r–x′ 面を選んでいるときは、x–y 面内の主方向 x′・y′ も灰色で出す（回す前の軸として）。
  * 色は 1 本目が紫・2 本目が金。応力要素図（σX=橙赤 / σY=青）とは揃えない——揃えると
  * 荷重グリフ M（橙赤）・P（青）と同じ色になり「軸と荷重が対応している」と誤解されるため
- * （x/y/r を黒一色にした経緯と同じ。CLAUDE.md の mohr/ の節）。φ≈0 では元の軸と重なるだけなので出さない。
+ * （x/y/r を黒一色にした経緯と同じ。docs/mohr.md）。φ≈0 では元の軸と重なるだけなので出さない。
  * rod3d.js / vessel3d.js で共有する。
  */
 export class RotatedAxes {
