@@ -319,6 +319,8 @@ function render(opts = {}) {
   syncInputs();
   const a = P.analyze(state.phi);
   renderPlate(a);
+  $('compat-warn').hidden = a.ok;
+  if (!a.ok) $('compat-warn').innerHTML = `<b>適合条件を満たしません</b><span>${tx(`\\nabla^4\\phi=${P.toTex(a.bih)}\\neq 0`)}　この応力を生じさせる変形はありません（参考に描いています）</span>`;
   renderProbe(a);
   if (!opts.light) renderFormulas(a);
   scheduleHash();
