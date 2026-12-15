@@ -210,14 +210,25 @@
    ]
   },
   {
-   "id": "joint_equilibrium",
-   "name": "節点のつり合い（トラスの部材の軸力）",
+   "id": "joint_balance",
+   "name": "節点の力のつり合いの式（水平・鉛直）",
    "pre": [
-    "force_components",
+    "force_components"
+   ],
+   "drills": [
+    "JointBalanceEquation"
+   ]
+  },
+  {
+   "id": "joint_equilibrium",
+   "name": "トラスの部材の軸力（節点のつり合いを解く）",
+   "pre": [
+    "joint_balance",
     "linear_system"
    ],
    "drills": [
-    "JointEquilibrium"
+    "JointEquilibrium",
+    "JointEquilibriumInclined"
    ]
   },
   {

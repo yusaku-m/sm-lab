@@ -107,6 +107,7 @@
      "label": "前期11週 トラスに生じる応力",
      "skills": [
       "joint_equilibrium",
+      "joint_balance",
       "force_components",
       "trig_ratio",
       "linear_system",

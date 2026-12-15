@@ -1016,6 +1016,166 @@ class JointEquilibrium(Drill):
                 "左右のつり合い: $|N_1| = |N_2|\\cos\\theta = \\dfrac{P}{\\tan\\theta}$。"]
 
 
+# 2026-12-15 ユーザー指示: 節点のつり合いを「水平・鉛直のつり合いの式を立てる」（joint_balance）と
+# 「解いて部材の軸力を出す」（joint_equilibrium）に分け、軸力に演習の「両方が斜めの部材」を足した。
+# 図は演習（3ME 前期11週の Truss）と同じ: 壁にピンで留めた下の部材1（水平から θ1）と上の部材2（θ2 < θ1）が右上の節点で会う。
+
+def _two_member_figure(load: str, upper_inclined: bool, t1: str = "θ₁", t2: str = "θ₂") -> str:
+    """壁の2つのピンから右上の節点へ伸びる部材1（下）・部材2（上）と荷重 P（load: down / right）。"""
+    nx, ny, wx = 160, 40, 75
+    a1, a2 = 60, (30 if upper_inclined else 0)
+    y1 = ny + (nx - wx) * math.tan(math.radians(a1))
+    y2 = ny + (nx - wx) * math.tan(math.radians(a2))
+    body = G.wall(wx, ny - 18 if not upper_inclined else ny - 5, y1 + 12, "left")
+    body += G.line(wx, y1, nx, ny, w=3) + G.line(wx, y2, nx, ny, w=3)
+    body += G.dot(wx, y1) + G.dot(wx, y2) + G.dot(nx, ny)
+    # 角度はそれぞれのピンで水平の線から測る（節点に2つの円弧を重ねると θ1 が部材の間の角に見える）
+    pins = [(y1, a1, t1, 30)] + ([(y2, a2, t2, 24)] if upper_inclined else [])
+    for y, a, t, r in pins:
+        body += G.line(wx, y, wx + r + 22, y, G.MUTED, 1, "4 3")
+        body += _arc(wx, y, r, 0, a)
+        m = math.radians(a / 2)
+        body += G.text(wx + (r + 12) * math.cos(m), y - (r + 12) * math.sin(m) + 5, t, 13, italic=t.startswith("θ"))
+    if load == "down":
+        body += G.arrow(nx, ny, nx, ny + 60, G.RED, 2, 8) + G.text(nx + 10, ny + 55, "P", 14, "start", G.RED)
+    else:
+        body += G.arrow(nx, ny, nx + 60, ny, G.RED, 2, 8) + G.text(nx + 55, ny - 8, "P", 14, "middle", G.RED)
+    body += _name((wx + nx) / 2 + 30, (y1 + ny) / 2 + 8, "部材1", 12)
+    body += _name((wx + nx) / 2 - 12, (y2 + ny) / 2 - 16, "部材2", 12)
+    return G.svg(240, y1 + 22, body)
+
+
+def _equation(terms, rhs="0") -> str:
+    """[(符号 ±1, 項の TeX)] → $-N_1\\cos\\theta_1 + P = 0$。"""
+    s = ""
+    for sign, t in terms:
+        s += ("-" if sign < 0 else ("" if not s else "+")) + t
+    return f"${s} = {rhs}$"
+
+
+@register
+class JointBalanceEquation(Drill):
+    """節点の水平・鉛直の力のつり合いの式を選ぶ。sin と cos の取り違え（sin_cos）・軸力か荷重の向きの符号（sign）・
+    荷重を入れる向きの誤り（load_axis）を見分ける。"""
+    skill = "joint_balance"
+
+    def generate(self, rng):
+        self.axis = rng.choice(["h", "v"])
+        self.load = rng.choice(["down", "right"])
+        self.upper_inclined = rng.random() < 0.7
+        f = "cos" if self.axis == "h" else "sin"
+        g = "sin" if self.axis == "h" else "cos"
+        load_here = (self.axis == "h") == (self.load == "right")
+        load_sign = 1 if self.load == "right" else -1      # 右向き・上向きを正
+
+        def members(func, s1=-1, s2=-1):
+            out = [(s1, f"N_1\\{func}\\theta_1")]
+            if self.upper_inclined:
+                out.append((s2, f"N_2\\{func}\\theta_2"))
+            elif func == "cos":                            # 水平な部材2: cos0 = 1, sin0 = 0
+                out.append((s2, "N_2"))
+            return out
+
+        right = members(f) + ([(load_sign, "P")] if load_here else [])
+        swapped = members(g) + ([(load_sign, "P")] if load_here else [])
+        if load_here:
+            third = (members(f) + [(-load_sign, "P")], "sign")
+            axis = members(f)                               # 荷重を入れ忘れる
+        else:
+            if len(members(f)) == 2:
+                third = (members(f, -1, 1), "sign")         # 片方の部材の向きを逆に
+            else:                                           # 項が1つだと符号を変えても同じ式になる
+                third = ([(-1, "N_1\\sin\\theta_1"), (-1, "N_2")], "horizontal_member")
+            axis = members(f) + [(load_sign, "P")]          # 別の向きの荷重を入れる
+        self.choices = [Choice("", _equation(right), ""), Choice("", _equation(swapped), "sin_cos"),
+                        Choice("", _equation(third[0]), third[1]), Choice("", _equation(axis), "load_axis")]
+        self.figure = _two_member_figure(self.load, self.upper_inclined)
+
+    def prompt(self):
+        upper = "部材2（水平から $\\theta_2$）" if self.upper_inclined else "水平な部材2"
+        axis = "水平方向（右向きを正）" if self.axis == "h" else "鉛直方向（上向きを正）"
+        load = "下向き" if self.load == "down" else "右向き"
+        return (f"壁にピンで留めた部材1（水平から $\\theta_1$）と{upper}の節点に，{load}の荷重 $P$ が働く。"
+                f"軸力 $N_1$・$N_2$ を引張を正（節点を部材の向きに引く）とするとき，節点の{axis}の力のつり合いの式はどれか。")
+
+    def explanation(self):
+        lines = ["引張の軸力は節点を部材の側（左下）へ引くので，軸力の分力はどれも左向き・下向き（負）になる。",
+                 "角 $\\theta$ をはさむ水平の分力が $N\\cos\\theta$，鉛直の分力が $N\\sin\\theta$。"]
+        if not self.upper_inclined:
+            lines.append("水平な部材2の軸力は水平の分力だけ（$\\cos 0 = 1$，$\\sin 0 = 0$）。")
+        load_here = (self.axis == "h") == (self.load == "right")
+        lines.append("荷重 $P$ はこの向きのつり合いに入る（" + ("右向きなので正）。" if self.load == "right" else "下向きなので負）。")
+                     if load_here else "荷重 $P$ はこの向きの分力を持たないので，この式には入らない。")
+        lines.append(f"よって {self.correct_choice().text}")
+        return lines
+
+
+# 両方が斜めの部材（θ1 = 60°, θ2 = 30°。sin(θ1 − θ2) = 1/2 で答えが √3 と整数になる）。値は P の何倍か（引張を正）
+_K_TEX = {1: "P", 3 ** 0.5: "\\sqrt{3}P", 1 / 3 ** 0.5: "\\dfrac{P}{\\sqrt{3}}", 2: "2P", 0.5: "\\dfrac{P}{2}",
+          2 / 3 ** 0.5: "\\dfrac{2P}{\\sqrt{3}}", 3 ** 0.5 / 2: "\\dfrac{\\sqrt{3}}{2}P"}
+
+
+def _k_tex(k: float) -> str:
+    for v, t in _K_TEX.items():
+        if abs(abs(k) - v) < 1e-9:
+            return ("-" if k < 0 else "") + t
+    raise ValueError(k)
+
+
+def _solve_two_members(c1, s1, c2, s2, load):
+    """右向き・上向きを正: -N1 c1 - N2 c2 + Px = 0, -N1 s1 - N2 s2 - Py = 0 の N1, N2（P = 1）。"""
+    px, py = (1, 0) if load == "right" else (0, 1)
+    # N1 c1 + N2 c2 = px, N1 s1 + N2 s2 = -py
+    det = c1 * s2 - c2 * s1
+    return (px * s2 - c2 * (-py)) / det, (c1 * (-py) - px * s1) / det
+
+
+@register
+class JointEquilibriumInclined(Drill):
+    """両方が斜めの2本の部材の節点（演習のトラス）。軸力の符号（sign）・もう一方の部材（other_member）・
+    sin と cos の取り違え（sin_cos）を見分ける。"""
+    skill = "joint_equilibrium"
+
+    def generate(self, rng):
+        self.load = rng.choice(["down", "right"])
+        self.member = rng.choice([1, 2])
+        c = lambda a: math.cos(math.radians(a))
+        s = lambda a: math.sin(math.radians(a))
+        self.n = _solve_two_members(c(60), s(60), c(30), s(30), self.load)
+        swapped = _solve_two_members(s(60), c(60), s(30), c(30), self.load)
+        i = self.member - 1
+        ans = self.n[i]
+        cands = [("", ans), ("sign", -ans), ("other_member", self.n[1 - i]), ("sin_cos", swapped[i])]
+        fill = [k * sg for k in (1, 3 ** 0.5, 2, 0.5, 1 / 3 ** 0.5) for sg in (1, -1)]
+        rng.shuffle(fill)
+        cands += [("wrong", k) for k in fill]
+        picked, seen = [], set()
+        for code, k in cands:
+            key = round(k, 9)
+            if key in seen:
+                continue
+            seen.add(key)
+            picked.append(Choice("", f"$N_{self.member} = {_k_tex(k)}$", code))
+            if len(picked) == 4:
+                break
+        self.choices = picked
+        self.figure = _two_member_figure(self.load, True, "60°", "30°")
+
+    def prompt(self):
+        load = "下向き" if self.load == "down" else "右向き"
+        return (f"壁にピンで留めた部材1（水平から $60^\\circ$）と部材2（水平から $30^\\circ$）の節点に，{load}の荷重 $P$ が働く。"
+                f"部材{self.member}の軸力 $N_{self.member}$（引張を正，圧縮は負）はどれか。")
+
+    def explanation(self):
+        px = "+ P " if self.load == "right" else ""
+        py = "- P " if self.load == "down" else ""
+        n1, n2 = (_k_tex(v) for v in self.n)
+        return ["引張の軸力は節点を部材の側（左下）へ引く。右向き・上向きを正として節点のつり合いは",
+                f"水平: $-N_1\\cos 60^\\circ - N_2\\cos 30^\\circ {px}= 0$ → $-\\dfrac{{1}}{{2}}N_1 - \\dfrac{{\\sqrt{{3}}}}{{2}}N_2 {px}= 0$",
+                f"鉛直: $-N_1\\sin 60^\\circ - N_2\\sin 30^\\circ {py}= 0$ → $-\\dfrac{{\\sqrt{{3}}}}{{2}}N_1 - \\dfrac{{1}}{{2}}N_2 {py}= 0$",
+                f"2式を連立して解くと $N_1 = {n1}$，$N_2 = {n2}$（負は圧縮）。"]
+
+
 # ================================================================ 積分・図心（2026-12-04。3ME 後期9週）
 
 @register

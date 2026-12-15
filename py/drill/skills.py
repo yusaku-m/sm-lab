@@ -47,7 +47,9 @@ SKILLS: Dict[str, dict] = {
     # 2026-12-04 追加（3ME 後期9週 図心・4ME 後期7〜8週 ひずみエネルギー・トラス）
     "trig_ratio": {"name": "三角比（sin・cos・tan と辺の長さ）", "pre": []},
     "force_components": {"name": "力の分解（分力）", "pre": ["trig_ratio"]},
-    "joint_equilibrium": {"name": "節点のつり合い（トラスの部材の軸力）", "pre": ["force_components", "linear_system"]},
+    # 2026-12-15 ユーザー指示: 式を立てる（joint_balance）と解いて軸力を出す（joint_equilibrium）に分けた
+    "joint_balance": {"name": "節点の力のつり合いの式（水平・鉛直）", "pre": ["force_components"]},
+    "joint_equilibrium": {"name": "トラスの部材の軸力（節点のつり合いを解く）", "pre": ["joint_balance", "linear_system"]},
     "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
     "width_function": {"name": "直線的に変わる幅 $b(y)$ の式", "pre": ["graph_linear"]},
     "centroid_shape": {"name": "基本の図形の図心の位置", "pre": []},
@@ -165,6 +167,8 @@ SKILL_CODES = (
     "polar_moment/solid", "polar_moment/hollow",
     # 2026-12-09 T形を断面二次モーメントの形の項目から平行軸の定理を用いた断面へ（moment_of_inertia/t は上に残す＝FACETS には無い）
     "composite_section",
+    # 2026-12-15 節点のつり合いの式をトラスの部材の軸力から分けた
+    "joint_balance",
 )
 
 # 別のスキルへ移した id（読み込むときに記録を移す。estimate.clean_state）
