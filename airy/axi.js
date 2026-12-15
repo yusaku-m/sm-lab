@@ -2,7 +2,9 @@
 // σrr = a/r² + b(1 + 2 ln r) + 2c、σθθ = −a/r² + b(3 + 2 ln r) + 2c、σrθ = 0（式3.xx）。
 // 円環 ri ≤ r ≤ ro（ri = 0 は中実の円板、ro = ∞ は無限板）の内周・外周に、応力と釣り合う外力を描く。
 
-const PRESETS = [
+// 演習ごとの選択肢は持たない。各問は URL ハッシュ（a・b・c・ri・ro・inf）だけで再現し、テキストからそのハッシュでリンクする。
+// LEGACY_P は配布済みの旧テキストのリンク #k=axi&p=0〜6 を開けるようにするためだけに残す（画面には出さない）。
+const LEGACY_P = [
   { name: '演習3.5.1　a ln r（a=1）', a: 1, b: 0, c: 0, ri: 0.5, ro: 1.5, inf: false },
   { name: '演習3.5.2　b r² ln r（b=1）', a: 0, b: 1, c: 0, ri: 0.5, ro: 1.5, inf: false },
   { name: '演習3.5.3　c r²（c=1）', a: 0, b: 0, c: 1, ri: 0, ro: 1, inf: false },
@@ -143,8 +145,6 @@ function render() {
 function syncInputs() {
   $('ca').value = +state.a.toFixed(6); $('cb').value = +state.b.toFixed(6); $('cc').value = +state.c.toFixed(6);
   $('ri').value = state.ri; $('ro').value = state.ro; $('inf').checked = state.inf; $('ro').disabled = state.inf;
-  const i = PRESETS.findIndex((p) => ['a', 'b', 'c', 'ri', 'ro', 'inf'].every((k) => Math.abs(+p[k] - +state[k]) < 1e-9 || (k === 'ro' && state.inf && p.inf)));
-  $('preset').value = i >= 0 ? String(i) : '';
 }
 function syncHash() {
   const p = new URLSearchParams();
@@ -159,15 +159,9 @@ function applyHash() {
   const p = new URLSearchParams(location.hash.slice(1));
   for (const k of ['a', 'b', 'c', 'ri', 'ro']) if (p.has(k) && Number.isFinite(+p.get(k))) state[k] = +p.get(k);
   state.inf = p.get('inf') === '1';
-  if (p.has('p') && PRESETS[+p.get('p')]) Object.assign(state, PRESETS[+p.get('p')]);
+  if (p.has('p') && LEGACY_P[+p.get('p')]) { const { name, ...v } = LEGACY_P[+p.get('p')]; Object.assign(state, v); }
 }
 
-$('preset').add(new Option('（自由に入力）', ''));
-PRESETS.forEach((p, i) => $('preset').add(new Option(p.name, String(i))));
-$('preset').addEventListener('change', () => {
-  const p = PRESETS[+$('preset').value];
-  if (p) { Object.assign(state, p); syncInputs(); render(); }
-});
 for (const [id, k] of [['ca', 'a'], ['cb', 'b'], ['cc', 'c']]) {
   $(id).addEventListener('input', () => { const v = +$(id).value; if (Number.isFinite(v)) { state[k] = v; syncInputs(); render(); } });
 }

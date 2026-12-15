@@ -58,3 +58,9 @@
 .formula .verdict.ok { background: #2f8f6f1a; color: #1f6b52; }
 .formula .verdict.ng { background: #bd442c14; color: var(--accent-strong); }
 .formula td:first-child, .formula th:first-child { text-align: left; }
+.bc-legend { font-size: 0.76rem; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; }
+.bc-legend .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-left: 6px; }
+.bc-legend .sw.n { background: #bd442c; }
+.bc-legend .sw.t { background: #2f8f6f; }
+.ex-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.ex-row .ex-btn { font-size: 0.74rem; padding: 3px 10px; }

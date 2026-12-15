@@ -22,14 +22,11 @@
   <section class="card fig-card">
     <p class="kicker">Stress function</p>
     <h2>応力関数と応力分布</h2>
-    <div class="toolbar">
-      <label class="seg-label" for="preset">例</label>
-      <select id="preset"></select>
-    </div>
     <div class="phi-row">
       <label for="phi"><span class="tex" data-tex="\phi(x,y)="></span></label>
       <input id="phi" type="text" spellcheck="false" autocomplete="off" placeholder="例: x^2 y^3 - 0.2 y^5">
     </div>
+    <div class="ex-row" id="ex-row"><span class="seg-label">よく使う形</span></div>
     <p class="hint" id="phi-msg">係数は数で入力します（テキストの <span class="tex" data-tex="\alpha"></span> などは 1 として試す）。<code>x^2 y^3</code>・<code>-1/5 y^5</code>・<code>3x*y^2</code> のように書けます。</p>
     <div class="toolbar">
       <label class="seg-label" for="comp">表示</label>
@@ -39,6 +36,7 @@
         <option value="2">σxy</option>
       </select>
       <label class="check"><input type="checkbox" id="bc" checked>縁に作用する外力（境界条件）</label>
+      <span class="bc-legend"><i class="sw n"></i>垂直応力 <i class="sw t"></i>せん断応力</span>
     </div>
     <div class="toolbar toolbar-tight region">
       <span class="seg-label">板の範囲</span>

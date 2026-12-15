@@ -244,6 +244,46 @@ function airy(t) {
   return s;
 }
 
+// ---------- エアリーの応力関数（多項式）：片持ち梁 φ = axy³ + bxy の縁の外力。先端の荷重の大きさが変わると、固定端の垂直応力（赤）とせん断応力（緑）が比例して変わる ----------
+function airypoly(t) {
+  const x0 = 70, x1 = 250, yc = 100, h = 36, k = 0.35 + 0.65 * ease(t, 5);
+  let s = wall(x0, yc - h - 12, yc + h + 12) +
+    `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.8"/>`;
+  // 固定端：上側は引張（外へ）、下側は圧縮（板の中へ）。先端を結ぶ線
+  const env = [];
+  for (let j = -4; j <= 4; j++) {
+    const y = yc - (j / 4) * h, v = (j / 4) * 40 * k;
+    env.push(`${f(x0 + 8 - v)},${f(y)}`);
+    if (j && j % 2 === 0 || Math.abs(j) === 3 || Math.abs(j) === 1) s += arrow(x0 + 8, y, x0 + 8 - v, y, { c: C.accentStrong, w: 1.8, head: 6 });
+  }
+  s += `<polyline points="${env.join(' ')}" fill="none" stroke="${C.accentStrong}" stroke-width="1" opacity="0.7"/>`;
+  // 先端：放物線分布のせん断（下向き）
+  for (const j of [-0.75, -0.25, 0.25, 0.75]) {
+    const len = 26 * k * (1 - j * j) + 4, y = yc - j * h;
+    s += arrow(x1 + 10, y - len / 2, x1 + 10, y + len / 2, { c: C.green, w: 1.8, head: 6 });
+  }
+  s += sym(x1 + 26, yc - h - 6, 'P', { c: C.green, size: 15 }) + sym(x0 + 40, yc - h - 10, 'φ = axy³ + bxy', { size: 13, anchor: 'start' });
+  return s;
+}
+
+// ---------- エアリーの応力関数（極座標）：中空円板の内圧。圧力を上げ下げすると周方向の応力の色が変わる ----------
+function airyaxi(t) {
+  const cx = 160, cy = 100, ri = 30, ro = 74, p = 0.3 + 0.7 * ease(t, 4.5);
+  let s = '';
+  for (let r = ro; r > ri; r -= 4) {
+    const st = (ri * ri / (ro * ro - ri * ri)) * (1 + (ro * ro) / (r * r)) * p;
+    s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C.accent}" fill-opacity="${f(0.08 + 0.5 * st)}" stroke="none"/>`;
+  }
+  s += `<circle cx="${cx}" cy="${cy}" r="${ri}" fill="#fff" stroke="${C.ink}" stroke-width="1.6"/>` +
+    `<circle cx="${cx}" cy="${cy}" r="${ro}" fill="none" stroke="${C.ink}" stroke-width="1.8"/>`;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4, c = Math.cos(a), sn = Math.sin(a), L = 8 + 14 * p;
+    s += arrow(cx + c * (ri - L), cy + sn * (ri - L), cx + c * ri, cy + sn * ri, { c: C.blue, w: 1.8, head: 6 });
+  }
+  s += sym(cx + ro + 18, cy - ro + 10, 'σ', { c: C.accentStrong, size: 15, sub: 'θθ' }) + sym(cx, cy + 5, 'p', { c: C.blue, size: 14 });
+  return s;
+}
+
 // ---------- 準備中の単元（静止画） ----------
 function axial() {
   let s = wall(40, 64, 136) + `<rect x="40" y="90" width="222" height="20" fill="none" stroke="${C.ink}" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.5"/>` +
@@ -268,7 +308,7 @@ function torsion() {
   return s;
 }
 
-const DRAW = { equilibrium, beam, sfdbmd, mohr, tensor, airy, axial, torsion };
+const DRAW = { equilibrium, beam, sfdbmd, mohr, tensor, airy, airypoly, airyaxi, axial, torsion };
 const STATIC = new Set(['axial', 'torsion']);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

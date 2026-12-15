@@ -6,26 +6,15 @@ import * as P from './poly-model.js';
 const COMP_TEX = ['\\sigma_{xx}', '\\sigma_{yy}', '\\sigma_{xy}'];
 const COMP_KEY = ['xx', 'yy', 'xy'];
 
-// テキストの演習3.3・3.4（α = 1 として。β は満たす値と満たさない値の両方。3.4 は答えの応力関数で係数の符号だけ合わせる）
-const PRESETS = [
-  { name: '演習3.3.1(1)・3.4.1　αy²（左右に引張）', ph: '1:0:2' },
-  { name: '演習3.3.1(2)　αx²y²', ph: '1:2:2' },
-  { name: '演習3.3.1(3)　αxy³', ph: '1:1:3' },
-  { name: '演習3.3.1(4)　α(x²+y²)', ph: '1:2:0,1:0:2' },
-  { name: '演習3.3.1(5)　αx²y³+βy⁵（β=−α/5）', ph: '1:2:3,-0.2:0:5' },
-  { name: '演習3.3.1(5)　αx²y³+βy⁵（β=α）', ph: '1:2:3,1:0:5' },
-  { name: '演習3.3.1(6)　αx⁵', ph: '1:5:0' },
-  { name: '演習3.3.1(7)　x⁴−6x²y²+y⁴（3a+c+3e=0）', ph: '1:4:0,-6:2:2,1:0:4' },
-  { name: '2次　ax²+bxy+cy²（a=1, b=1, c=2）', ph: '1:2:0,1:1:1,2:0:2' },
-  { name: '3次　y³（純粋曲げ）', ph: '1:0:3' },
-  { name: '演習3.3.2　kxy²（右端の引張を上下面のせん断で受ける）', ph: '1:1:2' },
-  { name: '演習3.4.2　−(p/2)(x²+y²)（周辺から圧縮圧）', ph: '-1:2:0,-1:0:2' },
-  { name: '演習3.4.3・3.4.4　ay³（a<0：両端に集中モーメント）', ph: '-1:0:3' },
-  { name: '演習3.4.5　axy³+bxy（片持ち梁の先端に集中荷重。範囲は x=−2〜0）', ph: '-2:1:3,1.5:1:1' },
-  { name: '演習3.4.6　axy³+bxy（単純支持梁の一端に集中モーメント。範囲は x=−2〜0）', ph: '1:1:3,-0.75:1:1' },
-  { name: '演習3.4.7　axy³+bxy（中央に集中荷重の単純支持梁の左半分。範囲は x=0〜1）', ph: '-1:1:3,0.75:1:1' },
-  { name: '演習3.4.8　5次（等分布荷重の単純支持梁。範囲は x=−1〜1）', ph: '-0.75:2:1,1:2:3,-0.2:0:5,-0.9:0:3,-0.25:2:0' },
-  { name: '演習3.4.9　5次（等分布荷重の片持ち梁。自由端 x=0、固定端 x=2）', ph: '-0.75:2:1,1:2:3,-0.2:0:5,0.1:0:3,-0.25:2:0' },
+// 演習ごとの選択肢は持たない。各問は URL ハッシュ（ph・rg・c）だけで再現し、テキストからそのハッシュでリンクする（tensor/ と同じ）。
+
+// 入力の手がかり（演習ではなく、応力関数の代表的な形）。押すと φ と板の範囲を入れる。
+const EXAMPLES = [
+  { name: '一様な引張', ph: '1:0:2' },
+  { name: '一様なせん断', ph: '-1:1:1' },
+  { name: '純粋曲げ', ph: '1:0:3' },
+  { name: '片持ち梁の先端の集中荷重', ph: '-2:1:3,1.5:1:1', rg: [-2, 0, -0.5, 0.5] },
+  { name: '単純支持梁の等分布荷重', ph: '-0.75:2:1,1:2:3,-0.2:0:5,-0.9:0:3,-0.25:2:0', rg: [-1, 1, -0.5, 0.5] },
 ];
 
 const defaultState = () => ({ phi: P.fromHash('1:1:3'), comp: 0, bc: true, rg: [0, 2, -0.5, 0.5] });
@@ -42,22 +31,22 @@ const fmt = (v, d = 3) => {
 };
 
 // ---------------------------------------------------------------- UI
-$('preset').add(new Option('（自由に入力）', ''));
-PRESETS.forEach((p, i) => $('preset').add(new Option(p.name, String(i))));
 
 function syncInputs() {
   if (document.activeElement !== $('phi')) $('phi').value = P.toText(state.phi);
-  const h = P.toHash(state.phi);
-  const pi = PRESETS.findIndex((p) => P.toHash(P.fromHash(p.ph)) === h);
-  $('preset').value = pi >= 0 ? String(pi) : '';
   $('comp').value = String(state.comp);
   $('bc').checked = state.bc;
   ['x0', 'x1', 'y0', 'y1'].forEach((id, i) => { if (document.activeElement !== $(id)) $(id).value = state.rg[i]; });
 }
-$('preset').addEventListener('change', () => {
-  const p = PRESETS[+$('preset').value];
-  if (p) { state.phi = P.fromHash(p.ph); $('phi').value = P.toText(state.phi); setMsg(''); render(); }
-});
+for (const ex of EXAMPLES) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn ex-btn'; b.textContent = ex.name;
+  b.addEventListener('click', () => {
+    state.phi = P.fromHash(ex.ph); state.rg = (ex.rg || defaultState().rg).slice();
+    $('phi').value = P.toText(state.phi); setMsg(''); render();
+  });
+  $('ex-row').appendChild(b);
+}
 let phiTimer = 0;
 $('phi').addEventListener('input', () => {
   clearTimeout(phiTimer);
@@ -170,20 +159,48 @@ function renderPlate(a) {
   labels.push([g.left - 22, g.top + g.h, `<small>${fmt(g.y0, 2)}</small>`], [g.left - 22, g.top, `<small>${fmt(g.y1, 2)}</small>`]);
   // 境界の外力
   if (state.bc) {
-    const M = 9, F = [];
-    let fmax = 0;
-    for (const e of EDGES) for (let k = 0; k < M; k++) {
-      const t = (k + 0.5) / M, [x, y] = e.pts(g, t), f = P.traction(a, x, y, e.alpha);
-      F.push([x, y, f]); fmax = Math.max(fmax, Math.hypot(f[0], f[1]));
-    }
+    // テキストの図（図1.2・3.5〜3.7）と同じく、垂直応力とせん断応力を別の矢印で描く。
+    // 垂直: 根元を縁に置き、引張は外へ・圧縮は物体の中へ（先端を結ぶ線で分布の形も見せる）。
+    // せん断: 縁に沿った矢印を、縁から少し離して描く（垂直の矢印が出る側の反対側。無ければ外側）。
+    const M = 9, NE = 24, GAP = 11;
+    // 外向きの法線 n と、縁に沿った向き t（ともに数学座標）。外力 F を n 成分・t 成分に分ける
+    const comp = (e, tt) => {
+      const [x, y] = e.pts(g, tt), f = P.traction(a, x, y, e.alpha);
+      const r = (e.alpha * Math.PI) / 180, n = [Math.cos(r), Math.sin(r)], tv = [-n[1], n[0]];
+      return { x, y, n, tv, fn: f[0] * n[0] + f[1] * n[1], ft: f[0] * tv[0] + f[1] * tv[1] };
+    };
+    let nmax = 0, tmax = 0;
+    const per = EDGES.map((e) => {
+      const arr = [], env = [];
+      for (let k = 0; k < M; k++) arr.push(comp(e, (k + 0.5) / M));
+      for (let k = 0; k <= NE; k++) env.push(comp(e, k / NE));
+      for (const c of env) { nmax = Math.max(nmax, Math.abs(c.fn)); tmax = Math.max(tmax, Math.abs(c.ft)); }
+      return { arr, env };
+    });
+    // 長さは成分ごとに、その成分の最大値で正規化する（テキストの図と同じく向きと分布の形を見せる）
+    const fmax = Math.max(nmax, tmax);
     if (fmax > 1e-12) {
-      const L = 54 / fmax;
-      for (const [x, y, f] of F) {
-        const X = g.px(x), Y = g.py(y), ex = f[0] * L, ey = -f[1] * L;
-        // 縁から外へ向かう力は縁から矢印を出し、縁へ向かう力は矢印の先を縁に置く
-        const nx = x === g.x1 ? 1 : x === g.x0 ? -1 : 0, ny = y === g.y1 ? -1 : y === g.y0 ? 1 : 0;
-        const outward = ex * nx + ey * ny >= 0;
-        s += outward ? arrowSvg(X, Y, X + ex, Y + ey, LC, 1.6, 7) : arrowSvg(X - ex, Y - ey, X, Y, LC, 1.6, 7);
+      const LN = nmax > fmax * 1e-6 ? 54 / nmax : 0, LT = tmax > fmax * 1e-6 ? 40 / tmax : 0;
+      const NC = LC, SC = '#2f8f6f', tiny = fmax * 1e-6;
+      for (const { arr, env } of per) {
+        const hasN = env.some((c) => Math.abs(c.fn) > tiny);
+        // 垂直応力
+        if (hasN) {
+          s += `<polyline points="${env.map((c) => `${g.px(c.x) + c.n[0] * c.fn * LN},${g.py(c.y) - c.n[1] * c.fn * LN}`).join(' ')}" fill="none" stroke="${NC}" stroke-width="1" opacity="0.7"/>`;
+          for (const c of arr) {
+            if (Math.abs(c.fn) <= tiny) continue;
+            const X = g.px(c.x), Y = g.py(c.y);
+            s += arrowSvg(X, Y, X + c.n[0] * c.fn * LN, Y - c.n[1] * c.fn * LN, NC, 1.6, 7);
+          }
+        }
+        // せん断応力（垂直の矢印がある縁は板の内側に、無い縁は外側に）
+        const side = hasN ? -1 : 1;
+        for (const c of arr) {
+          if (Math.abs(c.ft) <= tiny) continue;
+          const X = g.px(c.x) + side * GAP * c.n[0], Y = g.py(c.y) - side * GAP * c.n[1];
+          const dx = c.tv[0] * c.ft * LT, dy = -c.tv[1] * c.ft * LT;
+          s += arrowSvg(X - dx / 2, Y - dy / 2, X + dx / 2, Y + dy / 2, SC, 1.6, 7);
+        }
       }
     }
   }
@@ -231,7 +248,7 @@ function renderFormulas(a) {
   const g = geom();
   let b = `<p>縁の外向きの法線が ${tx('x')} 軸となす角を ${tx('\\alpha')} とすると、縁に作用している単位面積あたりの外力は（式3.5）</p>`;
   b += D('F_x=\\sigma_{xx}\\cos\\alpha+\\sigma_{xy}\\sin\\alpha,\\qquad F_y=\\sigma_{yy}\\sin\\alpha+\\sigma_{xy}\\cos\\alpha');
-  b += `<p>長方形の 4 つの縁では次のようになります（図の赤い矢印）。逆に、与えられた外力からこの式で応力関数の係数を決めるのが 3.4 節の問題です。</p>`;
+  b += `<p>長方形の 4 つの縁では次のようになります。図では縁に垂直な成分（垂直応力、赤）と縁に沿った成分（せん断応力、緑）を分けて描いています（引張は外へ、圧縮は板の中へ。矢印の長さは成分ごとに、その最大値で正規化しています）。逆に、与えられた外力からこの式で応力関数の係数を決めるのが 3.4 節の問題です。</p>`;
   const sub = (p, v, val) => { const q = new Map(); for (const [k, c] of p) { const [i, j] = k.split(',').map(Number); const kk = v === 'x' ? `0,${j}` : `${i},0`; q.set(kk, (q.get(kk) || 0) + c * val ** (v === 'x' ? i : j)); } return P.clean(q); };
   const rows = [
     ['右の縁', `x=${fmt(g.x1, 2)}`, '0^\\circ', 'F_x=\\sigma_{xx}', 'F_y=\\sigma_{xy}', sub(a.sxx, 'x', g.x1), sub(a.sxy, 'x', g.x1), 1, 1],
