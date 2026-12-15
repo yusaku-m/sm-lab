@@ -244,25 +244,34 @@ function airy(t) {
   return s;
 }
 
-// ---------- エアリーの応力関数（多項式）：片持ち梁 φ = axy³ + bxy の縁の外力。先端の荷重の大きさが変わると、固定端の垂直応力（赤）とせん断応力（緑）が比例して変わる ----------
+// ---------- エアリーの応力関数（多項式）：片持ち梁 φ = axy³ + bxy。σxx のコンター（上が引張・下が圧縮、固定端ほど濃い）と縁の外力。
+// 先端の荷重が増減すると、固定端の垂直応力（赤）と先端のせん断応力（緑）が比例して変わる ----------
 function airypoly(t) {
-  const x0 = 70, x1 = 250, yc = 100, h = 36, k = 0.35 + 0.65 * ease(t, 5);
-  let s = wall(x0, yc - h - 12, yc + h + 12) +
-    `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.8"/>`;
-  // 固定端：上側は引張（外へ）、下側は圧縮（板の中へ）。先端を結ぶ線
+  const x0 = 64, x1 = 252, yc = 104, h = 44, k = 0.35 + 0.65 * ease(t, 5);
+  const op = f(0.15 + 0.75 * k);
+  let s = `<defs><linearGradient id="apv" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#c81e1e"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#245b8d"/></linearGradient>` +
+    `<linearGradient id="aph" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C.paper}" stop-opacity="0"/><stop offset="1" stop-color="${C.paper}" stop-opacity="1"/></linearGradient></defs>`;
+  s += `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="url(#apv)" opacity="${op}"/>` +
+    `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="url(#aph)"/>` +
+    `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="none" stroke="${C.ink}" stroke-width="1.8"/>`;
+  // 固定端の垂直応力：根元を縁に置き、上側は引張（外へ＝左）、下側は圧縮（板の中へ＝右）
   const env = [];
   for (let j = -4; j <= 4; j++) {
-    const y = yc - (j / 4) * h, v = (j / 4) * 40 * k;
-    env.push(`${f(x0 + 8 - v)},${f(y)}`);
-    if (j && j % 2 === 0 || Math.abs(j) === 3 || Math.abs(j) === 1) s += arrow(x0 + 8, y, x0 + 8 - v, y, { c: C.accentStrong, w: 1.8, head: 6 });
+    const y = yc - (j / 4) * h, v = (j / 4) * 30 * k;
+    env.push(`${f(x0 - v)},${f(y)}`);
+    if (j) s += arrow(x0, y, x0 - v, y, { c: C.accentStrong, w: 1.8, head: 6 });
   }
   s += `<polyline points="${env.join(' ')}" fill="none" stroke="${C.accentStrong}" stroke-width="1" opacity="0.7"/>`;
-  // 先端：放物線分布のせん断（下向き）
-  for (const j of [-0.75, -0.25, 0.25, 0.75]) {
-    const len = 26 * k * (1 - j * j) + 4, y = yc - j * h;
-    s += arrow(x1 + 10, y - len / 2, x1 + 10, y + len / 2, { c: C.green, w: 1.8, head: 6 });
+  // 先端のせん断応力：放物線分布（下向き）を縁の外に
+  for (const j of [-0.75, -0.375, 0, 0.375, 0.75]) {
+    const len = 24 * k * (1 - j * j) + 3, y = yc - j * h;
+    s += arrow(x1 + 9, y - len / 2, x1 + 9, y + len / 2, { c: C.green, w: 1.8, head: 6 });
   }
-  s += sym(x1 + 26, yc - h - 6, 'P', { c: C.green, size: 15 }) + sym(x0 + 40, yc - h - 10, 'φ = axy³ + bxy', { size: 13, anchor: 'start' });
+  s += sym(x1 + 24, yc - h - 4, 'P', { c: C.green, size: 15 }) +
+    sym(160, 34, 'φ = axy³ + bxy', { size: 14 }) +
+    sym(x0 + 10, yc + h + 24, 'σ', { c: C.accentStrong, size: 13, sub: 'xx', anchor: 'start' }) +
+    sym(x1 - 10, yc + h + 24, 'σ', { c: C.green, size: 13, sub: 'xy', anchor: 'end' });
   return s;
 }
 
