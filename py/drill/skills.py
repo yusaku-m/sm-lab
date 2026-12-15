@@ -48,7 +48,9 @@ SKILLS: Dict[str, dict] = {
     "trig_ratio": {"name": "三角比（sin・cos・tan と辺の長さ）", "pre": []},
     "force_components": {"name": "力の分解（分力）", "pre": ["trig_ratio"]},
     # 2026-12-15 ユーザー指示: 式を立てる（joint_balance）と解いて軸力を出す（joint_equilibrium）に分けた
-    "joint_balance": {"name": "節点の力のつり合いの式（水平・鉛直）", "pre": ["force_components"]},
+    # 2026-12-15 ユーザー指示: 式の前に、節点に働く力（軸力は部材に沿う）を正しく描けるか
+    "truss_member_force": {"name": "節点に働く力の図（トラスの軸力は部材に沿う）", "pre": []},
+    "joint_balance": {"name": "節点の力のつり合いの式（水平・鉛直）", "pre": ["truss_member_force", "force_components"]},
     "joint_equilibrium": {"name": "トラスの部材の軸力（節点のつり合いを解く）", "pre": ["joint_balance", "linear_system"]},
     "integral_poly": {"name": "多項式の定積分", "pre": ["fraction_add"]},
     "width_function": {"name": "直線的に変わる幅 $b(y)$ の式", "pre": ["graph_linear"]},
@@ -169,6 +171,8 @@ SKILL_CODES = (
     "composite_section",
     # 2026-12-15 節点のつり合いの式をトラスの部材の軸力から分けた
     "joint_balance",
+    # 2026-12-15 節点に働く力の図（式の前段）
+    "truss_member_force",
 )
 
 # 別のスキルへ移した id（読み込むときに記録を移す。estimate.clean_state）

@@ -1045,6 +1045,72 @@ def _two_member_figure(load: str, upper_inclined: bool, t1: str = "θ₁", t2: s
     return G.svg(240, y1 + 22, body)
 
 
+def _node_fbd(load: str, upper_inclined: bool, style: str) -> str:
+    """節点に働く力の図（選択肢）。部材は点線、力は矢印。style:
+    along（部材に沿って節点から部材の側へ＝引張）・toward（部材に沿って節点へ向かう）・
+    xy（部材1が鉛直、部材2が水平の力）・perp（部材に垂直）。"""
+    nx, ny, L = 120, 66, 44
+    a1, a2 = 60, (30 if upper_inclined else 0)
+    body = ""
+    for a in (a1, a2):     # 部材の向き（節点から左下）を点線で
+        r = math.radians(a)
+        body += G.line(nx, ny, nx - 95 * math.cos(r), ny + 95 * math.sin(r), G.MUTED, 1.2, "5 4")
+    vecs = []
+    for k, a in ((1, a1), (2, a2)):
+        r = math.radians(a)
+        u = (-math.cos(r), math.sin(r))                       # 画面の座標（下が +y）で節点から部材の側
+        if style == "xy":
+            u = (0.0, -1.0) if k == 1 else (-1.0, 0.0)
+        elif style == "perp":                                 # 部材に垂直で上側（荷重の矢印と重ねない）
+            u = (-u[1], u[0]) if u[0] <= 0 else (u[1], -u[0])
+            if u[1] > 0:
+                u = (-u[0], -u[1])
+        vecs.append((k, u))
+    for k, (ux, uy) in vecs:
+        tip = (nx + L * ux, ny + L * uy)
+        if style == "toward":
+            body += G.arrow(tip[0], tip[1], nx, ny, G.BLUE, 2, 8)
+        else:
+            body += G.arrow(nx, ny, tip[0], tip[1], G.BLUE, 2, 8)
+        side = 1 if ux * -1 >= 0 else -1                      # 矢印の線から横へずらす（点線と重ねない）
+        lx = nx + (L + 6) * ux + 11 * uy * side
+        ly = ny + (L + 6) * uy - 11 * ux * side + 5
+        body += G.text(lx, ly, G.sym("N", str(k)), 13, color=G.BLUE, italic=False)
+    if load == "down":
+        body += G.arrow(nx, ny, nx, ny + 45, G.RED, 2, 8) + G.text(nx + 10, ny + 42, "P", 13, "start", G.RED)
+    else:
+        body += G.arrow(nx, ny, nx + 45, ny, G.RED, 2, 8) + G.text(nx + 40, ny - 8, "P", 13, "middle", G.RED)
+    body += G.dot(nx, ny, 3.2)
+    return G.svg(180, 150, body)
+
+
+@register
+class TrussMemberForce(Drill):
+    """節点に働く力の図を選ぶ（トラスの部材の力は部材に沿う）。鉛直・水平に描く（not_along_member）・
+    部材に垂直（perpendicular）・引張と仮定したのに節点を押す向き（sign）を見分ける。"""
+    skill = "truss_member_force"
+
+    def generate(self, rng):
+        self.load = rng.choice(["down", "right"])
+        self.upper_inclined = rng.random() < 0.6
+        self.choices = [Choice("", "", code, _node_fbd(self.load, self.upper_inclined, style))
+                        for code, style in (("", "along"), ("sign", "toward"),
+                                            ("not_along_member", "xy"), ("perpendicular", "perp"))]
+        self.figure = _two_member_figure(self.load, self.upper_inclined)
+
+    def prompt(self):
+        load = "下向き" if self.load == "down" else "右向き"
+        return (f"壁にピンで留めた2本の部材の節点に，{load}の荷重 $P$ が働く。部材の軸力 $N_1$・$N_2$ をどちらも"
+                "引張と仮定するとき，節点に働く力を正しく描いた図はどれか（点線は部材の向き）。")
+
+    def explanation(self):
+        return ["トラスの部材は両端をピンで留め，荷重は節点だけに働く。だから部材は両端で引っ張られるか押されるだけで，"
+                "部材が節点に及ぼす力（軸力）は必ず部材に沿う（荷重の向きや水平・鉛直には描かない）。",
+                "引張の部材は節点を部材の側へ引くので，矢印は節点から部材の向こう側の端へ向ける"
+                "（計算して負になれば圧縮）。",
+                "この図に力を描いてから，水平・鉛直の分力に分けてつり合いの式を立てる。"]
+
+
 def _equation(terms, rhs="0") -> str:
     """[(符号 ±1, 項の TeX)] → $-N_1\\cos\\theta_1 + P = 0$。"""
     s = ""

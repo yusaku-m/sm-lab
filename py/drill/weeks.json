@@ -108,6 +108,7 @@
      "skills": [
       "joint_equilibrium",
       "joint_balance",
+      "truss_member_force",
       "force_components",
       "trig_ratio",
       "linear_system",

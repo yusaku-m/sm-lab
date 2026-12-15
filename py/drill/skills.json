@@ -210,9 +210,18 @@
    ]
   },
   {
+   "id": "truss_member_force",
+   "name": "節点に働く力の図（トラスの軸力は部材に沿う）",
+   "pre": [],
+   "drills": [
+    "TrussMemberForce"
+   ]
+  },
+  {
    "id": "joint_balance",
    "name": "節点の力のつり合いの式（水平・鉛直）",
    "pre": [
+    "truss_member_force",
     "force_components"
    ],
    "drills": [
