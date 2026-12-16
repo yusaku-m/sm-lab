@@ -31,7 +31,7 @@
 .sec-status { margin-top: 10px; }
 .val-t { color: #bd442c; }
 .val-c { color: #245b8d; }
-.val-y { color: #2f8f6f; }
+.val-y { color: #000; }
 .sec-card .figure svg { touch-action: none; }
 
 .max-row {

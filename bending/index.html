@@ -33,7 +33,9 @@
     <div class="figure" id="beam"></div>
     <div class="plot-head"><span class="plot-name">曲げモーメント図（BMD） <span class="tex" data-tex="M\ [\mathrm{kN\cdot m}]"></span></span><span class="plot-conv">下側が引張（下に凸）のとき正</span></div>
     <div class="figure plot" id="bmd"></div>
-    <p class="sub fig-help">梁の図の断面（破線）や曲げモーメント図の上をドラッグすると断面の位置が変わります。荷重の<b>先端</b>を上下に引くと大きさ、<b>軸</b>を左右に引くと位置、支点は左右に引くと位置が変わります。選んだ支点・荷重は <kbd>Delete</kbd> キーで消せます。</p>
+    <div class="plot-head"><span class="plot-name">応力線図（<span id="sigd-y"></span> の位置） <span class="tex" data-tex="\sigma\ [\mathrm{MPa}]"></span></span><span class="plot-conv">引張が正</span></div>
+    <div class="figure plot" id="sigd"></div>
+    <p class="sub fig-help">梁の図の断面（破線）や曲げモーメント図・応力線図の上をドラッグすると断面の位置が変わります。応力線図は、右の断面の図で選んだ高さ <span class="tex" data-tex="y"></span> での応力です。荷重の<b>先端</b>を上下に引くと大きさ、<b>軸</b>を左右に引くと位置、支点は左右に引くと位置が変わります。選んだ支点・荷重は <kbd>Delete</kbd> キーで消せます。</p>
   </section>
 
   <!-- ------------------------------------------------ 断面と応力分布 -->
@@ -51,7 +53,7 @@
         <input id="yp" type="range" step="0.5" aria-label="調べる点の高さ y（G から下向き）"></label>
     </div>
     <div class="status sec-status" id="sec-status"></div>
-    <p class="sub fig-help">左が断面（<span class="tex" data-tex="z"></span> 軸は右向き、<span class="tex" data-tex="y"></span> 軸は下向きで、原点は図心 G）、右が断面の高さ <span class="tex" data-tex="y"></span> ごとの曲げ応力 <span class="tex" data-tex="\sigma"></span>（右が引張・左が圧縮）。断面の色の濃さも応力の大きさです。図の上を上下にドラッグすると、緑の線（調べる点）が動きます（最上面・中立軸・最下面に吸い付きます）。</p>
+    <p class="sub fig-help">左が断面（<span class="tex" data-tex="z"></span> 軸は右向き、<span class="tex" data-tex="y"></span> 軸は下向きで、原点は図心 G）、右が断面の高さ <span class="tex" data-tex="y"></span> ごとの曲げ応力 <span class="tex" data-tex="\sigma"></span>（右が引張・左が圧縮）。断面の色の濃さも応力の大きさです。図の上を上下にドラッグすると、黒い横線（調べる点）が動きます（最上面・中立軸・最下面に吸い付きます）。</p>
   </section>
 
   <!-- ------------------------------------------------ 梁の設定 -->

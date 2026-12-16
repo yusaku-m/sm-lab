@@ -29,6 +29,8 @@
 - 半円は Grading の week10 では**直径まわり**の I を問うので、式の欄に I_O（直径まわり）と平行軸の定理で G へ移す行を両方出す。
   T形は平行軸の定理（後期12週）の内容なので、その旨を注記している。
 - 曲げモーメント図は断面の位置によらず全体を実線で描く（`DiagramPlot.render` の `full: true`）。断面の M は両端ちょうどでは梁の内側の極限（固定端 x = 0 で 0 にならないように）。
+- 応力線図（BMD の下）は調べる点の高さ y での σ(x) = M(x) y / I_z。`DiagramPlot` を key `'S'` で使い（`sym`・`valUnit`・`num`・`negColor` を渡す）、
+  引張を赤・圧縮を青で塗り分ける。縦の目盛りは梁全体の |σ| の最大が基準（`vref`）で、y を動かすと伸び縮みし、y = 0 で 0 の線になる。
 - 図: 左に断面（応力の符号と大きさで赤・青のグラデーション、中立軸で白）、右に σ(y) の分布（右が引張）。
   図の上を上下にドラッグすると調べる点 y が動く（最上面・中立軸・最下面に 9px で吸着、他は 0.5 mm 刻み）。
 - 分布の幅と色の濃さは、梁全体の |σ| の最大（|M| の最大 × max(y1, y2) / I_z）を 1 とする（`opt.sRef`）。x を動かすと伸び縮みする。点線がその目盛り。
@@ -45,4 +47,4 @@ L・s・a・x は `sfd-bmd/` と同じ書式（「SFD・BMD で開く」リン�
 Grading の `3ME_Strength_of_the_Material_I/2026/2nd/week10.py`・`week11.py` の演習が `link_url` でこの書式の URL を作り、
 解説の最後に QR を印刷する（week10 は断面だけ、week11 の問5〜8 は梁も）。**`sec` の形のキー・寸法の順を変えると、配った QR が壊れる。**
 
-デバッグ用に `window.__bending = {state, update, ctx, sec, beam, bmd, secFig}`。
+デバッグ用に `window.__bending = {state, update, ctx, sec, beam, bmd, sigPlot, secFig}`。

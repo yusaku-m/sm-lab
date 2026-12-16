@@ -491,9 +491,12 @@ export class BeamFigure {
 
 export class DiagramPlot {
   /**
-   * key: 'V' | 'M'。onCut(t) は横軸の上をクリック／ドラッグしたとき。
+   * key: 'V' | 'M'（bending/ の応力線図は 'S'）。onCut(t) は横軸の上をクリック／ドラッグしたとき。
+   * sym … 記号の TeX（省略すると key）、valUnit … 値に添える単位の TeX、num … 値の書き方、
+   * negColor … 負の部分の色（省略すると color と同じ）。どれも bending/ の応力線図用
    */
-  constructor(host, { key, color, unit, title, onCut }) {
+  constructor(host, { key, color, unit, title, onCut, sym = key, valUnit = null, num = (v) => fmt(v, 2), negColor = color }) {
+    Object.assign(this, { sym, valUnit, num, negColor });
     this.host = host;
     this.key = key;
     this.color = color;
@@ -528,11 +531,12 @@ export class DiagramPlot {
    * data = model.diagram() の結果。xs = 断面の位置、cur = 断面の { V, M }。
    * opt: ghost（まだ通っていない部分も薄く描く）、showCut、showValues（数値を単位つきで添える）、
    *      curTex（断面の値の式）、extTex（{ Vmax: 式 | null, … }。null なら記号だけ）、
+   *      vref（縦の目盛りの基準。省略すると線図自身の最大の大きさ）、
    *      plotPx（PC で 1 画面に収めるためのグラフの高さ [px]。app.js が画面の高さから決める）
    */
   render(data, xs, cur, opt = {}) {
     // full … 断面の位置によらず全体を描く（bending/ 用。sfd-bmd/ は断面より右を薄い破線にする）
-    const { ghost = true, showCut = true, showValues = false, curTex = null, extTex = {}, plotPx = 0, full = false } = opt;
+    const { ghost = true, showCut = true, showValues = false, curTex = null, extTex = {}, plotPx = 0, full = false, vref = 0 } = opt;
     const { pts, extremes, bps } = data;
     const key = this.key;
     // 狭い画面（スマホ）では SVG 全体が縮むので、文字を大きく・グラフを縦長にする。
@@ -542,18 +546,26 @@ export class DiagramPlot {
     this.H = cw < 600 ? 150
       : plotPx ? Math.max(55, Math.min(120, (plotPx * W) / cw / 2 - 20)) : 110;
     const em = (Math.max(10, (19 * cw) / W) * W) / cw; // ラベル 1 文字ぶんの高さ（viewBox 単位）
-    const unitTex = key === 'V' ? '\\,\\mathrm{kN}' : '\\,\\mathrm{kN\\cdot m}';
-    const withVal = (tex, v) => (showValues ? `${tex} = ${fmt(v, 2)}${unitTex}` : tex);
+    const unitTex = this.valUnit !== null ? this.valUnit : key === 'V' ? '\\,\\mathrm{kN}' : '\\,\\mathrm{kN\\cdot m}';
+    const withVal = (tex, v) => (showValues ? `${tex} = ${this.num(v)}${unitTex}` : tex);
     this.LO = { left: 0, right: W, top: -this.H - 20, bottom: this.H + 20 };
     const LO = this.LO;
     const F = (n) => n * fz;
     this.svg.setAttribute('viewBox', `${LO.left} ${LO.top} ${LO.right - LO.left} ${LO.bottom - LO.top}`);
     this.labels.fit(this.host, LO);
-    const vmax = Math.max(1e-9, ...pts.map((p) => Math.abs(p[key])));
+    const vmax = Math.max(1e-9, vref, ...pts.map((p) => Math.abs(p[key])));
     const k = (this.H - 22) / vmax;
     const Y = (v) => -v * k;
     const s = [DEFS];
     const labels = [];
+    const colorOf = (v) => (v < 0 ? this.negColor : this.color);
+    // 正負で色を分けるときは、0 の線で色が切り替わるグラデーションで塗る
+    let paint = this.color;
+    if (this.negColor !== this.color) {
+      paint = `url(#dp-sign-${key})`;
+      s.push(`<defs><linearGradient id="dp-sign-${key}" gradientUnits="userSpaceOnUse" x1="0" y1="${-this.H}" x2="0" y2="${this.H}">`
+        + `<stop offset="0.5" stop-color="${this.color}"/><stop offset="0.5" stop-color="${this.negColor}"/></linearGradient></defs>`);
+    }
     const limit = showCut && !full ? xs : 1;
 
     // 軸
@@ -586,12 +598,12 @@ export class DiagramPlot {
     if (done.length > 1) {
       const d = path(done);
       const first = done[0], last = done[done.length - 1];
-      s.push(`<path d="${d} L${X(last.x)} 0 L${X(first.x)} 0 z" fill="${this.color}" fill-opacity="0.12" stroke="none"/>`);
-      s.push(`<path d="${d}" fill="none" stroke="${this.color}" stroke-width="2.6" stroke-linejoin="round"/>`);
+      s.push(`<path d="${d} L${X(last.x)} 0 L${X(first.x)} 0 z" fill="${paint}" fill-opacity="0.12" stroke="none"/>`);
+      s.push(`<path d="${d}" fill="none" stroke="${paint}" stroke-width="2.6" stroke-linejoin="round"/>`);
     }
 
     // 最大・最小（通り過ぎたものだけ）
-    const extKeys = key === 'V' ? ['Vmax', 'Vmin'] : ['Mmax', 'Mmin'];
+    const extKeys = [`${key}max`, `${key}min`];
     const shown = new Set();
     for (const ek of extKeys) {
       const e = extremes[ek];
@@ -603,12 +615,12 @@ export class DiagramPlot {
       if (showCut && cur && Math.abs(X(e.x) - X(xs)) < F(110) && Math.abs(Y(e.v) - Y(cur[key])) < F(24)) continue;
       shown.add(id);
       const up = e.v > 0;
-      s.push(`<circle cx="${X(e.x)}" cy="${Y(e.v)}" r="3.5" fill="${this.color}"/>`);
+      s.push(`<circle cx="${X(e.x)}" cy="${Y(e.v)}" r="3.5" fill="${colorOf(e.v)}"/>`);
       // 式で書けるときは式（M_max = wL²/8 の形）、書けないときは記号だけ。数値はトグルのときだけ
-      const name = `${key}_{\\${ek.endsWith('max') ? 'max' : 'min'}}`;
+      const name = `${this.sym}_{\\${ek.endsWith('max') ? 'max' : 'min'}}`;
       const tex = extTex[ek] ? `${name} = ${extTex[ek]}` : name;
       labels.push({
-        key: `ext${ek}`, tex: withVal(tex, e.v), color: this.color, small: true,
+        key: `ext${ek}`, tex: withVal(tex, e.v), color: colorOf(e.v), small: true,
         x: X(e.x), y: Y(e.v) + (up ? -0.85 : 0.85) * em, alt: Y(e.v) + (up ? 0.85 : -0.85) * em,
         // 端に近いときは内側へ寄せる（中央寄せだと半分が枠の外に出る）
         anchor: X(e.x) < X0 + 80 ? 'l' : X(e.x) > X0 + LPX - 80 ? 'r' : undefined,
@@ -620,13 +632,13 @@ export class DiagramPlot {
       const xc = X(xs);
       s.push(`<line x1="${xc}" y1="${-this.H + 2}" x2="${xc}" y2="${this.H - 2}" stroke="${INK}" stroke-width="1.2" stroke-dasharray="7 5"/>`);
       const y = Y(cur[key]);
-      s.push(`<circle cx="${xc}" cy="${y}" r="5.5" fill="${PAPER}" stroke="${this.color}" stroke-width="2.4"/>`);
+      s.push(`<circle cx="${xc}" cy="${y}" r="5.5" fill="${PAPER}" stroke="${colorOf(cur[key])}" stroke-width="2.4"/>`);
       const right = xs < 0.5; // 右半分では断面の左に出す（式が長くなっても枠から出にくいように）
-      const tex = curTex ? `${key} = ${curTex}` : key;
+      const tex = curTex ? `${this.sym} = ${curTex}` : this.sym;
       // 式は長くなるので点のそばではなく、グラフの空いている側の端に置く
       // （値が正なら下の端、負なら上の端。曲線は値と同じ側に寄っていることが多い）
       labels.push({
-        key: 'cur', tex: withVal(tex, cur[key]), color: this.color, anchor: right ? 'l' : 'r',
+        key: 'cur', tex: withVal(tex, cur[key]), color: colorOf(cur[key]), anchor: right ? 'l' : 'r',
         x: xc + (right ? F(10) : -F(10)), y: (cur[key] >= 0 ? 1 : -1) * (this.H - 0.9 * em),
       });
     }

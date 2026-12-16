@@ -76,6 +76,11 @@ const bmd = new DiagramPlot($('bmd'), {
   key: 'M', color: M_COLOR, unit: 'kN\\cdot m', title: '曲げモーメント図',
   onCut: (t) => { if (t !== null) setCut(t); },
 });
+// 調べる点の高さ y での曲げ応力 σ(x) = M(x) y / I_z（応力線図）
+const sigPlot = new DiagramPlot($('sigd'), {
+  key: 'S', sym: '\\sigma', color: T_COLOR, negColor: C_COLOR, unit: 'MPa', valUnit: '\\,\\mathrm{MPa}', num, title: '応力線図',
+  onCut: (t) => { if (t !== null) setCut(t); },
+});
 const secFig = new SectionFigure($('section'), {
   onProbe: (y) => { if (y === null) { syncHash(); return; } state.yp = y; drawSection(); },
 });
@@ -145,8 +150,27 @@ function drawSection() {
   const yr = $('yp');
   yr.min = String(sec.top); yr.max = String(sec.bottom);
   setIfIdle(yr, String(state.yp));
+  drawStressDiagram();
   renderStatus();
   renderFormulas();
+}
+
+/** 応力線図: BMD を y / I_z 倍したもの。縦の目盛りは断面の図と同じく梁全体の |σ| の最大が基準（y を動かすと伸び縮みする） */
+function drawStressDiagram() {
+  const ok = solved();
+  const opt = { showCut: ok, showValues: true, full: true };
+  $('sigd').classList.toggle('dim', !ok);
+  $('sigd-y').innerHTML = tex(`y = ${num(state.yp)}\\ \\mathrm{mm}`);
+  if (!ok) { sigPlot.render({ pts: [{ x: 0, S: 0 }, { x: 1, S: 0 }], extremes: {}, bps: [0, 1] }, 0, null, opt); return; }
+  const S = (M) => sigma(M, state.yp) + 0; // + 0 で −0 を 0 に
+  const { Mmax, Mmin } = ctx.dia.extremes;
+  const ext = (e) => (e ? { x: e.x, v: S(e.v) } : null);
+  const [hi, lo] = state.yp >= 0 ? [Mmax, Mmin] : [Mmin, Mmax]; // 上側（y < 0）では符号が逆になる
+  sigPlot.render({
+    pts: ctx.dia.pts.map((p) => ({ x: p.x, S: S(p.M) })),
+    extremes: { Smax: ext(hi), Smin: ext(lo) },
+    bps: ctx.dia.bps,
+  }, state.xs, { S: S(Mcur()) }, { ...opt, vref: sigmaRef() });
 }
 
 /**
@@ -255,7 +279,7 @@ function renderFormulas() {
   const v = sigma(M, state.yp);
   box.innerHTML = `<div class="cap">仮想断面 ${tex(`x = ${posShort(state.xs)}`)}（${fmt(state.xs * state.Lmm, 0)} mm）の曲げ応力</div>`
     + texD(`M=${num(M)}\\ \\mathrm{kN\\cdot m}=${num(Mn)}\\ \\mathrm{N\\cdot mm}`)
-    + '<p class="why">高さ <span class="tex-i">y</span> の点（緑の線）：</p>'
+    + '<p class="why">高さ <span class="tex-i">y</span> の点（黒い横線）：</p>'
     + texD(`\\sigma=\\frac{My}{I_z}=\\frac{${num(Mn)}\\times${num(state.yp)}}{${num(sec.I)}}=${num(v)}\\ \\mathrm{MPa}`)
     + '<p class="why">最下面・最上面（断面係数で）：</p>'
     + texD(`\\sigma_{\\mathrm{bottom}}=\\frac{M}{Z_1}=\\frac{${num(Mn)}}{${num(sec.Z1)}}=${num(Mn / sec.Z1)}\\ \\mathrm{MPa}`)
@@ -580,7 +604,7 @@ function boot() {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => draw());
 }
 
-window.__bending = { state, update, get ctx() { return ctx; }, get sec() { return sec; }, beam, bmd, secFig };
+window.__bending = { state, update, get ctx() { return ctx; }, get sec() { return sec; }, beam, bmd, sigPlot, secFig };
 
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot);
 else boot();

@@ -18,6 +18,7 @@ const MUTED = '#8a959b';
 const PAPER = '#fffdf7';
 export const T_COLOR = '#bd442c'; // 引張
 export const C_COLOR = '#245b8d'; // 圧縮
+const PROBE = '#000000'; // 調べる点 y
 
 // ---------------------------------------------------------------- 数の書き方
 
@@ -450,15 +451,15 @@ export class SectionFigure {
     // ---- 調べる点 y（断面と応力の図をまたぐ横線）
     const py = Y(yp);
     const vp = zero ? 0 : sig(yp);
-    s.push(`<line x1="${X(sec.zmin) - 8}" y1="${py}" x2="${AX_X + PLOT_HALF + 12}" y2="${py}" stroke="#2f8f6f" stroke-width="1.6"/>`);
-    s.push(`<line x1="${SEC_CX}" y1="${gy}" x2="${SEC_CX}" y2="${py}" stroke="#2f8f6f" stroke-width="2.4" ${Math.abs(py - gy) > 10 ? 'marker-end="url(#bs-head)"' : ''}/>`);
-    s.push(`<circle cx="${X(sec.zmin) - 8}" cy="${py}" r="6" fill="${PAPER}" stroke="#2f8f6f" stroke-width="2.2"/>`);
-    s.push(`<circle cx="${SX(vp)}" cy="${py}" r="5.5" fill="${PAPER}" stroke="#2f8f6f" stroke-width="2.4"/>`);
+    s.push(`<line x1="${X(sec.zmin) - 8}" y1="${py}" x2="${AX_X + PLOT_HALF + 12}" y2="${py}" stroke="${PROBE}" stroke-width="2"/>`);
+    s.push(`<line x1="${SEC_CX}" y1="${gy}" x2="${SEC_CX}" y2="${py}" stroke="${PROBE}" stroke-width="2.4" ${Math.abs(py - gy) > 10 ? 'marker-end="url(#bs-head)"' : ''}/>`);
+    s.push(`<circle cx="${X(sec.zmin) - 8}" cy="${py}" r="6" fill="${PAPER}" stroke="${PROBE}" stroke-width="2.2"/>`);
+    s.push(`<circle cx="${SX(vp)}" cy="${py}" r="5.5" fill="${PAPER}" stroke="${PROBE}" stroke-width="2.4"/>`);
     // 値のラベルは、上下の面のラベルと重ならないよう、中立軸に近いときは右の外へ
-    labels.push({ key: 'yp', tex: `y=${num(yp)}\\,\\mathrm{mm}`, x: X(sec.zmax) + 8, y: py + (yp >= 0 ? -11 : 11), small: true, color: '#2f8f6f', anchor: 'l' });
+    labels.push({ key: 'yp', tex: `y=${num(yp)}\\,\\mathrm{mm}`, x: X(sec.zmax) + 8, y: py + (yp >= 0 ? -11 : 11), small: true, color: PROBE, anchor: 'l' });
     // 上下の面ちょうどのときは σ_top・σ_bottom のラベルが同じ値を示すので出さない
     if (zero || Math.min(Math.abs(py - yTop), Math.abs(py - yBot)) > 16) {
-      labels.push({ key: 'sp', tex: `\\sigma=${num(vp)}`, x: AX_X + PLOT_HALF + 18, y: py, color: '#2f8f6f', anchor: 'l' });
+      labels.push({ key: 'sp', tex: `\\sigma=${num(vp)}`, x: AX_X + PLOT_HALF + 18, y: py, color: PROBE, anchor: 'l' });
     }
 
     // 掴み代（図全体）
