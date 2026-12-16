@@ -203,3 +203,5 @@ L 倍ずれていた**（分布荷重の検証で L=2000 mm にして発覚。L=
   画面サイズの変更のときだけ（断面のアニメーション中の `draw()` では描かない）。図が小さいぶん、ドラッグの
   感度は上の図より高い
 - デバッグ用に `window.__sfd = {state, update, ctx, beam, sfd, bmd}`
+- **`bending/`（曲げ応力）がこの単元の `model.js`・`figure.js`（`BeamFigure`・`DiagramPlot`・`LabelLayer`・`svgPoint`）と `style.css` を読んでいる**。
+  引数・クラス名・URL の書式（L・s・a・x）を変えるときは `bending/` も確認する（`docs/bending.md`）

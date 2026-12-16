@@ -88,7 +88,7 @@ function arrow(x1, y1, x2, y2, color, w, extra = '') {
 const DEFS = `<defs><marker id="sb-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>`;
 
 /** KaTeX のラベルを SVG の上に重ねる（equilibrium/figure.js の _setLabels と同じ） */
-class LabelLayer {
+export class LabelLayer {
   constructor(host) {
     this.el = document.createElement('div');
     this.el.className = 'fig-overlay';
@@ -128,7 +128,7 @@ class LabelLayer {
   }
 }
 
-function svgPoint(svg, e) {
+export function svgPoint(svg, e) {
   const m = svg.getScreenCTM();
   if (!m) return { x: 0, y: 0 };
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());

@@ -317,7 +317,40 @@ function torsion() {
   return s;
 }
 
-const DRAW = { equilibrium, beam, sfdbmd, mohr, tensor, airy, airypoly, airyaxi, axial, torsion };
+// ---------- 曲げ応力：I形断面の応力分布（σ = My/I）。M の符号が入れかわり、引張と圧縮が上下で入れかわる ----------
+function bending(t) {
+  const M = Math.sin((2 * Math.PI * t) / 6); // -1..1
+  const cx = 92, cy = 100, B = 80, Hh = 120, tf = 16, w = 14;
+  const top = cy - Hh / 2, bot = cy + Hh / 2;
+  const col = (v) => (v >= 0 ? C.accentStrong : C.blue);
+  const op = (0.12 + 0.45 * Math.abs(M)).toFixed(2);
+  let s = `<defs><linearGradient id="th-bend" x1="0" y1="${top}" x2="0" y2="${bot}" gradientUnits="userSpaceOnUse">` +
+    `<stop offset="0" stop-color="${col(-M)}" stop-opacity="${op}"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/>` +
+    `<stop offset="1" stop-color="${col(M)}" stop-opacity="${op}"/></linearGradient></defs>`;
+  const pts = [[-B / 2, top], [B / 2, top], [B / 2, top + tf], [w / 2, top + tf], [w / 2, bot - tf], [B / 2, bot - tf], [B / 2, bot],
+    [-B / 2, bot], [-B / 2, bot - tf], [-w / 2, bot - tf], [-w / 2, top + tf], [-B / 2, top + tf]].map(([x, y]) => `${f(cx + x)},${f(y)}`).join(' ');
+  s += `<polygon points="${pts}" fill="${C.paper}"/><polygon points="${pts}" fill="url(#th-bend)" stroke="${C.ink}" stroke-width="1.8"/>`;
+  s += `<line x1="${cx - 56}" y1="${cy}" x2="${cx + 60}" y2="${cy}" stroke="${C.ink}" stroke-width="1"/>` + sym(cx + 68, cy + 5, 'z', { size: 14 });
+  s += `<circle cx="${cx}" cy="${cy}" r="3" fill="${C.ink}"/>`;
+  // 応力分布（右が引張）
+  const ax = 228, k = 62;
+  s += `<line x1="${ax}" y1="${top - 8}" x2="${ax}" y2="${bot + 8}" stroke="${C.ink}" stroke-width="1.2"/>`;
+  s += `<line x1="${cx + 62}" y1="${cy}" x2="${ax + 70}" y2="${cy}" stroke="${C.faint}" stroke-dasharray="4 4"/>`;
+  for (let i = -5; i <= 5; i++) {
+    if (!i) continue;
+    const y = cy + (i * Hh) / 10, v = (M * i) / 5;
+    s += arrow(ax, y, ax + k * v, y, { c: col(v), w: 1.2, head: Math.min(6, Math.abs(k * v)), op: 0.75 });
+  }
+  s += `<line x1="${f(ax - k * M)}" y1="${top}" x2="${f(ax + k * M)}" y2="${bot}" stroke="${C.ink}" stroke-width="2"/>`;
+  s += sym(ax + 4, top - 14, 'σ', { size: 15, anchor: 'start' });
+  // 調べる点
+  const yp = cy + Hh * 0.3;
+  s += `<line x1="${cx - 50}" y1="${f(yp)}" x2="${ax + 66}" y2="${f(yp)}" stroke="${C.green}" stroke-width="1.4"/>` +
+    `<circle cx="${f(ax + k * M * 0.6)}" cy="${f(yp)}" r="3.6" fill="${C.paper}" stroke="${C.green}" stroke-width="2"/>`;
+  return s;
+}
+
+const DRAW = { equilibrium, beam, sfdbmd, bending, mohr, tensor, airy, airypoly, airyaxi, axial, torsion };
 const STATIC = new Set(['axial', 'torsion']);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

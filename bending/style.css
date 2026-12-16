@@ -1,0 +1,51 @@
+/* bending/ だけの追加。テーマは ../equilibrium/style.css、断面の位置のスライダー・グラフの見出し等は ../sfd-bmd/style.css を読んでいる */
+
+.lab.bending {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "fig  sec"
+    "ctrl notes";
+}
+.sec-card { grid-area: sec; }
+
+@media (max-width: 1100px) {
+  .lab.bending {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+    grid-template-areas:
+      "fig  fig"
+      "sec  sec"
+      "ctrl notes";
+  }
+}
+@media (max-width: 920px) {
+  .lab.bending {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "fig" "sec" "ctrl" "notes";
+  }
+}
+
+.dims { gap: 6px 12px; }
+.dims .lf input[type="number"] { width: 4.4rem; }
+.shape-row select { min-width: 12em; }
+.yp-row { margin-top: 8px; margin-bottom: 0; }
+.sec-status { margin-top: 10px; }
+.val-t { color: #bd442c; }
+.val-c { color: #245b8d; }
+.val-y { color: #2f8f6f; }
+.sec-card .figure svg { touch-action: none; }
+
+.max-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 4px 0;
+}
+.max-row .where { font-size: 0.8rem; color: var(--muted); }
+.max-row .go { padding: 3px 10px; font-size: 0.74rem; }
+
+@media (max-width: 760px) {
+  .sec-card .kicker { display: none; }
+  .sec-card > h2 { font-size: 0.98rem; }
+  .sec-card .fig-help { display: none; }
+}

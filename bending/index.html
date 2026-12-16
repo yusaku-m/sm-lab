@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>曲げ応力 — 曲げモーメント図と断面の応力分布</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<!-- 見た目は「力とモーメントのつり合い」「SFD・BMD」と同じテーマ。この単元だけの追加は style.css に -->
+<link rel="stylesheet" href="../equilibrium/style.css">
+<link rel="stylesheet" href="../sfd-bmd/style.css">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+</head>
+<body>
+
+<header class="site-head">
+  <a class="home-link" href="../index.html">← sm-lab トップへ</a>
+  <h1>曲げ応力</h1>
+  <p class="lede">梁の曲げモーメント図から断面の位置 <span class="tex" data-tex="x"></span> を選ぶと、その断面に生じる曲げ応力 <span class="tex" data-tex="\sigma = \frac{My}{I_z}"></span> の分布が見られます。断面の形は切り替えられ、断面の上を上下にドラッグすると任意の高さ <span class="tex" data-tex="y"></span> の応力を調べられます。</p>
+</header>
+
+<main class="lab bending">
+
+  <!-- ------------------------------------------------ 梁と BMD -->
+  <section class="card fig-card">
+    <p class="kicker">Beam &amp; BMD</p>
+    <h2>梁と曲げモーメント図</h2>
+    <div class="toolbar">
+      <label class="lf cut-lf"><span>断面の位置</span>
+        <input id="xs" type="range" min="0" max="1" step="0.001" value="0.5" aria-label="仮想断面の位置"></label>
+      <span class="cut-pos" id="cut-pos"></span>
+    </div>
+    <div class="figure" id="beam"></div>
+    <div class="plot-head"><span class="plot-name">曲げモーメント図（BMD） <span class="tex" data-tex="M\ [\mathrm{kN\cdot m}]"></span></span><span class="plot-conv">下側が引張（下に凸）のとき正</span></div>
+    <div class="figure plot" id="bmd"></div>
+    <p class="sub fig-help">梁の図の断面（破線）や曲げモーメント図の上をドラッグすると断面の位置が変わります。荷重の<b>先端</b>を上下に引くと大きさ、<b>軸</b>を左右に引くと位置、支点は左右に引くと位置が変わります。選んだ支点・荷重は <kbd>Delete</kbd> キーで消せます。</p>
+  </section>
+
+  <!-- ------------------------------------------------ 断面と応力分布 -->
+  <section class="card sec-card">
+    <p class="kicker">Cross section</p>
+    <h2>断面と曲げ応力の分布</h2>
+    <div class="toolbar toolbar-tight shape-row">
+      <label class="lf"><span>断面の形</span><select id="shape" aria-label="断面の形"></select></label>
+    </div>
+    <div class="toolbar toolbar-tight dims" id="dims"></div>
+    <p class="err" id="dim-err" hidden></p>
+    <div class="figure" id="section"></div>
+    <div class="toolbar toolbar-tight yp-row">
+      <label class="lf cut-lf"><span>調べる点 <span class="tex" data-tex="y"></span>（上面〜下面）</span>
+        <input id="yp" type="range" step="0.5" aria-label="調べる点の高さ y（G から下向き）"></label>
+    </div>
+    <div class="status sec-status" id="sec-status"></div>
+    <p class="sub fig-help">左が断面（<span class="tex" data-tex="z"></span> 軸は右向き、<span class="tex" data-tex="y"></span> 軸は下向きで、原点は図心 G）、右が断面の高さ <span class="tex" data-tex="y"></span> ごとの曲げ応力 <span class="tex" data-tex="\sigma"></span>（右が引張・左が圧縮）。断面の色の濃さも応力の大きさです。図の上を上下にドラッグすると、緑の線（調べる点）が動きます（最上面・中立軸・最下面に吸い付きます）。</p>
+  </section>
+
+  <!-- ------------------------------------------------ 梁の設定 -->
+  <section class="card controls-card">
+    <p class="kicker">Beam</p>
+    <h2>梁の支え方と荷重</h2>
+    <div class="toolbar toolbar-tight" id="presets"></div>
+    <div class="toolbar toolbar-tight add-row">
+      <button class="btn add-sup" data-type="pin" type="button">＋ ピン</button>
+      <button class="btn add-sup" data-type="roller" type="button">＋ ローラー</button>
+      <button class="btn add-sup" data-type="fixed" type="button">＋ 固定</button>
+      <button class="btn btn-accent add-load" data-type="point" type="button">＋ 集中荷重</button>
+      <button class="btn btn-accent add-load" data-type="moment" type="button">＋ 集中モーメント</button>
+      <button class="btn btn-accent add-load" data-type="dist" type="button">＋ 分布荷重</button>
+      <button class="btn" id="clear" type="button">全部消す</button>
+    </div>
+    <div class="toolbar toolbar-tight len-row">
+      <label class="lf len"><span>長さ <span class="tex" data-tex="L"></span></span>
+        <input id="Lmm" type="number" min="1" step="any"><span class="u">mm</span></label>
+    </div>
+    <p class="sub">荷重の大きさ・位置を数値で入れたいときは、<a id="to-sfd" href="../sfd-bmd/index.html">同じ梁を SFD・BMD のページで開いて</a>設定し、そこで得た URL の梁をここで使えます（URL の書き方は共通です）。</p>
+  </section>
+
+  <!-- ------------------------------------------------ 式 -->
+  <section class="card notes-card">
+    <p class="kicker">Formulas</p>
+    <h2>断面二次モーメント・断面係数と曲げ応力</h2>
+    <p class="sub">応力は引張が正。断面係数は最下面 <span class="tex" data-tex="Z_1=\frac{I_z}{y_1}"></span>、最上面 <span class="tex" data-tex="Z_2=-\frac{I_z}{y_2}"></span>（<span class="tex" data-tex="\sigma=\frac{M}{Z}"></span> で符号まで決まるよう <span class="tex" data-tex="Z_2"></span> は負）とします。</p>
+    <div class="formula" id="prop-box"></div>
+    <div class="formula sum" id="stress-box"></div>
+    <div class="formula" id="max-box"></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <button class="btn btn-accent" id="share-toggle" type="button" aria-expanded="false" aria-controls="share-body">現状QR</button>
+  <div class="share-body" id="share-body" hidden>
+    <div class="share-row">
+      <input id="share-url" type="text" readonly aria-label="共有URL">
+      <button class="btn" id="share-copy" type="button">コピー</button>
+    </div>
+    <div class="share-qr" id="share-qr"></div>
+    <p class="share-hint">この QR / URL を読み込むと、いまの梁・断面の位置・断面の形・調べる点ごとこのページが開きます。QR は<b>右クリック（スマホは長押し）で画像としてコピー・保存</b>できます。</p>
+  </div>
+</footer>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/qrcode-svg@1.1.0/dist/qrcode.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

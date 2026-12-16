@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 `sm-lab` は、材料力学（`C:\Users\Yusaku\Documents\GitHub\Grading` の採点システム）の記号計算エンジン（`packages/quiz/Beam.py` 他）を
-ブラウザ（Pyodide）で動かす学生向けの学習ツール集。単元（`beam/`・`mohr/`・`equilibrium/`・`sfd-bmd/`・`tensor/`・`airy/`・`drill/`）ごとに
+ブラウザ（Pyodide）で動かす学生向けの学習ツール集。単元（`beam/`・`mohr/`・`equilibrium/`・`sfd-bmd/`・`bending/`・`tensor/`・`airy/`・`drill/`）ごとに
 サブフォルダを持つ**静的サイト1つ**（単元が増えてもリポジトリは分けない）。ビルドツールは使わない（plain HTML/JS、CDN 読み込みのみ）。
 公開: `https://github.com/yusaku-m/sm-lab`（Public）の `master` を GitHub Pages で配信 → `https://yusaku-m.github.io/sm-lab/`。
 
@@ -20,6 +20,7 @@
 | 全体の構成・`worker.js`・`beam/bridge.py`・`Figure.py`・`beam/app.js`・`common/style.css` | `docs/構成.md` |
 | `mohr/`（モールの応力円・薄肉殻・微小平板） | `docs/mohr.md` |
 | `equilibrium/`・`sfd-bmd/` | `docs/equilibrium_sfd-bmd.md` |
+| `bending/`（曲げ応力。sfd-bmd/ の部品を使う） | `docs/bending.md` |
 | `tensor/`・`airy/` | `docs/tensor_airy.md` |
 | `drill/`（一問一答・予習復習のバー・報告フォーム・スキルの関連図） | `docs/drill.md` |
 | 今のスコープと今後の拡張 | `docs/スコープと今後.md` |
