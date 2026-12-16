@@ -531,7 +531,8 @@ export class DiagramPlot {
    *      plotPx（PC で 1 画面に収めるためのグラフの高さ [px]。app.js が画面の高さから決める）
    */
   render(data, xs, cur, opt = {}) {
-    const { ghost = true, showCut = true, showValues = false, curTex = null, extTex = {}, plotPx = 0 } = opt;
+    // full … 断面の位置によらず全体を描く（bending/ 用。sfd-bmd/ は断面より右を薄い破線にする）
+    const { ghost = true, showCut = true, showValues = false, curTex = null, extTex = {}, plotPx = 0, full = false } = opt;
     const { pts, extremes, bps } = data;
     const key = this.key;
     // 狭い画面（スマホ）では SVG 全体が縮むので、文字を大きく・グラフを縦長にする。
@@ -553,7 +554,7 @@ export class DiagramPlot {
     const Y = (v) => -v * k;
     const s = [DEFS];
     const labels = [];
-    const limit = showCut ? xs : 1;
+    const limit = showCut && !full ? xs : 1;
 
     // 軸
     s.push(`<line x1="${X0}" y1="0" x2="${X0 + LPX}" y2="0" stroke="${INK}" stroke-width="1.2"/>`);
@@ -575,7 +576,7 @@ export class DiagramPlot {
       if (p.x >= limit - 1e-12) rest.push(p);
     }
     // 断面の位置の値で線を切る（done の末尾と rest の先頭に断面の点を入れる）
-    if (cur && showCut) {
+    if (cur && showCut && !full) {
       done.push({ x: xs, [key]: cur[key] });
       rest.unshift({ x: xs, [key]: cur[key] });
     }

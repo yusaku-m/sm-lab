@@ -114,9 +114,11 @@ const Mcur = () => (ctx && ctx.sec ? ctx.sec.M : 0);
 function draw() {
   if (!ctx) return;
   const ok = solved();
-  ctx.sec = ok ? sectionAt(ctx.items, state.xs, Lm()) : null;
+  // 両端ちょうどでは梁の内側の極限をとる（固定端 x = 0 で M = 0 にならないように。sectionAt は t < x だけを数える）
+  const xin = Math.min(1 - 1e-9, Math.max(1e-9, state.xs));
+  ctx.sec = ok ? sectionAt(ctx.items, xin, Lm()) : null;
   beam.render({ ...state, showCut: ok }, ctx);
-  const opt = { ghost: true, showCut: ok, showValues: true };
+  const opt = { ghost: true, showCut: ok, showValues: true, full: true };
   if (ok) bmd.render(ctx.dia, state.xs, ctx.sec, opt);
   else bmd.render({ pts: [{ x: 0, V: 0, M: 0 }, { x: 1, V: 0, M: 0 }], extremes: {}, bps: [0, 1] }, 0, null, opt);
   $('bmd').classList.toggle('dim', !ok);
