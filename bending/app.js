@@ -109,6 +109,14 @@ function updateSection() {
 }
 
 const solved = () => ctx && ctx.sol.status === 'solved';
+
+/** 梁全体の |σ| の最大 [MPa]（断面の図の目盛り・色の基準。x を動かすと分布が伸び縮みする） */
+function sigmaRef() {
+  let mAbs = 0;
+  for (const p of ctx.dia.pts) mAbs = Math.max(mAbs, Math.abs(p.M));
+  for (const e of [ctx.dia.extremes.Mmax, ctx.dia.extremes.Mmin]) if (e) mAbs = Math.max(mAbs, Math.abs(e.v));
+  return (mAbs * 1e6 * Math.max(sec.y1, sec.y2)) / sec.I;
+}
 const Mcur = () => (ctx && ctx.sec ? ctx.sec.M : 0);
 
 function draw() {
@@ -133,7 +141,7 @@ function draw() {
 function drawSection() {
   if (!sec) return;
   const ok = solved();
-  secFig.render(sec, Mcur(), state.yp, { ok, showValues: true });
+  secFig.render(sec, Mcur(), state.yp, { ok, showValues: true, sRef: ok ? sigmaRef() : 0 });
   const yr = $('yp');
   yr.min = String(sec.top); yr.max = String(sec.bottom);
   setIfIdle(yr, String(state.yp));
@@ -141,8 +149,34 @@ function drawSection() {
   renderFormulas();
 }
 
+/**
+ * 特徴的な断面の位置（両端・支点・荷重の位置と分布荷重の両端・M の最大と最小・M = 0 の点）。
+ * ドラッグやスライダーで近づくと、そこで少し止まる。
+ */
+const SNAP_TOL = 0.02; // 梁の長さに対する割合
+function cutMarks() {
+  if (!ctx) return [0, 1];
+  const ms = [...ctx.dia.bps];
+  for (const e of [ctx.dia.extremes.Mmax, ctx.dia.extremes.Mmin]) if (e) ms.push(e.x);
+  const pts = ctx.dia.pts;
+  for (let i = 1; i + 2 < pts.length; i++) {
+    const p = pts[i], q = pts[i + 1];
+    if (q.x - p.x < 1e-12 || Math.abs(p.M) < 1e-9 || Math.abs(q.M) < 1e-9 || p.M * q.M > 0) continue;
+    ms.push(p.x + ((q.x - p.x) * p.M) / (p.M - q.M));
+  }
+  return ms;
+}
+function snapCut(t) {
+  let best = t, bd = SNAP_TOL;
+  for (const m of cutMarks()) {
+    const d = Math.abs(m - t);
+    if (d < bd) { bd = d; best = m; }
+  }
+  return best;
+}
+
 function setCut(t) {
-  state.xs = Math.min(1, Math.max(0, t));
+  state.xs = snapCut(Math.min(1, Math.max(0, t)));
   draw();
   syncHash();
 }

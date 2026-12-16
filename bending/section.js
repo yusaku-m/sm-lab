@@ -365,7 +365,10 @@ export class SectionFigure {
     const Mnmm = M * 1e6;
     const sig = (y) => (Mnmm * y) / sec.I; // MPa
     const sTop = sig(sec.top), sBot = sig(sec.bottom);
-    const sMax = Math.max(Math.abs(sTop), Math.abs(sBot), 1e-12);
+    // 目盛り・色の基準: 梁全体の |σ| の最大（opt.sRef）。x を動かすと分布と色の濃さが伸び縮みする
+    const sLoc = Math.max(Math.abs(sTop), Math.abs(sBot));
+    const global = opt.sRef > 1e-12;
+    const sMax = Math.max(global ? opt.sRef : sLoc, sLoc, 1e-12);
     const ks = PLOT_HALF / sMax;
     const SX = (s) => AX_X + s * ks;
     const s = [DEFS];
@@ -374,7 +377,7 @@ export class SectionFigure {
 
     // ---- 断面（応力の色のグラデーション。中立軸で白）
     const f0 = Math.min(1, Math.max(0, (0 - sec.top) / hMM));
-    const op = (v) => (zero ? 0 : 0.12 + 0.5 * Math.abs(v) / sMax);
+    const op = (v) => (zero ? 0 : 0.85 * Math.abs(v) / sMax);
     s.push(`<defs><linearGradient id="bs-grad" gradientUnits="userSpaceOnUse" x1="0" y1="${yTop}" x2="0" y2="${yBot}">`
       + `<stop offset="0" stop-color="${stressColor(sTop)}" stop-opacity="${op(sTop)}"/>`
       + `<stop offset="${f0}" stop-color="#ffffff" stop-opacity="0"/>`
@@ -408,9 +411,16 @@ export class SectionFigure {
     // ---- 応力分布（σ = M y / I_z。右が引張）
     s.push(`<line x1="${AX_X}" y1="${yTop - 18}" x2="${AX_X}" y2="${yBot + 18}" stroke="${INK}" stroke-width="1.2"/>`);
     for (const yy of [yTop, yBot]) s.push(`<line x1="${AX_X - PLOT_HALF - 6}" y1="${yy}" x2="${AX_X + PLOT_HALF + 6}" y2="${yy}" stroke="${MUTED}" stroke-width="0.6" stroke-dasharray="2 4"/>`);
-    labels.push({ key: 'ax', tex: '\\sigma\\ [\\mathrm{MPa}]', x: AX_X, y: yTop - 30, small: true });
+    labels.push({ key: 'ax', tex: '\\sigma\\ [\\mathrm{MPa}]', x: global ? AX_X - 8 : AX_X, y: yTop - 30, small: true, anchor: global ? 'r' : undefined });
     labels.push({ key: 'tens', tex: '\\text{引張}\\ +', x: AX_X + PLOT_HALF - 4, y: yBot + 30, small: true, color: T_COLOR, anchor: 'r' });
     labels.push({ key: 'comp', tex: '-\\ \\text{圧縮}', x: AX_X - PLOT_HALF + 4, y: yBot + 30, small: true, color: C_COLOR, anchor: 'l' });
+    if (global) {
+      // 梁全体の最大の目盛り（この幅が 1）
+      for (const sx of [AX_X - PLOT_HALF, AX_X + PLOT_HALF]) {
+        s.push(`<line x1="${sx}" y1="${yTop - 18}" x2="${sx}" y2="${yBot + 18}" stroke="${MUTED}" stroke-width="0.8" stroke-dasharray="3 3"/>`);
+      }
+      labels.push({ key: 'ref', tex: `|\\sigma|_{\\max}=${num(sMax)}`, x: AX_X + PLOT_HALF, y: yTop - 30, small: true, color: MUTED, anchor: 'r' });
+    }
     if (!zero) {
       // 上下の三角形（中立軸で 0）。塗りと、横向きの矢印の列
       for (const [ya, sv] of [[sec.top, sTop], [sec.bottom, sBot]]) {
