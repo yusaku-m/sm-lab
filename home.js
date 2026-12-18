@@ -370,7 +370,37 @@ function bending(t) {
   return s;
 }
 
-const DRAW = { equilibrium, beam, sfdbmd, bending, mohr, tensor, airy, airypoly, airybc, airyaxi, axial, torsion };
+// ---------- トラス：ワーレントラスの中央に荷重。引張（赤）・圧縮（青）の色と、誇張した変形が荷重とともに変わる ----------
+function truss(t) {
+  const k = 0.25 + 0.75 * ease(t, 5);          // 荷重の大きさ（0.25〜1）
+  const nodes = [[40, 150], [160, 150], [280, 150], [100, 70], [220, 70]];
+  const members = [[0, 1, 1], [1, 2, 1], [3, 4, -1.6], [0, 3, -1.25], [3, 1, 1.25], [1, 4, 1.25], [4, 2, -1.25]];
+  // 変形（下向きのたわみ。中央が最大）
+  const d = [[0, 0], [2, 14], [4, 0], [2.5, 9], [1.5, 9]].map(([dx, dy]) => [dx * k, dy * k]);
+  let s = '';
+  for (const [i, j, v] of members) {
+    const [x1, y1] = nodes[i], [x2, y2] = nodes[j];
+    const c = v > 0 ? C.accentStrong : C.blue;
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-opacity="${(0.35 + 0.65 * k * Math.abs(v) / 1.6).toFixed(2)}" stroke-width="7" stroke-linecap="round"/>` +
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.paper}" stroke-width="3.6" stroke-linecap="round"/>`;
+  }
+  for (const [i, j] of members) {
+    const [x1, y1] = nodes[i], [x2, y2] = nodes[j];
+    s += `<line x1="${f(x1 + d[i][0])}" y1="${f(y1 + d[i][1])}" x2="${f(x2 + d[j][0])}" y2="${f(y2 + d[j][1])}" stroke="${C.green}" stroke-width="1.6" stroke-dasharray="5 3"/>`;
+  }
+  for (const [x, y] of nodes) s += `<circle cx="${x}" cy="${y}" r="3.6" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.5"/>`;
+  s += pin(40, 154) + roller(280, 154);
+  s += arrow(160, 158, 160, 158 + 24 * k + 8, { c: C.accent, w: 2.6 }) + sym(174, 186, 'P', { c: C.accentStrong, anchor: 'start' });
+  const L = 'font-family="Georgia, serif" font-size="14" fill="' + C.ink + '"';
+  ['A', 'C', 'E', 'B', 'D'].forEach((n, i) => {
+    const [x, y] = nodes[i];
+    const [ox, oy] = [[-14, -6], [-16, 18], [8, -6], [-12, -8], [4, -8]][i];
+    s += `<text x="${x + ox}" y="${y + oy}" ${L}>${n}</text>`;
+  });
+  return s;
+}
+
+const DRAW = { equilibrium, beam, sfdbmd, bending, truss, mohr, tensor, airy, airypoly, airybc, airyaxi, axial, torsion };
 const STATIC = new Set(['axial', 'torsion']);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

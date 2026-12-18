@@ -22,6 +22,7 @@
 | `equilibrium/`・`sfd-bmd/` | `docs/equilibrium_sfd-bmd.md` |
 | `bending/`（曲げ応力。sfd-bmd/ の部品を使う） | `docs/bending.md` |
 | `tensor/`・`airy/` | `docs/tensor_airy.md` |
+| `truss/`（トラスの自由編集。TrussFrame.py を Pyodide で動かす・URL ハッシュ） | `docs/truss.md` |
 | `drill/`（一問一答・予習復習のバー・報告フォーム・スキルの関連図） | `docs/drill.md` |
 | 今のスコープと今後の拡張 | `docs/スコープと今後.md` |
 | デバッグ（CPython で確かめる・Pyodide・Playwright での確認）・GitHub Pages のキャッシュ | `docs/デバッグの勘所.md` |
@@ -36,7 +37,7 @@
 - テキストとの対応は URL ハッシュでつなぐ（テキスト側からハッシュでリンクする）。コードのコメントと `docs/` には書いてよい。
 
 **Grading から写したファイルの扱い**
-- `py/quiz_web/` の `Beam.py`・`BeamLibrary.py`・`Action.py`・`Material.py`・`SafetyFactor.py`・`CrossSection.py` は Grading の無改造コピー
+- `py/quiz_web/` の `Beam.py`・`BeamLibrary.py`・`Action.py`・`Material.py`・`SafetyFactor.py`・`CrossSection.py`・`TrussFrame.py` は Grading の無改造コピー
   （`CrossSection.py` は matplotlib の import だけ削除）。ただし **`Beam.py` には sm-lab だけの修正が15箇所ある**（`sp.latex()` で包む修正）ので、
   Grading から `cp` し直すときは差分を見て再適用する（`docs/Gradingとの関係.md`）。`Figure.py` は別実装。
 - **`py/drill/` は Grading の `packages/drill/` の写し。ここで直さない**（Grading で `python -m packages.drill.sync_sm_lab` を実行して写す）。

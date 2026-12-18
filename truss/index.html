@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>トラス — 節点法・軸力・変形</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="../equilibrium/style.css">
+<link rel="stylesheet" href="style.css">
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+</head>
+<body>
+
+<header class="site-head">
+  <a class="home-link" href="../index.html">← sm-lab トップへ</a>
+  <h1>トラス</h1>
+  <p class="lede">節点と部材を置いて、支点と荷重を決めると、節点法のつり合いの式・軸力・応力・ひずみエネルギー・節点の変位を確かめられます。見たい項目は図の下のチェックで出し入れします（はじめは全部隠してあります。自分で解いてから確かめてください）。</p>
+</header>
+
+<main class="lab truss-lab">
+
+  <!-- ------------------------------------------------ 図 -->
+  <section class="card fig-card">
+    <p class="kicker">Truss</p>
+    <h2>トラスの形</h2>
+    <div class="toolbar tools" id="tools" role="radiogroup" aria-label="操作">
+      <button class="btn tool" data-tool="move" type="button">移動・選択</button>
+      <button class="btn tool" data-tool="node" type="button">＋節点</button>
+      <button class="btn tool" data-tool="member" type="button">部材をつなぐ</button>
+      <button class="btn tool" data-tool="support" type="button">支点</button>
+      <button class="btn tool" data-tool="load" type="button">荷重</button>
+      <button class="btn tool" data-tool="erase" type="button">削除</button>
+      <button class="btn fit" id="fit" type="button">全体を表示</button>
+    </div>
+    <p class="sub tool-hint" id="tool-hint"></p>
+
+    <div class="figure" id="figure"></div>
+
+    <div class="fig-foot">
+      <div class="status" id="status">計算エンジンを読み込んでいます…（初回は 10 秒ほどかかります）</div>
+    </div>
+    <div class="checks show-checks" id="show-checks">
+      <label class="check"><input type="checkbox" data-show="steps">節点法の手順</label>
+      <label class="check"><input type="checkbox" data-show="force">軸力</label>
+      <label class="check"><input type="checkbox" data-show="stress">応力</label>
+      <label class="check"><input type="checkbox" data-show="strength">強度計算</label>
+      <label class="check"><input type="checkbox" data-show="energy">ひずみエネルギー</label>
+      <label class="check"><input type="checkbox" data-show="disp">節点の変位</label>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------ 条件 -->
+  <section class="card controls-card">
+    <p class="kicker">Conditions</p>
+    <h2>条件</h2>
+    <div class="toolbar toolbar-tight" id="presets"></div>
+    <div class="load-list" id="load-list"></div>
+    <div class="cond-grid">
+      <label class="lf">方眼<select id="grid"></select><span class="u">mm</span></label>
+      <label class="lf">断面積 <span class="tex" data-tex="A"></span><input id="A" type="number" min="0.1" step="any"><span class="u">mm²</span></label>
+      <label class="lf">縦弾性係数 <span class="tex" data-tex="E"></span><input id="E" type="number" min="0.1" step="any"><span class="u">GPa</span></label>
+      <label class="lf">基準強さ <span class="tex" data-tex="\sigma_s"></span><input id="strength" type="number" min="0.1" step="any"><span class="u">MPa</span></label>
+      <label class="lf">安全率 <span class="tex" data-tex="S"></span><input id="sf" type="number" min="0.1" step="any"></label>
+      <label class="lf">軸力の記号<select id="sym"><option value="N">N</option><option value="T">T</option><option value="P">P</option></select></label>
+    </div>
+    <p class="muted-note">部材はすべて同じ断面積・材料とします。節点の名前は左から右（同じ位置なら上から）の順に A, B, C, … と自動で付きます。</p>
+  </section>
+
+  <!-- ------------------------------------------------ 結果 -->
+  <section class="card notes-card">
+    <p class="kicker">Solution</p>
+    <h2>解き方と結果</h2>
+    <p class="sub" id="nothing">図の下のチェックで、見たい項目を出してください。</p>
+    <div class="formula" id="sec-steps" hidden><div class="cap">節点法の手順</div><div id="steps"></div></div>
+    <div class="formula" id="sec-force" hidden><div class="cap">軸力と反力（軸力は引張を正、反力は右向き・上向きを正）</div><div id="force"></div></div>
+    <div class="formula" id="sec-stress" hidden><div class="cap">応力（引張を正）</div><div id="stress"></div></div>
+    <div class="formula" id="sec-strength" hidden><div class="cap">強度計算</div><div id="strength-out"></div></div>
+    <div class="formula" id="sec-energy" hidden><div class="cap">ひずみエネルギー</div><div id="energy"></div></div>
+    <div class="formula" id="sec-disp" hidden><div class="cap">節点の変位（単位荷重法。右向き・上向きを正）</div><div id="disp"></div></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <button class="btn btn-accent" id="share-toggle" type="button" aria-expanded="false" aria-controls="share-body">現状QR</button>
+  <div class="share-body" id="share-body" hidden>
+    <div class="share-row">
+      <input id="share-url" type="text" readonly aria-label="共有URL">
+      <button class="btn" id="share-copy" type="button">コピー</button>
+    </div>
+    <div class="share-qr" id="share-qr"></div>
+    <p class="share-hint">この QR / URL を読み込むと、いまのトラス・条件・表示する項目ごとこのページが開きます。QR は<b>右クリック（スマホは長押し）で画像としてコピー・保存</b>できます。</p>
+  </div>
+</footer>
+
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/qrcode-svg@1.1.0/dist/qrcode.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
