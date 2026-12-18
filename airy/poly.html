@@ -14,7 +14,8 @@
 <header class="site-head">
   <a class="home-link" href="../index.html">← sm-lab トップへ</a>
   <h1>エアリーの応力関数（多項式）</h1>
-  <p class="lede">応力関数 <span class="tex" data-tex="\phi(x,y)"></span> を多項式で入力すると、適合条件 <span class="tex" data-tex="\nabla^4\phi=0"></span> を満たすかを確かめ、応力 <span class="tex" data-tex="\sigma_{xx},\ \sigma_{yy},\ \sigma_{xy}"></span> の式と分布を描きます。長方形の板の縁には、その応力と釣り合う外力（境界条件）を矢印で描きます。弾性力学テキストの 3.3・3.4 に対応しています。サンブナンの原理（1.1）は<a href="index.html">こちら</a>、極座標・軸対称（3.5）は<a href="axi.html">こちら</a>。</p>
+  <p class="lede">応力関数 <span class="tex" data-tex="\phi(x,y)"></span> を多項式で入力すると、適合条件 <span class="tex" data-tex="\nabla^4\phi=0"></span> を満たすかを確かめ、応力 <span class="tex" data-tex="\sigma_{xx},\ \sigma_{yy},\ \sigma_{xy}"></span> の式と分布を描きます。長方形の板の縁には、その応力と釣り合う外力（境界条件）を矢印で描きます。</p>
+  <nav class="airy-nav"><a href="sv.html">サンブナンの原理</a><a href="poly.html" aria-current="page">多項式 → 応力</a><a href="bc.html">境界条件 → 応力</a><a href="axi.html">極座標・軸対称</a></nav>
 </header>
 
 <main class="lab">
@@ -27,7 +28,7 @@
       <input id="phi" type="text" spellcheck="false" autocomplete="off" placeholder="例: x^2 y^3 - 0.2 y^5">
     </div>
     <div class="ex-row" id="ex-row"><span class="seg-label">よく使う形</span></div>
-    <p class="hint" id="phi-msg">係数は数で入力します（テキストの <span class="tex" data-tex="\alpha"></span> などは 1 として試す）。<code>x^2 y^3</code>・<code>-1/5 y^5</code>・<code>3x*y^2</code> のように書けます。</p>
+    <p class="hint" id="phi-msg">係数は数で入力します（<span class="tex" data-tex="\alpha"></span> などの文字は 1 などの数を入れて試す）。<code>x^2 y^3</code>・<code>-1/5 y^5</code>・<code>3x*y^2</code> のように書けます。</p>
     <div class="toolbar">
       <label class="seg-label" for="comp">表示</label>
       <select id="comp">

@@ -275,6 +275,26 @@ function airypoly(t) {
   return s;
 }
 
+// ---------- エアリーの応力関数（境界条件から）：単純支持梁の等分布荷重。荷重を上げ下げすると σxx の色（下が引張・上が圧縮）が変わる ----------
+function airybc(t) {
+  const x0 = 62, x1 = 258, yc = 108, h = 34, k = 0.3 + 0.7 * ease(t, 5);
+  let s = `<defs><linearGradient id="abv" x1="0" y1="0" x2="0" y2="1">` +
+    `<stop offset="0" stop-color="#245b8d"/><stop offset="0.5" stop-color="#fff"/><stop offset="1" stop-color="#c81e1e"/></linearGradient>` +
+    `<linearGradient id="abh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${C.paper}" stop-opacity="1"/>` +
+    `<stop offset="0.5" stop-color="${C.paper}" stop-opacity="0"/><stop offset="1" stop-color="${C.paper}" stop-opacity="1"/></linearGradient></defs>`;
+  s += `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="url(#abv)" opacity="${f(0.15 + 0.75 * k)}"/>` +
+    `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="url(#abh)"/>` +
+    `<rect x="${x0}" y="${yc - h}" width="${x1 - x0}" height="${2 * h}" fill="none" stroke="${C.ink}" stroke-width="1.8"/>`;
+  // 上の縁の等分布荷重（圧縮：板の中へ）
+  const L = 8 + 18 * k;
+  for (let i = 0; i <= 8; i++) { const X = x0 + 8 + i * (x1 - x0 - 16) / 8; s += arrow(X, yc - h - L, X, yc - h, { c: C.accentStrong, w: 1.6, head: 6 }); }
+  s += `<line x1="${x0 + 8}" y1="${f(yc - h - L)}" x2="${x1 - 8}" y2="${f(yc - h - L)}" stroke="${C.accentStrong}" stroke-width="1" opacity="0.7"/>`;
+  // 両端の単純支持
+  for (const X of [x0, x1]) s += `<polygon points="${X},${yc + h} ${X - 9},${yc + h + 15} ${X + 9},${yc + h + 15}" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.4"/>`;
+  s += sym(160, 34, '境界条件 → φ', { size: 14 }) + sym(x1 - 6, yc + h + 30, 'σ', { c: C.accentStrong, size: 13, sub: 'xx', anchor: 'end' });
+  return s;
+}
+
 // ---------- エアリーの応力関数（極座標）：中空円板の内圧。圧力を上げ下げすると周方向の応力の色が変わる ----------
 function airyaxi(t) {
   const cx = 160, cy = 100, ri = 30, ro = 74, p = 0.3 + 0.7 * ease(t, 4.5);
@@ -350,7 +370,7 @@ function bending(t) {
   return s;
 }
 
-const DRAW = { equilibrium, beam, sfdbmd, bending, mohr, tensor, airy, airypoly, airyaxi, axial, torsion };
+const DRAW = { equilibrium, beam, sfdbmd, bending, mohr, tensor, airy, airypoly, airybc, airyaxi, axial, torsion };
 const STATIC = new Set(['axial', 'torsion']);
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

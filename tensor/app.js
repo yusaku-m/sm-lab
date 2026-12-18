@@ -738,7 +738,7 @@ function renderFormulas(cur) {
       h += eq('\\varepsilon_{ij}=\\frac{1+\\nu}{E}\\sigma_{ij}-\\frac{\\nu}{E}\\sigma_{kk}\\delta_{ij}');
       h += eq(`\\sigma_{kk}=${Mdl.fmt(skk, 4)}\\ \\mathrm{MPa},\\quad \\frac{\\nu}{E}\\sigma_{kk}=${Mdl.fmt(nu / E * skk * 1e6, 4)}\\times10^{-6}`);
       h += eq(`\\bm\\varepsilon=${numMat(cur.Seps)}\\times 10^{-6}`);
-      h += '<p>ε<sub>zz</sub> = 0 になることを確かめられます。z 方向も主軸の 1 つで、主ひずみの 1 つは 0、主応力の 1 つは σ<sub>zz</sub> です（3 つを大きい順に並べて番号を付けます）。「テンソル」をひずみ ε に切り替えて ε<sub>zz</sub> = 0 のひずみテンソルを入力すると、ひずみから応力を求める向き（演習1.4.5 の形）になります。</p>';
+      h += '<p>ε<sub>zz</sub> = 0 になることを確かめられます。z 方向も主軸の 1 つで、主ひずみの 1 つは 0、主応力の 1 つは σ<sub>zz</sub> です（3 つを大きい順に並べて番号を付けます）。「テンソル」をひずみ ε に切り替えて ε<sub>zz</sub> = 0 のひずみテンソルを入力すると、ひずみから応力を求める向きになります。</p>';
     } else {
       h += eq(`\\bm\\sigma=${numMat(S)}\\ \\mathrm{MPa}`);
     }
@@ -811,7 +811,7 @@ function renderFormulas(cur) {
     if (r.axis === 'z') {
       h += cur.strain
         ? '<p>上の 3 行は、4 年の材料力学の「任意方向の面に働く応力」の式の σ を ε に、τ を γ/2 に置き換えたものです（モールのひずみ円）。</p>'
-        : '<p>上の 3 行は 4 年の材料力学の「任意方向の面に働く応力」（モールの応力円）の式そのものです（演習 1.2.11）。</p>';
+        : '<p>上の 3 行は材料力学の「任意方向の面に働く応力」（モールの応力円）の式そのものです。</p>';
     }
     if (loadSym) {
       h += '<div class="step">STEP 3　この問題の成分（1. の STEP 3）を代入</div>';

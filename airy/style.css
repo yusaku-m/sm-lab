@@ -73,3 +73,22 @@
 .elem-warn[hidden] { display: none; }
 .elem-warn > b { font-size: clamp(0.98rem, 2.24vw, 1.54rem); letter-spacing: 0.04em; border: 2px solid currentColor; border-radius: 9px; padding: 4px 13px; background: #fffdf7e6; transform: rotate(-4deg); }
 .elem-warn > span { font-size: 0.92rem; max-width: 28em; background: #fffdf7e6; border-radius: 8px; padding: 4px 10px; }
+
+/* airy/ のページ間の切り替え（ヘッダーの下） */
+.airy-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.airy-nav a { font-size: 0.78rem; padding: 3px 12px; border: 1px solid var(--line-solid); border-radius: 999px; color: var(--ink, #1d2932); text-decoration: none; background: #fff; }
+.airy-nav a:hover { border-color: var(--accent-strong); color: var(--accent-strong); }
+.airy-nav a[aria-current="page"] { background: var(--accent-strong); border-color: var(--accent-strong); color: #fff; }
+
+/* 境界条件から応力関数を求めるページ（bc.html） */
+.bc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 8px 0 4px; }
+@media (max-width: 720px) { .bc-grid { grid-template-columns: minmax(0, 1fr); } }
+.bc-edge { border: 1px solid var(--line-solid); border-radius: 8px; padding: 6px 10px 8px; background: #fff; }
+.bc-edge h3 { font-size: 0.82rem; margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.bc-edge h3 select { font-size: 0.76rem; padding: 1px 6px; height: auto; min-height: 0; border-radius: 4px; }
+.bc-edge .row { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 4.6rem; gap: 6px; align-items: center; font-size: 0.76rem; margin-top: 3px; }
+.bc-edge .row select, .bc-edge .row input { font-size: 0.76rem; padding: 1px 4px; border: 1px solid var(--line-solid); border-radius: 4px; background: #fff; min-width: 0; }
+.bc-edge .row.off { opacity: 0.4; }
+.bc-edge .mode { font-size: 0.7rem; color: var(--muted); margin-left: auto; font-weight: 400; }
+.bc-edge .mode.weak { color: #9a6b00; }
+.formula .verdict.warn { background: #f0b4291f; color: #7a5600; }

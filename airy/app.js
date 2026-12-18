@@ -383,7 +383,7 @@ function renderFormulas(f, xs) {
 
   h += `<p class="step">注意　側面の条件</p>`;
   const wall = f.at(state.xc, 0.5)[1];
-  h += `<p class="note">${tx('y=\\pm b/2')} では ${tx('\\sin\\alpha_n y=\\sin n\\pi=0')} なので ${tx('\\sigma_{xy}=0')}、幅方向の変位 ${tx('u_y')} も 0 です。つまりこの解は、上下を<strong>滑らかな壁ではさんだ板</strong>（図の上下のローラー）の厳密解です。壁は ${tx('\\sigma_{yy}')} を受け持ちます（いまの断面の壁の上で ${tx(`\\sigma_{yy}=${fmt(wall)}\\,P/b`)}）。テキストの図1.1 のように側面が自由（${tx('\\sigma_{yy}=\\sigma_{xy}=0')}）な板は、${tx('\\cos\\alpha y')} の形では両方の条件を同時に満たせず、別の解き方（パプコビッチ–ファドルの固有関数）が必要になりますが、端面から幅程度で一様になる、という結論は同じです。</p>`;
+  h += `<p class="note">${tx('y=\\pm b/2')} では ${tx('\\sin\\alpha_n y=\\sin n\\pi=0')} なので ${tx('\\sigma_{xy}=0')}、幅方向の変位 ${tx('u_y')} も 0 です。つまりこの解は、上下を<strong>滑らかな壁ではさんだ板</strong>（図の上下のローラー）の厳密解です。壁は ${tx('\\sigma_{yy}')} を受け持ちます（いまの断面の壁の上で ${tx(`\\sigma_{yy}=${fmt(wall)}\\,P/b`)}）。側面が自由（${tx('\\sigma_{yy}=\\sigma_{xy}=0')}）な板は、${tx('\\cos\\alpha y')} の形では両方の条件を同時に満たせず、別の解き方（パプコビッチ–ファドルの固有関数）が必要になりますが、端面から幅程度で一様になる、という結論は同じです。</p>`;
   $('f-main').innerHTML = h;
 }
 
