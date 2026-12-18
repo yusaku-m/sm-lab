@@ -312,31 +312,6 @@ function airyaxi(t) {
   s += sym(cx + ro + 18, cy - ro + 10, 'σ', { c: C.accentStrong, size: 15, sub: 'θθ' }) + sym(cx, cy + 5, 'p', { c: C.blue, size: 14 });
   return s;
 }
-
-// ---------- 準備中の単元（静止画） ----------
-function axial() {
-  let s = wall(40, 64, 136) + `<rect x="40" y="90" width="222" height="20" fill="none" stroke="${C.ink}" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.5"/>` +
-    `<rect x="40" y="90" width="190" height="20" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.8"/>`;
-  s += arrow(262, 100, 304, 100, { c: C.blue, w: 3, head: 11 }) + sym(292, 88, 'P', { c: C.blue });
-  s += dim(40, 230, 150, 'L') + dim(230, 262, 128, 'δ');
-  return s;
-}
-function torsion() {
-  const x0 = 50, x1 = 250, cy = 100, r = 30;
-  let s = wall(x0, 58, 142) +
-    `<rect x="${x0}" y="${cy - r}" width="${x1 - x0}" height="${2 * r}" fill="${C.paper}"/>` +
-    `<line x1="${x0}" y1="${cy - r}" x2="${x1}" y2="${cy - r}" stroke="${C.ink}" stroke-width="1.8"/>` +
-    `<line x1="${x0}" y1="${cy + r}" x2="${x1}" y2="${cy + r}" stroke="${C.ink}" stroke-width="1.8"/>` +
-    `<ellipse cx="${x1}" cy="${cy}" rx="10" ry="${r}" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.8"/>` +
-    `<line x1="${x0}" y1="${cy}" x2="${x1}" y2="${cy}" stroke="${C.ink}" stroke-dasharray="3 3" opacity="0.6"/>` +
-    `<line x1="${x0}" y1="${cy - r * 0.55}" x2="${x1}" y2="${cy - r * 0.55}" stroke="${C.ink}" stroke-dasharray="4 3" opacity="0.45"/>` +
-    `<line x1="${x0}" y1="${cy - r * 0.55}" x2="${x1}" y2="${cy + r * 0.25}" stroke="${C.accentStrong}" stroke-width="1.8"/>`;
-  s += `<path d="M${x1 + 30} ${cy + 36} A16 40 0 1 1 ${x1 + 30} ${cy - 36}" fill="none" stroke="${C.green}" stroke-width="2.6"/>` +
-    arrow(x1 + 30, cy - 36, x1 + 22, cy - 38, { c: C.green, w: 2.6, head: 10 }) + sym(x1 + 54, cy - 30, 'T', { c: C.green });
-  s += sym(x1 - 16, cy + 6, 'γ', { c: C.accentStrong, size: 13 });
-  return s;
-}
-
 // ---------- 曲げ応力：I形断面の応力分布（σ = My/I）。M の符号が入れかわり、引張と圧縮が上下で入れかわる ----------
 function bending(t) {
   const M = Math.sin((2 * Math.PI * t) / 6); // -1..1
@@ -400,8 +375,8 @@ function truss(t) {
   return s;
 }
 
-const DRAW = { equilibrium, beam, sfdbmd, bending, truss, mohr, tensor, airy, airypoly, airybc, airyaxi, axial, torsion };
-const STATIC = new Set(['axial', 'torsion']);
+const DRAW = { equilibrium, beam, sfdbmd, bending, truss, mohr, tensor, airy, airypoly, airybc, airyaxi };
+const STATIC = new Set();
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const thumbs = [...document.querySelectorAll('.thumb[data-thumb]')].map((el) => {
